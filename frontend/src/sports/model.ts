@@ -15,7 +15,7 @@ export function valid(r:Result){
 export const scored=(r:Result)=>r.score!==''&&valid(r)
 export function results(data:Meet[]){
  return data.flatMap(event=>event.rows.filter(scored).map(row=>({
-   ...row,event,pct:100*Number(row.score)/Number(row.max)
+   ...row,event,points:Number(row.score)
  }))).sort((a,b)=>(a.event.day+a.event.time).localeCompare(b.event.day+b.event.time))
 }
 export function agenda(data:Meet[],date:Date){
@@ -24,4 +24,12 @@ export function agenda(data:Meet[],date:Date){
    id:e.id,title:e.title,detail:[e.kind,e.site,e.time].filter(Boolean).join(' · '),
    days:Math.round((+new Date(e.day+'T00:00:00')-+start)/86400000)
  }))
+}
+
+export function applyScores(event:Meet,changes:Map<string,Pick<Result,'score'|'place'>>):Meet{
+ return {...event,rows:event.rows.map(row=>{
+   const edit=changes.get(row.id)
+   if(!edit)return row
+   return {...row,score:edit.score,place:event.kind==='Competencia'?edit.place:row.place}
+ })}
 }
