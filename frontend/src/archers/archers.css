@@ -1,0 +1,31 @@
+.directory section{margin-top:20px}
+.directory .primary,.directory .soft{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 15px;border-radius:10px;font-size:15px;font-weight:500}
+.directory .primary{background:#3454c4;color:white}
+.directory .primary:hover{background:#25419d}
+.directory .soft{background:#edf3ff;color:#304daa}
+.directory .counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:18px 0}
+.counts button{background:#f6f8fc;padding:12px 4px;border:1px solid #e6ebf4;border-radius:12px;font-size:14px}
+.counts b{display:block;font-size:25px;color:#274eb2}
+.counts button:is(:hover,[aria-pressed=true]){background:#eaf1ff;border-color:#6381dc}
+.directory .filters,.directory footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.directory :is(input,select,textarea){max-width:100%;background:white;border:1px solid #ccd6e1;border-radius:9px;padding:10px;font-size:16px;color:#20344a}
+.filters input{flex:1;min-width:200px}
+.person{display:flex;text-align:left;align-items:center;gap:15px;width:100%;padding:15px 6px;border-bottom:1px solid #edf1f6}
+.person:hover{background:#f6f9ff}
+.person span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.empty{padding:44px 0;text-align:center;color:#52677c}
+.editor{margin:auto;width:min(820px,96vw);max-height:94dvh;border-radius:18px;color:#1a324b;overflow-wrap:anywhere}
+.editor::backdrop{background:#14243a80}
+.editor .top,.editor footer{position:sticky;background:white;z-index:1;padding:15px 5%;margin:0}
+.editor .top{top:0;border-bottom:1px solid #e0e6ef}
+.editor footer{bottom:0;justify-content:flex-end;border-top:1px solid #e0e6ef}
+.editor .body{padding:18px 5%}
+.editor h3,.editor summary{font-weight:600;padding:14px 0}
+.editor summary{cursor:pointer;color:#24467f}
+.editor details{border-top:1px solid #e4eaf2}
+.editor details details{margin-left:10px}
+.editor .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.editor label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#44536a}
+.editor :is(input,textarea,select){width:100%;min-width:0;scroll-margin:85px}
+.directory [role=status]{color:#135d56;background:#e6f7f2;border-radius:10px;padding:12px;margin:10px 0}
+@media(max-width:580px){.editor .inputs{grid-template-columns:1fr}.editor footer{padding:10px}.directory section{padding:14px}.directory .counts{grid-template-columns:repeat(3,1fr)}.directory .heading{margin-bottom:10px}}

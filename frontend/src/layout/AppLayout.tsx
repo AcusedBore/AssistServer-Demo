@@ -1,10 +1,10 @@
 // Adaptación de TailAdmin Free React, véase public/TailAdmin-LICENSE.txt
-import { useState, useRef, type ReactNode } from 'react'
-import { Menu, X, LayoutGrid, Users, ChartColumn, CalendarDays, Cake, PanelLeft } from 'lucide-react'
+import { useEffect, useState, useRef, type ReactNode } from 'react'
+import { Target, Menu, X, LayoutGrid, Users, ChartColumn, CalendarDays, Cake, PanelLeft } from 'lucide-react'
 
 const menuSections = [
   { label:'General', items:[['inicio','Inicio',LayoutGrid]] },
-  { label:'Academia', items:[['asistencia','Asistencia de hoy',Users],['semana','Asistencia semanal',ChartColumn]] },
+  { label:'Academia', items:[['arqueros','Arqueros',Target],['asistencia','Asistencia de hoy',Users],['semana','Asistencia semanal',ChartColumn]] },
   { label:'Agenda', items:[['eventos','Eventos del mes',CalendarDays],['cumpleanos','Cumpleaños',Cake]] }
 ] as const
 
@@ -12,6 +12,11 @@ export default function AppLayout({children}:{children:ReactNode}) {
   const drawer = useRef<HTMLDialogElement>(null)
   const [compact,setCompact] = useState(false)
   const [active,setActive] = useState(location.hash.slice(1)||'inicio')
+  useEffect(()=>{
+    const sync=()=>setActive(location.hash.slice(1)||'inicio')
+    window.addEventListener('hashchange',sync)
+    return ()=>window.removeEventListener('hashchange',sync)
+  },[])
   function sidebar(mini:boolean){
     return <>
       <div className="flex h-19 items-center justify-between px-5 text-xl font-semibold text-slate-900">
@@ -40,7 +45,7 @@ export default function AppLayout({children}:{children:ReactNode}) {
         <button aria-label="Abrir menú" className="toggle lg:hidden" onClick={()=>drawer.current?.showModal()}><Menu size={20}/></button>
         <button aria-label="Alternar menú" aria-expanded={!compact} className="toggle hidden lg:flex" onClick={()=>setCompact(!compact)}><PanelLeft size={20}/></button>
         <strong className="tracking-wide">ARCUM</strong>
-        <span className="ml-auto rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">Demo · Datos ficticios</span>
+        <span className="ml-auto rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">Demo · Guardado local</span>
       </header>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 md:p-6">{children}</div>
     </div>

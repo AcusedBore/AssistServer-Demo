@@ -1,10 +1,12 @@
+import Archers from './archers/Archers'
+import { read, upcoming } from './archers/model'
 import AppLayout from './layout/AppLayout'
 import { Cake, CalendarDays, Users, ChartColumn } from 'lucide-react'
 import '@fontsource-variable/outfit'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { offset, summarize } from './attendance'
-import { visits, events, birthdays } from './demo'
+import { visits, events } from './demo'
 import './style.css'
 
 const format = (day: Date, options: Intl.DateTimeFormatOptions) =>
@@ -43,10 +45,10 @@ function Chart({date}: {date: Date}) {
 }
 
 function Agenda({title,items,date}: {title:string, items:typeof events, date:Date}) {
-  return <section id={items===birthdays?'cumpleanos':'eventos'}><h2>{items===birthdays?<Cake/>:<CalendarDays/>}{title}</h2>
+  return <section id={title.includes('cumpleaños')?'cumpleanos':'eventos'}><h2>{title.includes('cumpleaños')?<Cake/>:<CalendarDays/>}{title}</h2>
     {items.map(item=>{
       const when = offset(date,item.days)
-      return <div className="row" key={item.title}>
+      return <div className="row" key={'id' in item?String(item.id):item.title}>
         <div className="stamp">{when.getDate()}<small>{format(when,{month:'short'})}</small></div>
         <div><strong>{item.title}</strong><small>{item.detail}</small></div>
       </div>
@@ -74,10 +76,21 @@ function Dashboard(){
         <Chart date={date}/>
         <Agenda title="Eventos del mes" date={date}
           items={events.filter(e=>e.days>=0 && offset(date,e.days).getMonth()===date.getMonth())}/>
-        <Agenda title="Próximos cumpleaños" date={date} items={birthdays}/>
+        <Agenda title="Próximos cumpleaños" date={date} items={upcoming(read(),date)}/>
       </div>
     </main>
   </>
 }
 
-createRoot(document.getElementById('root')!).render(<AppLayout><Dashboard/></AppLayout>)
+function App(){
+ const [hash,setHash]=useState(location.hash)
+ useEffect(()=>{
+   const sync=()=>setHash(location.hash)
+   window.addEventListener('hashchange',sync)
+   return ()=>window.removeEventListener('hashchange',sync)
+ },[])
+ useEffect(()=>{document.getElementById(hash.slice(1))?.scrollIntoView?.()},[hash])
+ try{read()}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
+ return hash==='#arqueros'?<Archers/>:<Dashboard/>
+}
+createRoot(document.getElementById('root')!).render(<AppLayout><App/></AppLayout>)
