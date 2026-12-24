@@ -1,3 +1,4 @@
+import {academy} from '../academy'
 import {Actions} from '../Actions'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
@@ -32,7 +33,7 @@ export default function Sports({page}:{page:string}){
  return <main className="directory sports" id={page}>
   {capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:draft?<Editor initial={draft} list={list.filter(a=>!a.inactive||draft.rows.some(r=>r.id===a.id))} save={save} close={()=>edit(undefined)}/>:<>
    <div className="heading"><h1>{kind==='Control'?'Controles':'Competencias'}</h1>
-    <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',day:dateKey(new Date()),kind,site:'ARCUM',time:'',coach:'',rows:[]})}>
+    <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',day:dateKey(new Date()),kind,site:academy().places.find(p=>p.active)?.name||'',time:'',coach:'',rows:[]})}>
      <Plus size={18}/>{kind==='Control'?'Nuevo control':'Nueva competencia'}</button>
    </div>
    <small>Usa Capturar resultados para registrar puntos sin modificar el evento.</small>

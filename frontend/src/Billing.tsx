@@ -1,3 +1,4 @@
+import {academy} from './academy'
 import {useState} from 'react'
 import {read,storage,type Archer} from './archers/model'
 import {dateKey} from './attendance'
@@ -69,7 +70,7 @@ export default function Billing({families}:{families:boolean}){
   <div className="heading"><h1>{families?'Familias':'Mensualidades'}</h1>
    {families&&editing===null&&<button className="primary" onClick={()=>start('')}>+ Nueva familia</button>}
   </div>
-  <small>ARCUM · Demo local en este navegador · Importes en MXN</small>
+  <small>{academy().name} · Demo local en este navegador · Importes en MXN</small>
   {message&&<p role="status" className="my-3 font-medium">{message}</p>}
   {families&&editing!==null?<section>
    <h2>{editing?'Editar familia':'Nueva familia'}</h2>

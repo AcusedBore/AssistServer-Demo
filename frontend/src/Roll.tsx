@@ -1,3 +1,4 @@
+import {academy,labels} from './academy'
 import {canBill} from './archers/Archers'
 import {useState} from 'react'
 import {Plus,ClipboardCheck} from 'lucide-react'
@@ -19,12 +20,15 @@ export default function Roll(){
  const here=new Map(rows.map(v=>[v.archerId,v.field]))
  const list=read().filter(a=>!a.inactive||here.has(a.id))
  const counts=summarize(rows)
+ const places=academy().places
+ const active=places.filter(p=>p.active)
  const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
  const shown=list.filter(a=>clean(name(a)).includes(clean(query))&&
    (filter==='Todos'||(filter==='Presentes'?here.has(a.id):!here.has(a.id))))
    .sort((a,b)=>name(a).localeCompare(name(b),'es'))
  function mark(id:string,field:Visit['field'],present:boolean){
   try{
+   if(present&&!academy().places.some(p=>p.id===field&&p.active))return tell('Selecciona un lugar activo.')
    const updated=change(visitsOn(day),{archerId:id,field},present)
    localStorage.setItem(keyFor(day),JSON.stringify(updated))
    plan({...plans,[day+id]:field})
@@ -49,7 +53,7 @@ export default function Roll(){
     }}/></label>
    </div>
    <div className="mt-5 flex flex-wrap gap-3 text-sm">
-    {['ARCUM · '+counts.ARCUM,'UAT · '+counts.UAT].map(s=>
+    {labels(counts).map(s=>
      <strong key={s} className="rounded-lg bg-slate-100 px-3 py-2">{s}</strong>)}
    </div>
   </section>
@@ -63,7 +67,7 @@ export default function Roll(){
    </div>
    <small aria-live="polite">{feedback||'Elige el campo y marca a quienes asistieron. Puedes corregir el campo después.'}</small>
    {shown.map(a=>{
-    const field=here.get(a.id)??plans[day+a.id]??'ARCUM'
+    const field=here.get(a.id)??active.find(p=>p.id===plans[day+a.id])?.id??active[0].id
     return <div className="person" key={a.id}>
      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
       <input className="size-5 shrink-0 accent-blue-700" type="checkbox" checked={here.has(a.id)} onChange={e=>mark(a.id,field,e.target.checked)}/>
@@ -73,7 +77,7 @@ export default function Roll(){
       const value=e.target.value as Visit['field']
       if(here.has(a.id))mark(a.id,value,true)
       else {plan({...plans,[day+a.id]:value});tell('Marca la casilla para registrar la asistencia.')}
-     }}><option>ARCUM</option><option>UAT</option></select>
+     }}>{places.filter(p=>p.active||p.id===field).map(p=><option key={p.id} value={p.id} disabled={!p.active}>{p.name}{!p.active?' (inactivo)':''}</option>)}</select>
     </div>
    })}
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias con estos filtros.':'Aún no hay arqueros. Agrega el primero para pasar lista.'}</p>}

@@ -1,3 +1,5 @@
+import Settings,{manage} from './Settings'
+import {labels} from './academy'
 import Billing from './Billing'
 import {canBill} from './archers/Archers'
 import Registry,{localEvents} from './Registry'
@@ -43,9 +45,9 @@ function Chart({date}: {date: Date}) {
         {format(day(i),{weekday:'short'}).replace('.','')}
       </button>)}
     </div>
-    <div className="detail" aria-live="polite">
+    <div className="detail flex-wrap" aria-live="polite">
       <strong>{format(day(index),{day:'numeric',month:'short'})}</strong>
-      <span>ARCUM · {selected.ARCUM}</span><span>UAT · {selected.UAT}</span>
+      {labels(selected).map(s=><span key={s}>{s}</span>)}
     </div>
   </section>
 }
@@ -77,7 +79,7 @@ function Dashboard(){
         <section id="resumen" className="summary">
           <h2><Users/>Asistencia de hoy</h2>
           <div><b>{today.total}</b> arqueros presentes</div>
-          <div className="fields"><strong>ARCUM · {today.ARCUM}</strong><strong>UAT · {today.UAT}</strong></div>
+          <div className="fields">{labels(today).map(s=><strong key={s}>{s}</strong>)}</div>
           <a href="#asistencia" className="rounded-lg bg-white px-4 py-2 text-center font-medium text-slate-800">Pasar lista →</a>
         </section>
         <Chart date={date}/>
@@ -101,6 +103,7 @@ function App(){
  useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('storage',update);return ()=>window.removeEventListener('storage',update)},[])
  try{read();readCoaches();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
  if(['#controles','#competencias','#evaluaciones'].includes(hash))return <Sports key={hash} page={hash.slice(1)}/>
+ if(hash==='#configuracion'&&manage())return <Settings/>
  if(canBill()&&['#mensualidades','#familias'].includes(hash))return <Billing key={hash} families={hash==='#familias'}/>
  if(hash==='#usuarios'||hash==='#calendario')return <Registry key={hash} users={hash==='#usuarios'}/>
  if(hash==='#entrenadores')return <Coaches/>

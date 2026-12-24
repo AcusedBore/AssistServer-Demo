@@ -1,3 +1,5 @@
+import {academy} from '../academy'
+import {Settings} from 'lucide-react'
 import {rights} from '../records'
 import {demoRole} from '../Actions'
 import {Wallet,House} from 'lucide-react'
@@ -11,11 +13,17 @@ const menuSections = [
   { label:'Academia', items:[['arqueros','Arqueros',Target],['entrenadores','Entrenadores',Contact],['asistencia','Asistencia',Users],['semana','Asistencia semanal',ChartColumn]] },
   { label:'Evaluación', items:[['controles','Controles',ClipboardList],['competencias','Competencias',Trophy],['evaluaciones','Evaluaciones',ChartNoAxesCombined]] },
   { label:'Cobranza', items:[['mensualidades','Mensualidades',Wallet],['familias','Familias',House]] },
-  { label:'Sistema', items:[['usuarios','Usuarios',Users]] },
+  { label:'Sistema', items:[['usuarios','Usuarios',Users],['configuracion','Configuración de academia',Settings]] },
   { label:'Agenda', items:[['calendario','Eventos',CalendarDays],['cumpleanos','Cumpleaños',Cake]] }
 ] as const
 
 export default function AppLayout({children}:{children:ReactNode}) {
+  const [,refresh]=useState(0)
+  useEffect(()=>{
+   const sync=()=>refresh(n=>n+1)
+   window.addEventListener('academy',sync);window.addEventListener('storage',sync)
+   return ()=>{window.removeEventListener('academy',sync);window.removeEventListener('storage',sync)}
+  },[])
   const drawer = useRef<HTMLDialogElement>(null)
   const [compact,setCompact] = useState(false)
   const [active,setActive] = useState(location.hash.slice(1)||'inicio')
@@ -33,7 +41,7 @@ export default function AppLayout({children}:{children:ReactNode}) {
       <nav className="px-4" aria-label="Secciones del panel">
         {menuSections.filter(g=>g.label!=='Cobranza'||rights(demoRole()).billing).map(group=><div key={group.label} className="mb-7">
           {!mini&&<p className="mb-3 px-3 text-xs tracking-widest text-slate-500 uppercase">{group.label}</p>}
-          {group.items.map(([id,label,Icon])=><a key={id} href={'#'+id} title={label}
+          {group.items.filter(([id])=>id!=='configuracion'||rights(demoRole()).toggle).map(([id,label,Icon])=><a key={id} href={'#'+id} title={label}
             aria-label={label} aria-current={active===id?'location':undefined}
             onClick={()=>{setActive(id);drawer.current?.close()}}
             className={'menu-item mb-1.5 '+(active===id?'menu-item-active':'menu-item-inactive')}>
@@ -51,7 +59,7 @@ export default function AppLayout({children}:{children:ReactNode}) {
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b border-gray-200 bg-white px-5 py-4">
         <button aria-label="Abrir menú" className="toggle lg:hidden" onClick={()=>drawer.current?.showModal()}><Menu size={20}/></button>
         <button aria-label="Alternar menú" aria-expanded={!compact} className="toggle hidden lg:flex" onClick={()=>setCompact(!compact)}><PanelLeft size={20}/></button>
-        <strong className="tracking-wide">ARCUM</strong>
+        <strong className="tracking-wide truncate">{academy().name}</strong>
         <Role/>
       </header>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 md:p-6">{children}</div>

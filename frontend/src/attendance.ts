@@ -1,12 +1,14 @@
 export type Visit = {
   archerId: string
-  field: 'ARCUM' | 'UAT'
+  field: string
 }
 
 export function summarize(visits: Visit[]) {
   const unique = (field?: Visit['field']) =>
     new Set(visits.filter(v => !field || v.field === field).map(v => v.archerId)).size
-  return { total: unique(), ARCUM: unique('ARCUM'), UAT: unique('UAT') }
+  const counts:Record<string,number>={ARCUM:0,UAT:0}
+  for(const id of new Set(visits.map(v=>v.field)))counts[id]=unique(id)
+  return {...counts,total:unique()} as Record<string,number>
 }
 
 export function offset(date: Date, days: number) {
@@ -17,7 +19,7 @@ export const dateKey=(date:Date)=>[date.getFullYear(),date.getMonth()+1,date.get
 export const keyFor=(day:string)=>'assistserver.arcum.attendance.v2.'+day
 export function visitsOn(day:string):Visit[]{
  const rows=JSON.parse(localStorage.getItem(keyFor(day))??localStorage.getItem('assistserver.arcum.attendance.v1.'+day)??'[]')
- if(!Array.isArray(rows)||rows.some(v=>!v?.archerId||!['ARCUM','UAT'].includes(v.field)))throw Error()
+ if(!Array.isArray(rows)||rows.some(v=>!v?.archerId||typeof v.field!=='string'||!v.field))throw Error()
  return daily(rows)
 }
 // La versión anterior añadía la última marca al final.

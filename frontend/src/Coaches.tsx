@@ -1,3 +1,4 @@
+import {academy} from './academy'
 import {Actions,Status} from './Actions'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Plus, X } from 'lucide-react'
@@ -46,7 +47,7 @@ export default function Coaches(){
     <div className="heading"><h1>Entrenadores · {visible.length}</h1>
       <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),info:{}})}><Plus size={18}/>Agregar entrenador</button>
     </div>
-    <small>ARCUM · Demo local. Usa solo datos de prueba. Registrar una ficha no crea una cuenta de acceso.</small>
+    <small>{academy().name} · Demo local. Usa solo datos de prueba. Registrar una ficha no crea una cuenta de acceso.</small>
     {status&&<p role="status">{status}</p>}
     <section>
       <div className="filters"><Status inactive={inactive} set={setInactive}/><input type="search" aria-label="Buscar entrenador" placeholder="Buscar por nombre, celular o correo" value={query} onChange={e=>search(e.target.value)}/></div>
@@ -81,7 +82,7 @@ function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info
         <button type="button" aria-label="Cerrar" onClick={cancel}><X/></button>
       </div>
       <div className="body">
-        <small>Academia ARCUM · Los campos con * son obligatorios.</small>
+        <small>Academia {academy().name} · Los campos con * son obligatorios.</small>
         <h3>Información general</h3>
         <div className="inputs">
           {input('Nombre','text',true)}{input('Apellidos','text',true)}
