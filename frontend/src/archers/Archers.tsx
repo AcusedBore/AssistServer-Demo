@@ -102,7 +102,7 @@ function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,sav
     <h3>Información general</h3>
     <div className="inputs">{field('Nombre','text','Nombre',x,true)}{field('Apellidos','text','Apellidos',x,true)}
      {field('Fecha de nacimiento','date','Nacimiento',x,true,today.toLocaleDateString('sv-SE'))}
-     {field('Género',['','Femenino','Masculino','Otro','Prefiero no indicar'])}
+     {field('Género',['','Masculino','Femenino'])}
     </div>
     {x.Nacimiento&&<p role="status">{age(x.Nacimiento,today)} años · México {division(x.Nacimiento,year)} · Internacional {division(x.Nacimiento,year,50)} · México {year+1} · {division(x.Nacimiento,year+1)}</p>}
     <div className="inputs">{field('Celular','tel')}{field('Correo','email')}{field('Domicilio')}{field('Contacto de emergencia')}{field('Teléfono de emergencia','tel')}{field('Observaciones','area')}</div>
@@ -110,28 +110,6 @@ function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,sav
      {['Nombre','Apellidos','Celular','Correo','Domicilio','Responsable de mensualidades'].map(l=>field(l,l==='Correo'?'email':l==='Celular'?'tel':l.startsWith('Responsable')?['','Sí','No']:'text',parent+' · '+l))}
      <button type="button" className="soft" onClick={()=>{x['Contacto de emergencia']=[x[parent+' · Nombre'],x[parent+' · Apellidos']].join(' ').trim();x['Teléfono de emergencia']=x[parent+' · Celular']||'';update()}}>Copiar a contacto de emergencia</button>
     </div></details>)}
-    <h3>Información deportiva</h3>
-    <div className="inputs">
-     <label>Modalidad principal<select value={a.kits[a.primary].mode} onChange={e=>{choose(a.primary);a.kits[a.primary].mode=e.target.value;update()}}>{modes.map(m=><option key={m}>{m}</option>)}</select></label>
-     {field('Perfil',['Regular','Alto rendimiento'])}{field('Antigüedad (años)','number')}{field('Meses adicionales','number','Meses',x,false,11)}{field('Observaciones deportivas','area')}
-    </div>
-    <details><summary>Equipo · {a.kits.length}</summary>
-     <div className="filters">{a.kits.map((item,i)=><button type="button" key={i} className={idx===i?'primary':'soft'} onClick={()=>choose(i)}>{i===a.primary?'★ ':''}{item.name||item.mode} · {i+1}</button>)}
-     <button type="button" className="soft" onClick={()=>{choose(a.kits.length);a.kits.push(kit(k.mode));update()}}>+ Agregar equipo</button></div>
-     <div className="inputs">
-     <label>Nombre del equipo<input value={k.name} onChange={e=>{k.name=e.target.value;update()}}/></label>
-     <label>Modalidad del equipo<select value={k.mode} onChange={e=>{k.mode=e.target.value;update()}}>{modes.map(m=><option key={m}>{m}</option>)}</select></label>
-     </div>
-     {idx!==a.primary&&<button className="soft" type="button" onClick={()=>{a.primary=idx;update()}}>Hacer principal</button>}
-     {Object.entries(gearFields(k.mode,Number(k.data['Laterales · Cantidad']))).map(([part,keys])=>
-      <details key={part} open={part.startsWith('Lateral')}><summary>{part}</summary><div className="inputs">
-       {keys.split('|').map(key=>field(key,part==='Laterales'?['','1','2']:key==='Lateralidad'?['','Diestro','Zurdo']:key==='Observaciones'?'area':'text',part+' · '+key,k.data))}
-      </div></details>)}
-     <details><summary>Historial de equipo · {k.history.length}</summary>
-      {k.history.map((v,j)=><details key={j}><summary>{v.date} · {v.name||v.mode}</summary>{Object.entries(v.data).filter(([,val])=>val).map(([label,val])=><p key={label}>{label} · {val}</p>)}</details>)}
-      {!k.history.length&&<small>Los cambios guardados aparecerán aquí.</small>}
-     </details>
-    </details>
     <details><summary>Inscripción, mensualidad y becas</summary>
      <div className="inputs">
       {field('Inscripción (MXN)','number','Inscripción')}
@@ -141,6 +119,27 @@ function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,sav
       {field('Grupo familiar','text','Familia')}<datalist id="families">{families.map(n=><option key={n} value={n}/>)}</datalist>
      </div>
      <small>Escribe un grupo nuevo o elige uno existente. Deja los días vacíos si no hay límite.</small>
+    </details>
+    <h3>Información deportiva</h3>
+    <div className="inputs">
+     <label>Modalidad principal<select value={a.kits[a.primary].mode} onChange={e=>{choose(a.primary);a.kits[a.primary].mode=e.target.value;update()}}>{modes.map(m=><option key={m}>{m}</option>)}</select></label>
+     {field('Perfil',['Regular','Alto rendimiento'])}{field('Antigüedad (años)','number')}
+    </div>
+    <details><summary>Equipo · {a.kits.length}</summary>
+     <div className="filters">{a.kits.map((item,i)=><button type="button" key={i} className={idx===i?'primary':'soft'} onClick={()=>choose(i)}>{i===a.primary?'★ ':''}{item.mode} · {i+1}</button>)}
+     <button type="button" className="soft" onClick={()=>{choose(a.kits.length);a.kits.push(kit(k.mode));update()}}>+ Agregar equipo</button></div>
+     <div className="inputs">
+     <label>Modalidad del equipo<select value={k.mode} onChange={e=>{k.mode=e.target.value;update()}}>{modes.map(m=><option key={m}>{m}</option>)}</select></label>
+     </div>
+     {idx!==a.primary&&<button className="soft" type="button" onClick={()=>{a.primary=idx;update()}}>Hacer principal</button>}
+     {Object.entries(gearFields(k.mode,Number(k.data['Laterales · Cantidad']))).map(([part,keys])=>
+      <details key={part} open={part.startsWith('Lateral')}><summary>{part==='Disparador'?'Soltador':part}</summary><div className="inputs">
+       {keys.split('|').map(key=>field(key,part==='Laterales'?['','1','2']:key==='Lateralidad'?['','Diestro','Zurdo']:key==='Observaciones'?'area':'text',part+' · '+key,k.data))}
+      </div></details>)}
+     <details><summary>Historial de equipo · {k.history.length}</summary>
+      {k.history.map((v,j)=><details key={j}><summary>{v.date} · {v.mode}</summary>{Object.entries(v.data).filter(([,val])=>val).map(([label,val])=><p key={label}>{label.replace(/^Disparador · /,'Soltador · ')} · {val}</p>)}</details>)}
+      {!k.history.length&&<small>Los cambios guardados aparecerán aquí.</small>}
+     </details>
     </details>
    </div>
    <footer><button className="soft" type="button" onClick={cancel}>Cancelar</button><button className="primary">Guardar arquero</button></footer>
