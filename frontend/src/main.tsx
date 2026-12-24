@@ -4,7 +4,7 @@ import Billing from './Billing'
 import {canBill} from './archers/Archers'
 import Registry,{localEvents} from './Registry'
 import Sports from './sports/Sports'
-import { agenda, meets } from './sports/model'
+
 import Coaches, { readCoaches } from './Coaches'
 import Roll from './Roll'
 import Archers from './archers/Archers'
@@ -53,7 +53,7 @@ function Chart({date}: {date: Date}) {
 }
 
 function Agenda({title,items,date}: {title:string, items:typeof events, date:Date}) {
-  return <section id={title.includes('cumpleaños')?'cumpleanos':'eventos'}><h2>{title.includes('cumpleaños')?<Cake/>:<CalendarDays/>}{title}</h2>
+  return <section id={title.includes('cumpleaños')?'cumpleanos':'eventos'}><h2>{title.includes('cumpleaños')?<Cake/>:<CalendarDays/>}{title}</h2>{title==='Eventos del mes'&&<a className="text-blue-700" href="#calendario">Ver agenda →</a>}
     {items.map(item=>{
       const when = offset(date,item.days)
       return <div className="row" key={'id' in item?String(item.id):item.title}>
@@ -84,7 +84,7 @@ function Dashboard(){
         </section>
         <Chart date={date}/>
         <Agenda title="Eventos del mes" date={date}
-          items={[...localEvents(date),...agenda(meets(),date)].sort((a,b)=>a.days-b.days).filter(e=>e.days>=0 && offset(date,e.days).getMonth()===date.getMonth())}/>
+          items={localEvents(date).filter(e=>e.days>=0 && e.day.startsWith(dateKey(date).slice(0,7)))}/>
         <Agenda title="Próximos cumpleaños" date={date} items={upcoming([...read(),...readCoaches()].filter(p=>!p.inactive),date)}/>
       </div>
     </main>
