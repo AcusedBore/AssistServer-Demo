@@ -1,3 +1,4 @@
+import {canBill} from './archers/Archers'
 import {useState} from 'react'
 import {Plus,ClipboardCheck} from 'lucide-react'
 import {Editor,newArcher} from './archers/Archers'
@@ -77,6 +78,6 @@ export default function Roll(){
    })}
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias con estos filtros.':'Aún no hay arqueros. Agrega el primero para pasar lista.'}</p>}
   </section>
-  {draft&&<Editor initial={draft} close={()=>edit(undefined)} save={add} families={[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]}/>}
+  {draft&&<Editor initial={draft} close={()=>edit(undefined)} save={add} families={!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]}/>}
  </main>
 }

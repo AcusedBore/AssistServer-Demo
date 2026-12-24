@@ -1,3 +1,6 @@
+import {demoRole} from '../Actions'
+import {rights} from '../records'
+export const canBill=()=>rights(demoRole()).billing
 import {Actions,Status} from '../Actions'
 import { useRef, useState, useEffect } from 'react'
 import { Plus, ChevronRight, X } from 'lucide-react'
@@ -30,7 +33,7 @@ export default function Archers(){
   }catch{return alert('No se pudo guardar. Revisa el espacio disponible y los permisos del navegador.')}
   setInactive(!!a.inactive);setList(result);edit(undefined);search('');filterBy('');setMode('');setMessage(full(a.info)+' · Guardado en este navegador')
  }
- const families=[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]
+ const families=!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]
  return <main id="arqueros" className="directory">
   <div className="heading"><h1>Arqueros · {visible.length}</h1>
   <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div>
@@ -55,7 +58,7 @@ export default function Archers(){
 }
 
 export function newArcher():Archer{
- return {id:crypto.randomUUID(),info:{Perfil:'Regular',Mensualidad:'1200',Beca:grants[0]},kits:[kit()],primary:0}
+ return {id:crypto.randomUUID(),info:{Perfil:'Regular',...(canBill()?{Mensualidad:'1200',Beca:grants[0]}:{})},kits:[kit()],primary:0}
 }
 
 export function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,save:(a:Archer)=>void,families:string[]}){
@@ -65,7 +68,8 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
  const [dirty,touch]=useState(false)
  const x=a.info,k=a.kits[idx],today=new Date(),year=today.getFullYear()
  const minor=x.Nacimiento&&age(x.Nacimiento,today)<18
- const free=grants.slice(1,4).includes(x.Beca)
+ const billing=canBill()
+ const free=billing&&grants.slice(1,4).includes(x.Beca)
  useEffect(()=>{dialog.current?.showModal()},[])
  function update(){touch(true);set({...a})}
  function cancel(){if(!dirty||confirm('¿Descartar los cambios sin guardar?'))close()}
@@ -82,7 +86,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
  function submit(){
   x.Nombre=x.Nombre.trim();x.Apellidos=x.Apellidos.trim()
   if(!x.Nombre||!x.Apellidos)return alert('Escribe nombre y apellidos.')
-  if(x.Familia)x.Familia=families.find(n=>normalize(n)===normalize(x.Familia))||x.Familia.trim()
+  if(billing&&x.Familia)x.Familia=families.find(n=>normalize(n)===normalize(x.Familia))||x.Familia.trim()
   const result=structuredClone(a)
   if(!minor)for(const key in result.info)if(/^(Padre|Madre) · /.test(key))delete result.info[key]
   if(free)result.info.Mensualidad='0'
@@ -92,6 +96,12 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
       item.history.unshift({date:new Date().toLocaleString('es-MX'),mode:old.mode,name:old.name,data:old.data})
     }
   })
+  if(!billing){
+    for(const key of ['Inscripción','Mensualidad','Beca','Familia','Semana','Mes','Padre · Responsable de mensualidades','Madre · Responsable de mensualidades']){
+      if(key in initial.info)result.info[key]=initial.info[key]
+      else delete result.info[key]
+    }
+  }
   save(result)
  }
  return <dialog className="editor" ref={dialog} onCancel={e=>{e.preventDefault();cancel()}}>
@@ -107,10 +117,10 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
     {x.Nacimiento&&<p role="status">{age(x.Nacimiento,today)} años · México {division(x.Nacimiento,year)} · Internacional {division(x.Nacimiento,year,50)} · México {year+1} · {division(x.Nacimiento,year+1)}</p>}
     <div className="inputs">{field('Celular','tel')}{field('Correo','email')}{field('Domicilio')}{field('Contacto de emergencia')}{field('Teléfono de emergencia','tel')}{field('Observaciones','area')}</div>
     {minor&&['Padre','Madre'].map(parent=><details key={parent} open={parent==='Padre'}><summary>{parent}</summary><div className="inputs">
-     {['Nombre','Apellidos','Celular','Correo','Domicilio','Responsable de mensualidades'].map(l=>field(l,l==='Correo'?'email':l==='Celular'?'tel':l.startsWith('Responsable')?['','Sí','No']:'text',parent+' · '+l))}
+     {['Nombre','Apellidos','Celular','Correo','Domicilio',...(billing?['Responsable de mensualidades']:[])].map(l=>field(l,l==='Correo'?'email':l==='Celular'?'tel':l.startsWith('Responsable')?['','Sí','No']:'text',parent+' · '+l))}
      <button type="button" className="soft" onClick={()=>{x['Contacto de emergencia']=[x[parent+' · Nombre'],x[parent+' · Apellidos']].join(' ').trim();x['Teléfono de emergencia']=x[parent+' · Celular']||'';update()}}>Copiar a contacto de emergencia</button>
     </div></details>)}
-    <details><summary>Inscripción, mensualidad y becas</summary>
+    {billing&&<details><summary>Inscripción, mensualidad y becas</summary>
      <div className="inputs">
       {field('Inscripción (MXN)','number','Inscripción')}
       {field('Beca',grants)}
@@ -119,7 +129,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
       {field('Grupo familiar','text','Familia')}<datalist id="families">{families.map(n=><option key={n} value={n}/>)}</datalist>
      </div>
      <small>Escribe un grupo nuevo o elige uno existente. Deja los días vacíos si no hay límite.</small>
-    </details>
+    </details>}
     <h3>Información deportiva</h3>
     <div className="inputs">
      <label>Modalidad principal<select value={a.kits[a.primary].mode} onChange={e=>{choose(a.primary);a.kits[a.primary].mode=e.target.value;update()}}>{modes.map(m=><option key={m}>{m}</option>)}</select></label>

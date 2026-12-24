@@ -4,6 +4,7 @@ import type { Visit } from './attendance'
 export const base='assistserver.arcum.'
 export const roles=['Superadministrador','Dueño','Administrador','Entrenador']
 export const rights=(role:string)=>({
+ billing:['Superadministrador','Dueño','Administrador'].includes(role),
  remove:roles.slice(0,2).includes(role),
  toggle:roles.slice(0,3).includes(role)
 })
