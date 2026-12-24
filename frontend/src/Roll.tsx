@@ -12,6 +12,23 @@ const clean=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
 export default function Roll(){
  const today=dateKey(new Date())
  const [day,date]=useState(today)
+ const [monthly,monthMode]=useState(false)
+ const [month,period]=useState(today.slice(0,7))
+ const [busy,setBusy]=useState(false)
+ async function download(){
+  setBusy(true)
+  try{
+   const range=monthly?month:day
+   const {report}=await import('./attendancePdf')
+   const bytes=await report(range)
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/pdf'}))
+   link.download='ARCM-asistencia-'+range+'.pdf'
+   document.body.append(link);link.click();link.remove()
+   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+  }catch{alert('No se pudo generar el PDF. Revisa la asistencia del periodo e inténtalo otra vez.')}
+  finally{setBusy(false)}
+ }
  const [query,search]=useState('')
  const [filter,show]=useState('Todos')
  const [draft,edit]=useState<Archer>()
@@ -52,6 +69,13 @@ export default function Roll(){
     <label>Fecha <input type="date" value={day} max={today} onChange={e=>{
      if(e.target.value&&e.target.validity.valid){date(e.target.value);tell('')}
     }}/></label>
+    <div className="filters">
+     <select aria-label="Periodo del PDF" value={monthly?'month':'day'} onChange={e=>{monthMode(e.target.value==='month');period(day.slice(0,7))}}>
+      <option value="day">Día seleccionado</option><option value="month">Mes completo</option>
+     </select>
+     {monthly&&<input aria-label="Mes del PDF" type="month" max={today.slice(0,7)} value={month} onChange={e=>period(e.target.value)}/>}
+     <button className="soft" disabled={busy||(monthly&&(!month||month>today.slice(0,7)))} onClick={download}>{busy?'Preparando…':'Descargar PDF'}</button>
+    </div>
    </div>
    <div className="mt-5 flex flex-wrap gap-3 text-sm">
     {labels(counts).map(s=>
