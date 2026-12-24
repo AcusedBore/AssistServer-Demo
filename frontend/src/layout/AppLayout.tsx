@@ -4,7 +4,7 @@ import { Target, Menu, X, LayoutGrid, Users, ChartColumn, CalendarDays, Cake, Pa
 
 const menuSections = [
   { label:'General', items:[['inicio','Inicio',LayoutGrid]] },
-  { label:'Academia', items:[['arqueros','Arqueros',Target],['asistencia','Asistencia de hoy',Users],['semana','Asistencia semanal',ChartColumn]] },
+  { label:'Academia', items:[['arqueros','Arqueros',Target],['asistencia','Asistencia',Users],['semana','Asistencia semanal',ChartColumn]] },
   { label:'Agenda', items:[['eventos','Eventos del mes',CalendarDays],['cumpleanos','Cumpleaños',Cake]] }
 ] as const
 

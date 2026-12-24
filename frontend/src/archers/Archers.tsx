@@ -30,7 +30,7 @@ export default function Archers(){
  const families=[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]
  return <main id="arqueros" className="directory">
   <div className="heading"><h1>Arqueros · {list.length}</h1>
-  <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),info:{Perfil:'Regular',Mensualidad:'1200',Beca:grants[0]},kits:[kit()],primary:0})}><Plus size={18}/>Agregar arquero</button></div>
+  <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div>
   <small>{notice}</small>
   {message&&<p role="status">{message}</p>}
   <section>
@@ -58,7 +58,11 @@ export default function Archers(){
  </main>
 }
 
-function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,save:(a:Archer)=>void,families:string[]}){
+export function newArcher():Archer{
+ return {id:crypto.randomUUID(),info:{Perfil:'Regular',Mensualidad:'1200',Beca:grants[0]},kits:[kit()],primary:0}
+}
+
+export function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,save:(a:Archer)=>void,families:string[]}){
  const dialog=useRef<HTMLDialogElement>(null)
  const [a,set]=useState(()=>structuredClone(initial))
  const [idx,choose]=useState(a.primary)

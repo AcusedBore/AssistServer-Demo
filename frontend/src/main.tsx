@@ -1,3 +1,4 @@
+import Roll from './Roll'
 import Archers from './archers/Archers'
 import { read, upcoming } from './archers/model'
 import AppLayout from './layout/AppLayout'
@@ -5,21 +6,20 @@ import { Cake, CalendarDays, Users, ChartColumn } from 'lucide-react'
 import '@fontsource-variable/outfit'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { offset, summarize } from './attendance'
-import { visits, events } from './demo'
+import { offset, summarize, dateKey, visitsOn } from './attendance'
+import { events } from './demo'
 import './style.css'
 
 const format = (day: Date, options: Intl.DateTimeFormatOptions) =>
   day.toLocaleDateString('es-MX', options)
-const totals = visits.map(summarize)
-const today = totals[13]
 
 function Chart({date}: {date: Date}) {
   const [back, setBack] = useState(0)
   const [index, setIndex] = useState(6)
-  const week = totals.slice(7-back,14-back)
-  const selected = week[index]
+
   const day = (i:number) => offset(date,i-6-back)
+  const week = Array.from({length:7},(_,i)=>summarize(visitsOn(dateKey(day(i)))))
+  const selected = week[index]
   const limit = Math.max(1,...week.map(d=>d.total))
   return <section id="semana" className="chart">
     <div className="heading">
@@ -59,6 +59,7 @@ function Agenda({title,items,date}: {title:string, items:typeof events, date:Dat
 
 function Dashboard(){
   const [date,setDate]=useState(()=>new Date())
+  const today=summarize(visitsOn(dateKey(date)))
   useEffect(()=>{
     const timer=setInterval(()=>setDate(new Date()),60000)
     return ()=>clearInterval(timer)
@@ -67,11 +68,12 @@ function Dashboard(){
     <main id="inicio">
       <div className="heading"><h1>Inicio</h1><span>{format(date,{dateStyle:'full'})}</span></div>
       <div className="grid">
-        <section id="asistencia" className="summary">
+        <section id="resumen" className="summary">
           <h2><Users/>Asistencia de hoy</h2>
           <div><b>{today.total}</b> arqueros presentes</div>
           <div className="fields"><strong>ARCUM · {today.ARCUM}</strong><strong>UAT · {today.UAT}</strong></div>
           <small>Quien entrena en ambos campos cuenta una vez en el total.</small>
+          <a href="#asistencia" className="rounded-lg bg-white px-4 py-2 text-center font-medium text-slate-800">Pasar lista →</a>
         </section>
         <Chart date={date}/>
         <Agenda title="Eventos del mes" date={date}
@@ -90,7 +92,10 @@ function App(){
    return ()=>window.removeEventListener('hashchange',sync)
  },[])
  useEffect(()=>{document.getElementById(hash.slice(1))?.scrollIntoView?.()},[hash])
- try{read()}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
+ const [,refresh]=useState(0)
+ useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('storage',update);return ()=>window.removeEventListener('storage',update)},[])
+ try{read();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
+ if(hash==='#asistencia')return <Roll/>
  return hash==='#arqueros'?<Archers/>:<Dashboard/>
 }
 createRoot(document.getElementById('root')!).render(<AppLayout><App/></AppLayout>)
