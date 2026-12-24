@@ -1,9 +1,10 @@
+import {category as division} from './Categories'
 import {academy,labels} from './academy'
 import {canBill} from './archers/Archers'
 import {useState} from 'react'
 import {Plus,ClipboardCheck} from 'lucide-react'
 import {Editor,newArcher} from './archers/Archers'
-import {read,storage,division,type Archer} from './archers/model'
+import {read,storage,type Archer} from './archers/model'
 import {dateKey,keyFor,summarize,visitsOn,change,type Visit} from './attendance'
 
 const clean=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()
@@ -32,7 +33,7 @@ export default function Roll(){
    const updated=change(visitsOn(day),{archerId:id,field},present)
    localStorage.setItem(keyFor(day),JSON.stringify(updated))
    plan({...plans,[day+id]:field})
-   tell('Asistencia guardada en este navegador')
+   tell('Asistencia guardada')
   }catch{alert('No se pudo guardar la asistencia. Comprueba el almacenamiento del navegador.')}
  }
  function add(a:Archer){
@@ -45,7 +46,6 @@ export default function Roll(){
   <div className="heading"><h1>Asistencia</h1>
    <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button>
   </div>
-  <small>Demo · Guardado automático en este navegador. Usa solo datos de prueba.</small>
   <section>
    <div className="heading">
     <label>Fecha <input type="date" value={day} max={today} onChange={e=>{
@@ -58,7 +58,7 @@ export default function Roll(){
    </div>
   </section>
   <section>
-   <h2><ClipboardCheck/>Pase de lista · {list.length} en el directorio</h2>
+   <h2><ClipboardCheck/>Pase de lista</h2>
    <div className="filters">
     <input type="search" aria-label="Buscar arquero" placeholder="Buscar por nombre o apellidos" value={query} onChange={e=>search(e.target.value)}/>
     <select aria-label="Filtrar asistencia" value={filter} onChange={e=>show(e.target.value)}>

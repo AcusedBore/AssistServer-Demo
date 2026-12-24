@@ -1,6 +1,7 @@
+import {categories,category as division} from '../Categories'
 import {useState} from 'react'
 import {Target} from 'lucide-react'
-import {division, divisions, modes, type Archer} from '../archers/model'
+import {modes, type Archer} from '../archers/model'
 import {distances,results,type Meet} from './model'
 
 export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
@@ -9,10 +10,11 @@ export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
  const [distance,range]=useState('')
  const [mode,bow]=useState('')
  const [event,meet]=useState('')
- const [limit,setLimit]=useState(30)
+ const ranges=categories()
+ const divisions=[...(ranges[0].min?['Sin categoría']:[]),...ranges.map(c=>c.name)]
  const [filter,filterBy]=useState('')
  const year=new Date().getFullYear()
- const cat=(a:Archer,y:number)=>division(a.info.Nacimiento,y,limit)
+ const cat=(a:Archer,y:number)=>division(a.info.Nacimiento,y)
  const people=list.filter(a=>!filter||cat(a,year)===filter)
  const names=new Map(people.map(a=>[a.id,a.info.Nombre+' '+a.info.Apellidos]))
  const [maximum,setMaximum]=useState('')
@@ -43,7 +45,7 @@ export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
     <select aria-label="Puntaje máximo" value={maximum} onChange={e=>setMaximum(e.target.value)}><option value="">Todos los máximos</option>{maxima.map(m=><option key={m} value={m}>{m} puntos posibles</option>)}</select>
     {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
    </div>
-   <h2>{id?names.get(id):'Resultados generales'} · {rows.length}</h2>
+   <h2>{id?names.get(id):'Resultados generales'}</h2>
    {!rows.length?<p className="empty">{data.length?'Sin puntajes capturados para esta selección.':'Captura puntajes en Controles o Competencias para verlos aquí.'}</p>:<>
     <small>Selecciona un nombre para ver su evolución. Filtra por distancia y máximo para comparar pruebas similares.</small>
     {id&&<div className="my-5 rounded-xl bg-slate-50 p-4">
@@ -70,11 +72,11 @@ export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
   </section>
   <section>
    <div className="heading"><h2><Target/>Alumnos por división</h2>
-   <select aria-label="Reglamento" value={limit} onChange={e=>{setLimit(+e.target.value);pick("")}}><option value="30">México · Máster 30+</option><option value="50">Internacional · Máster 50+</option></select></div>
+   </div>
    <div className="counts">{divisions.map(d=><button key={d} aria-pressed={filter===d} onClick={()=>{filterBy(filter===d?'':d);pick('')}}>
-    {d}<b>{list.filter(a=>!a.inactive&&cat(a,year)===d).length}</b><small>{year+1} · {list.filter(a=>!a.inactive&&cat(a,year+1)===d).length}</small>
+    {d}<small>{year}</small><b>{list.filter(a=>!a.inactive&&cat(a,year)===d).length}</b><small>{year+1} · {list.filter(a=>!a.inactive&&cat(a,year+1)===d).length}</small>
    </button>)}</div>
-   <small>El número grande corresponde a {year}. Selecciona una división para filtrar los resultados por división actual. Sub 24 incluye Olimpiada Nacional.</small>
+   <small>Selecciona una división para filtrar los resultados por división actual.</small>
   </section>
 
  </main>

@@ -40,14 +40,14 @@ export default function Coaches(){
       localStorage.setItem(key,JSON.stringify([...current.filter(c=>c.id!==item.id),item]))
     }catch{return alert('No se pudo guardar. Comprueba el almacenamiento del navegador.')}
     setInactive(!!item.inactive);search('')
-    tell(name(item)+' · Ficha guardada en este navegador')
+    tell(name(item)+' · Ficha guardada')
     edit(undefined)
   }
   return <main className="directory" id="entrenadores">
-    <div className="heading"><h1>Entrenadores · {visible.length}</h1>
+    <div className="heading"><h1>Entrenadores</h1>
       <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),info:{}})}><Plus size={18}/>Agregar entrenador</button>
     </div>
-    <small>{academy().name} · Demo local. Usa solo datos de prueba. Registrar una ficha no crea una cuenta de acceso.</small>
+    <small>{academy().name} · Registrar una ficha no crea una cuenta de acceso.</small>
     {status&&<p role="status">{status}</p>}
     <section>
       <div className="filters"><Status inactive={inactive} set={setInactive}/><input type="search" aria-label="Buscar entrenador" placeholder="Buscar por nombre, celular o correo" value={query} onChange={e=>search(e.target.value)}/></div>

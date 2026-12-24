@@ -31,9 +31,9 @@ export default function Registry({users}:{users:boolean}){
  const assignable=role==='Administrador'?['Entrenador']:roles.slice(1)
  return <main className="directory" id={users?'usuarios':'calendario'}>
   <div className="heading"><h1>{users?'Usuarios':'Eventos'}</h1>
-   {!draft&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:month&&!dateKey(now).startsWith(month)?month+'-01':dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario de prueba':'Nuevo evento'}</button>}
+   {!draft&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:month&&!dateKey(now).startsWith(month)?month+'-01':dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario':'Nuevo evento'}</button>}
   </div>
-  <small>{users?'Simulación local. Estos perfiles no crean accesos, no envían correos ni modifican cuentas reales.':'Los controles y competencias se administran desde Evaluación.'}</small>
+  <small>{users?'Registrar un perfil no crea una cuenta de acceso.':'Los controles y competencias se administran desde Evaluación.'}</small>
   {draft?<section><form className="flex flex-col gap-4" onSubmit={e=>{
    e.preventDefault()
    const data=records<RecordItem>(group)
@@ -49,7 +49,7 @@ export default function Registry({users}:{users:boolean}){
    <label>Nombre <input required name="title" defaultValue={draft.title}/></label>
    {users?<label>Rol <select name="role" defaultValue={draft.role}>{assignable.map(r=><option key={r}>{r}</option>)}</select></label>:
     <label>Fecha <input required type="date" name="day" defaultValue={draft.day}/></label>}
-   <label>{users?'Correo de prueba':'Lugar y hora'} <input type={users?'email':'text'} name="detail" defaultValue={draft.detail}/></label>
+   <label>{users?'Correo':'Lugar y hora'} <input type={users?'email':'text'} name="detail" defaultValue={draft.detail}/></label>
    <footer><button className="soft" type="button" onClick={()=>edit(undefined)}>Cancelar</button><button className="primary">Guardar</button></footer>
   </form></section>:<section>
    {!users&&<>

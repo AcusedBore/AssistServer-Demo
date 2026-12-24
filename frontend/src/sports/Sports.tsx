@@ -27,7 +27,7 @@ export default function Sports({page}:{page:string}){
    const current=meets()
    if(JSON.stringify(current.find(m=>m.id===item.id))!==JSON.stringify(capture??(draft?.title?draft:undefined)))return alert('Hay cambios en otra pestaña. Actualiza la lista antes de guardar.')
    localStorage.setItem(key,JSON.stringify([item,...current.filter(e=>e.id!==item.id)]))
-   openScores(undefined);edit(undefined);tell(item.title+' · Guardado en este navegador')
+   openScores(undefined);edit(undefined);tell(item.title+' · Guardado')
   }catch{alert('No se pudo guardar. Revisa el almacenamiento del navegador.')}
  }
  return <main className="directory sports" id={page}>
@@ -57,7 +57,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  const coaches=readCoaches().filter(c=>!c.inactive||c.id===initial.coach)
  const patch=(values:Partial<Meet>)=>set({...e,...values})
  const rows=new Map(e.rows.map(r=>[r.id,r]))
- const fresh=(a:Archer):Result=>({id:a.id,mode:a.kits[a.primary].mode,distance,score:'',max:'360',place:''})
+ const fresh=(a:Archer):Result=>({id:a.id,mode:a.kits[a.primary]?.mode||a.info.Modalidad||modes[0],distance,score:'',max:'360',place:''})
  function change(id:string,values:Partial<Result>){
    patch({rows:e.rows.map(r=>r.id===id?{...r,...values}:r)})
  }
@@ -86,7 +86,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    </select></label>
   </section>
   <section>
-   <h2>Convocados · {rows.size} de {list.length}</h2>
+   <h2>Convocados</h2>
    <div className="filters">
     <button className="soft" type="button" disabled={!list.length} onClick={()=>patch({rows:list.map(a=>rows.get(a.id)??fresh(a))})}>Convocar a todos</button>
     <select aria-label="Distancia común" value={distance} onChange={v=>select(v.target.value)}>{options(distances)}</select>

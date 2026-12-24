@@ -70,12 +70,12 @@ export default function Billing({families}:{families:boolean}){
   <div className="heading"><h1>{families?'Familias':'Mensualidades'}</h1>
    {families&&editing===null&&<button className="primary" onClick={()=>start('')}>+ Nueva familia</button>}
   </div>
-  <small>{academy().name} · Demo local en este navegador · Importes en MXN</small>
+  <small>{academy().name} · Importes en MXN</small>
   {message&&<p role="status" className="my-3 font-medium">{message}</p>}
   {families&&editing!==null?<section>
    <h2>{editing?'Editar familia':'Nueva familia'}</h2>
    <input aria-label="Nombre de familia" placeholder="Nombre de familia" value={title} onChange={e=>rename(e.target.value)}/>
-   <p className="my-3">Integrantes · {ids.length}</p>
+   <p className="my-3">Integrantes</p>
    {all.map(a=><label key={a.id} className="flex items-center gap-3 py-2">
     <input type="checkbox" checked={ids.includes(a.id)} disabled={!!a.info.Familia&&a.info.Familia!==editing}
      onChange={e=>pick(e.target.checked?[...ids,a.id]:ids.filter(id=>id!==a.id))}/>

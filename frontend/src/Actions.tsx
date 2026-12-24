@@ -2,9 +2,9 @@ import {useState,useRef} from 'react'
 import {apply,prepare,rights,roles,type Group,type Entry} from './records'
 export const demoRole=()=>sessionStorage.getItem('assist.demo.role')||roles[0]
 export function Role(){
- return <label className="ml-auto text-xs text-slate-600">Demo local
-  <select className="ml-1 max-w-32" aria-label="Simular permisos de eliminación" value={demoRole()} onChange={e=>{
-   if(!confirm('Cambiar de rol de prueba recargará la demo. Se perderán los cambios sin guardar. ¿Continuar?'))return
+ return <label className="ml-auto text-xs text-slate-600">Vista
+  <select className="ml-1 max-w-32" aria-label="Vista por rol" value={demoRole()} onChange={e=>{
+   if(!confirm('Cambiar de vista recargará la página. Se perderán los cambios sin guardar. ¿Continuar?'))return
    sessionStorage.setItem('assist.demo.role',e.target.value);location.reload()
   }}>{roles.map(r=><option key={r}>{r}</option>)}</select>
  </label>

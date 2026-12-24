@@ -1,3 +1,4 @@
+import Categories from './Categories'
 import {useState} from 'react'
 import {academy,academyKey,type Place} from './academy'
 import {demoRole} from './Actions'
@@ -30,7 +31,6 @@ export default function Settings(){
  }
  return <main className="directory">
   <h1>Configuración de academia</h1>
-  <small>Demo local · Los cambios se guardan en este navegador.</small>
   <section><h2>Información general</h2>
    <form onSubmit={e=>{e.preventDefault();if(info.name.trim())save({...info,name:info.name.trim(),places})}}>
     <div className="grid gap-4 sm:grid-cols-2 my-4">
@@ -58,5 +58,6 @@ export default function Settings(){
      <button className="soft" onClick={()=>change({...p,active:!p.active})}>{p.active?'Desactivar':'Activar'}</button></>}
    </div>)}
   </section>
+  <Categories/>
  </main>
 }

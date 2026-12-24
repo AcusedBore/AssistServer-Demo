@@ -35,7 +35,7 @@ export default function AppLayout({children}:{children:ReactNode}) {
   function sidebar(mini:boolean){
     return <>
       <div className="flex h-19 items-center justify-between px-5 text-xl font-semibold text-slate-900">
-        {mini?'AS':'AssistServer'}
+        <span className={mini?"text-sm":""}>ARCM</span>
         <button aria-label="Cerrar menú" className="lg:hidden" onClick={()=>drawer.current?.close()}><X/></button>
       </div>
       <nav className="px-4" aria-label="Secciones del panel">
