@@ -1,7 +1,7 @@
 import {meets} from './sports/model'
 import {useState,useEffect} from 'react'
-import {Actions,Status,demoRole} from './Actions'
-import {records,storeKey,roles,rights,type Entry} from './records'
+import {Actions,Status,demoRole,canVisit} from './Actions'
+import {records,storeKey,roles,type Entry} from './records'
 import {dateKey} from './attendance'
 
 type RecordItem=Entry & {title:string,detail:string,day:string,role:string}
@@ -16,24 +16,31 @@ export default function Registry({users}:{users:boolean}){
  const [inactive,set]=useState(false)
  const [draft,edit]=useState<RecordItem>()
  const [,refresh]=useState(0)
- const [month,selectMonth]=useState('')
+ const [query,search]=useState('')
  useEffect(()=>{
   if(users)return
   const timer=setInterval(()=>refresh(n=>n+1),60000)
   return ()=>clearInterval(timer)
  },[users])
  const now=new Date()
- const events=users?[]:localEvents(now).filter(e=>month?e.day.startsWith(month):e.days>=0)
+ const clean=(s:string)=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ const term=clean(query)
+ const events=users?[]:localEvents(now).filter(e=>{
+  if(!term)return e.days>=0
+  const date=new Date(e.day+'T12:00:00')
+  const text=clean([e.title,e.kind,e.detail,e.day,e.day.split('-').reverse().join('/'),date.toLocaleDateString('es-MX',{dateStyle:'long'})].join(' '))
+  return term.split(/\s+/).every(word=>text.includes(word))
+ })
  const group=users?'users':'events'
  const items=users?records<RecordItem>(group).filter(x=>!!x.inactive===inactive).sort((a,b)=>a.day.localeCompare(b.day)):[]
  const role=demoRole()
- if(users&&!rights(role).toggle)return <p>Usuarios requiere un perfil de administración.</p>
+ if(users&&!canVisit('usuarios'))return <p>Acceso restringido.</p>
  const assignable=role==='Administrador'?['Entrenador']:roles.slice(1)
  return <main className="directory" id={users?'usuarios':'calendario'}>
   <div className="heading"><h1>{users?'Usuarios':'Eventos'}</h1>
-   {!draft&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:month&&!dateKey(now).startsWith(month)?month+'-01':dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario':'Nuevo evento'}</button>}
+   {!draft&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario':'Nuevo evento'}</button>}
   </div>
-  <small>{users?'Registrar un perfil no crea una cuenta de acceso.':'Los controles y competencias se administran desde Evaluación.'}</small>
+  <small>{users?'Registrar un perfil no crea una cuenta de acceso.':'La búsqueda incluye eventos pasados. Los controles y competencias se administran desde Evaluación.'}</small>
   {draft?<section><form className="flex flex-col gap-4" onSubmit={e=>{
    e.preventDefault()
    const data=records<RecordItem>(group)
@@ -43,7 +50,7 @@ export default function Registry({users}:{users:boolean}){
    if(!item.title)return alert('Escribe un nombre.')
    try{localStorage.setItem(storeKey(group),JSON.stringify([item,...data.filter(x=>x.id!==draft.id)]))}
    catch{return alert('No se pudo guardar.')}
-   if(!users&&(month||item.day<dateKey(now)))selectMonth(item.day.slice(0,7))
+   if(!users)search(item.day<dateKey(now)?item.title:'')
    set(!!item.inactive);edit(undefined)
   }}>
    <label>Nombre <input required name="title" defaultValue={draft.title}/></label>
@@ -54,8 +61,8 @@ export default function Registry({users}:{users:boolean}){
   </form></section>:<section>
    {!users&&<>
     <div className="filters">
-     <button className={month?'soft':'primary'} onClick={()=>selectMonth('')}>Próximos</button>
-     <label>Consultar mes <input type="month" value={month} onChange={e=>selectMonth(e.target.value)}/></label>
+     <input type="search" aria-label="Buscar eventos" placeholder="Buscar por nombre, tipo, lugar o fecha" value={query} onChange={e=>search(e.target.value)}/>
+     {term&&<button className="soft" onClick={()=>search('')}>Limpiar</button>}
     </div>
     {events.map((e,i)=>{
      const date=new Date(e.day+'T12:00:00')
@@ -71,7 +78,7 @@ export default function Registry({users}:{users:boolean}){
       </div>
      </div>
     })}
-    {!events.length&&<p className="empty">{month?'Sin eventos en este mes.':'Sin próximos eventos.'}</p>}
+    {!events.length&&<p className="empty">{term?'Sin coincidencias.':'Sin próximos eventos.'}</p>}
    </>}
    {users&&<Status inactive={inactive} set={set}/>}
    {items.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 py-4">

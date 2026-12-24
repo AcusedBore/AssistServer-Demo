@@ -1,7 +1,7 @@
 import {academy} from '../academy'
 import {Settings} from 'lucide-react'
-import {rights} from '../records'
-import {demoRole} from '../Actions'
+
+import {canVisit} from '../Actions'
 import {Wallet,House} from 'lucide-react'
 import { Role } from '../Actions'
 // Adaptación de TailAdmin Free React, véase public/TailAdmin-LICENSE.txt
@@ -39,9 +39,9 @@ export default function AppLayout({children}:{children:ReactNode}) {
         <button aria-label="Cerrar menú" className="lg:hidden" onClick={()=>drawer.current?.close()}><X/></button>
       </div>
       <nav className="px-4" aria-label="Secciones del panel">
-        {menuSections.filter(g=>g.label!=='Cobranza'||rights(demoRole()).billing).map(group=><div key={group.label} className="mb-7">
+        {menuSections.filter(g=>g.items.some(([id])=>canVisit(id))).map(group=><div key={group.label} className="mb-7">
           {!mini&&<p className="mb-3 px-3 text-xs tracking-widest text-slate-500 uppercase">{group.label}</p>}
-          {group.items.filter(([id])=>id!=='configuracion'||rights(demoRole()).toggle).map(([id,label,Icon])=><a key={id} href={'#'+id} title={label}
+          {group.items.filter(([id])=>canVisit(id)).map(([id,label,Icon])=><a key={id} href={'#'+id} title={label}
             aria-label={label} aria-current={active===id?'location':undefined}
             onClick={()=>{setActive(id);drawer.current?.close()}}
             className={'menu-item mb-1.5 '+(active===id?'menu-item-active':'menu-item-inactive')}>

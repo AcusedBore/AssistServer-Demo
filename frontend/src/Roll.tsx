@@ -1,3 +1,4 @@
+import {canVisit} from './Actions'
 import {category as division} from './Categories'
 import {academy,labels} from './academy'
 import {canBill} from './archers/Archers'
@@ -44,7 +45,7 @@ export default function Roll(){
  }
  return <main className="directory" id="asistencia">
   <div className="heading"><h1>Asistencia</h1>
-   <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button>
+   {canVisit('arqueros')&&<button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button>}
   </div>
   <section>
    <div className="heading">
@@ -82,6 +83,6 @@ export default function Roll(){
    })}
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias con estos filtros.':'Aún no hay arqueros. Agrega el primero para pasar lista.'}</p>}
   </section>
-  {draft&&<Editor initial={draft} close={()=>edit(undefined)} save={add} families={!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]}/>}
+  {canVisit('arqueros')&&draft&&<Editor initial={draft} close={()=>edit(undefined)} save={add} families={!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]}/>}
  </main>
 }

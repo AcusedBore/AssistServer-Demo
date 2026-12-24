@@ -51,3 +51,9 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
   </dialog>
  </div>
 }
+
+export function canVisit(page:string){
+ const role=demoRole()
+ if(page==='usuarios')return role==='Dueño'||role==='Superadministrador'
+ return rights(role).toggle||['asistencia','semana','controles','competencias','evaluaciones'].includes(page)
+}

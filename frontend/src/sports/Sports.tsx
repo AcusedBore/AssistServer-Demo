@@ -1,5 +1,5 @@
 import {academy} from '../academy'
-import {Actions} from '../Actions'
+import {Actions,canVisit} from '../Actions'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { read, modes, type Archer } from '../archers/model'
@@ -18,10 +18,12 @@ export default function Sports({page}:{page:string}){
  const [note,tell]=useState('')
  const list=read().sort((a,b)=>name(a).localeCompare(name(b),'es'))
  const kind=page==='controles'?'Control':'Competencia'
+ const manage=canVisit('arqueros')
  const data=meets()
  if(page==='evaluaciones')return <Evaluations list={list} data={data}/>
  const items=data.filter(e=>e.kind===kind).sort((a,b)=>(b.day+b.time).localeCompare(a.day+a.time))
  function save(item:Meet){
+  if(!manage&&!capture)return
   try{
    if(item.rows.some(r=>!read().some(a=>a.id===r.id))||(item.coach&&!readCoaches().some(c=>c.id===item.coach)))return alert('El directorio cambió. Revisa la convocatoria.')
    const current=meets()
@@ -33,8 +35,8 @@ export default function Sports({page}:{page:string}){
  return <main className="directory sports" id={page}>
   {capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:draft?<Editor initial={draft} list={list.filter(a=>!a.inactive||draft.rows.some(r=>r.id===a.id))} save={save} close={()=>edit(undefined)}/>:<>
    <div className="heading"><h1>{kind==='Control'?'Controles':'Competencias'}</h1>
-    <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',day:dateKey(new Date()),kind,site:academy().places.find(p=>p.active)?.name||'',time:'',coach:'',rows:[]})}>
-     <Plus size={18}/>{kind==='Control'?'Nuevo control':'Nueva competencia'}</button>
+    {manage&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',day:dateKey(new Date()),kind,site:academy().places.find(p=>p.active)?.name||'',time:'',coach:'',rows:[]})}>
+     <Plus size={18}/>{kind==='Control'?'Nuevo control':'Nueva competencia'}</button>}
    </div>
    <small>Usa Capturar resultados para registrar puntos sin modificar el evento.</small>
    {note&&<p role="status">{note}</p>}
@@ -42,7 +44,7 @@ export default function Sports({page}:{page:string}){
     {items.map(e=><div key={e.id} className="person flex-wrap">
       <span><strong>{e.title}</strong><small>{e.day.split('-').reverse().join('/')} {e.time} · {e.site}</small>
        <small>{e.rows.length} convocados · {e.rows.filter(scored).length} resultados</small></span>
-      <div className="flex flex-wrap gap-2"><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></div></div>)}
+      <div className="flex flex-wrap gap-2"><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button>{manage&&<><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></>}</div></div>)}
     {!items.length&&<p className="empty">Sin registros por ahora.</p>}
    </section>
    <a className="soft mt-4" href="#evaluaciones">Ver evaluaciones →</a>

@@ -1,3 +1,4 @@
+import {canVisit} from './Actions'
 import Settings,{manage} from './Settings'
 import {academy,labels} from './academy'
 import Billing from './Billing'
@@ -108,10 +109,15 @@ function App(){
    return ()=>window.removeEventListener('hashchange',sync)
  },[])
  useEffect(()=>{document.getElementById(hash.slice(1))?.scrollIntoView?.()},[hash])
+ useEffect(()=>{
+  if(!canVisit(hash.slice(1)))location.replace(canVisit('inicio')?'#inicio':'#asistencia')
+ },[hash])
  const [,refresh]=useState(0)
  useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('storage',update);return ()=>window.removeEventListener('storage',update)},[])
  try{read();readCoaches();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
  if(['#controles','#competencias','#evaluaciones'].includes(hash))return <Sports key={hash} page={hash.slice(1)}/>
+ if(!canVisit(hash.slice(1)))return null
+ if(hash==='#semana'&&!canVisit('inicio'))return <main><Chart date={new Date()}/></main>
  if(hash==='#configuracion'&&manage())return <Settings/>
  if(canBill()&&['#mensualidades','#familias'].includes(hash))return <Billing key={hash} families={hash==='#familias'}/>
  if(hash==='#usuarios'||hash==='#calendario')return <Registry key={hash} users={hash==='#usuarios'}/>
