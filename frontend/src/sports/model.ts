@@ -1,0 +1,27 @@
+export type Kind='Control'|'Competencia'
+export type Result={id:string,mode:string,distance:string,score:string,max:string,place:string}
+export type Meet={id:string,kind:Kind,title:string,day:string,time:string,site:string,coach:string,rows:Result[]}
+export const distances=['Cortas','5 m','18 m','30 m','40 m','50 m','70 m']
+export const key='assistserver.arcum.meets.v1'
+export function meets():Meet[]{
+ const data=JSON.parse(localStorage.getItem(key)??'[]')
+ if(!Array.isArray(data))throw Error()
+ return data
+}
+export function valid(r:Result){
+ return Number.isSafeInteger(+r.max)&&+r.max>0&&(r.score===''||
+  (Number.isSafeInteger(+r.score)&&+r.score>=0&&+r.score<=+r.max))
+}
+export const scored=(r:Result)=>r.score!==''&&valid(r)
+export function results(data:Meet[]){
+ return data.flatMap(event=>event.rows.filter(scored).map(row=>({
+   ...row,event,pct:100*Number(row.score)/Number(row.max)
+ }))).sort((a,b)=>(a.event.day+a.event.time).localeCompare(b.event.day+b.event.time))
+}
+export function agenda(data:Meet[],date:Date){
+ const start=new Date(date.getFullYear(),date.getMonth(),date.getDate())
+ return [...data].sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time)).map(e=>({
+   id:e.id,title:e.title,detail:[e.kind,e.site,e.time].filter(Boolean).join(' · '),
+   days:Math.round((+new Date(e.day+'T00:00:00')-+start)/86400000)
+ }))
+}

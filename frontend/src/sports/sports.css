@@ -1,0 +1,8 @@
+.sports .meetFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px}
+.sports .meetFields label{display:flex;flex-direction:column;gap:5px;color:#465870;font-size:14px}
+.sports .meetFields :is(input,select){width:100%;min-width:0}
+.sports table{margin:18px 0;width:100%;text-align:left;font-size:15px}
+.sports th,.sports td{padding:12px;white-space:nowrap;border-bottom:1px solid #e5eaf2}
+.sports th{background:#f3f6fb;font-weight:500}
+.sports button:disabled{opacity:.5;cursor:default}
+.sports .filters select{min-width:0}

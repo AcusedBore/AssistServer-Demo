@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react'
-import { Plus, Target, ChevronRight, X } from 'lucide-react'
+import { Plus, ChevronRight, X } from 'lucide-react'
 import { modes, divisions, division, age, read, storage, kit, gearFields, type Archer, type Fields } from './model'
 import './archers.css'
 
@@ -34,17 +34,11 @@ export default function Archers(){
   <small>{notice}</small>
   {message&&<p role="status">{message}</p>}
   <section>
-   <div className="heading"><h2><Target/>Alumnos por división</h2>
-   <select aria-label="Reglamento" value={limit} onChange={e=>setLimit(+e.target.value)}><option value="30">México · Máster 30+</option><option value="50">Internacional · Máster 50+</option></select></div>
-   <div className="counts">{divisions.map(d=><button key={d} aria-pressed={filter===d} onClick={()=>filterBy(filter===d?'':d)}>
-    {d}<b>{list.filter(a=>cat(a,year)===d).length}</b><small>{year+1} · {list.filter(a=>cat(a,year+1)===d).length}</small>
-   </button>)}</div>
-   <small>El número grande corresponde a {year}. Selecciona una división para filtrar la lista. Sub 24 incluye Olimpiada Nacional.</small>
-  </section>
-  <section>
    <div className="filters">
     <input type="search" placeholder="Buscar por nombre o apellidos" aria-label="Buscar arquero" value={query} onChange={e=>search(e.target.value)}/>
     <select aria-label="Modalidad" value={mode} onChange={e=>setMode(e.target.value)}><option value="">Todas las modalidades</option>{modes.map(m=><option key={m}>{m}</option>)}</select>
+    <select aria-label="División" value={filter} onChange={e=>filterBy(e.target.value)}><option value="">Todas las divisiones</option>{divisions.map(d=><option key={d}>{d}</option>)}</select>
+    <select aria-label="Reglamento" value={limit} onChange={e=>setLimit(+e.target.value)}><option value={30}>México</option><option value={50}>Internacional</option></select>
     <select aria-label="Año de división" value={target} onChange={e=>project(+e.target.value!==year)}><option>{year}</option><option>{year+1}</option></select>
    </div>
    {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
