@@ -72,7 +72,6 @@ function Dashboard(){
           <h2><Users/>Asistencia de hoy</h2>
           <div><b>{today.total}</b> arqueros presentes</div>
           <div className="fields"><strong>ARCUM · {today.ARCUM}</strong><strong>UAT · {today.UAT}</strong></div>
-          <small>Quien entrena en ambos campos cuenta una vez en el total.</small>
           <a href="#asistencia" className="rounded-lg bg-white px-4 py-2 text-center font-medium text-slate-800">Pasar lista →</a>
         </section>
         <Chart date={date}/>

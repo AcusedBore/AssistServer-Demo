@@ -8,7 +8,6 @@ const clean=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
 export default function Roll(){
  const today=dateKey(new Date())
  const [day,date]=useState(today)
- const [shift,turn]=useState<Visit['shift']>('mañana')
  const [query,search]=useState('')
  const [filter,show]=useState('Todos')
  const [draft,edit]=useState<Archer>()
@@ -17,18 +16,17 @@ export default function Roll(){
  const list=read()
  let rows:Visit[]
  try{rows=visitsOn(day)}catch{return <p>No se pudo abrir la asistencia de esa fecha. <a href="#inicio">Volver al inicio</a></p>}
- const total=summarize(rows)
- const here=new Map(rows.filter(v=>v.shift===shift).map(v=>[v.archerId,v.field]))
- const counts=summarize(rows.filter(v=>v.shift===shift))
+ const here=new Map(rows.map(v=>[v.archerId,v.field]))
+ const counts=summarize(rows)
  const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
  const shown=list.filter(a=>clean(name(a)).includes(clean(query))&&
    (filter==='Todos'||(filter==='Presentes'?here.has(a.id):!here.has(a.id))))
    .sort((a,b)=>name(a).localeCompare(name(b),'es'))
  function mark(id:string,field:Visit['field'],present:boolean){
   try{
-   const updated=change(visitsOn(day),{archerId:id,shift,field},present)
+   const updated=change(visitsOn(day),{archerId:id,field},present)
    localStorage.setItem(keyFor(day),JSON.stringify(updated))
-   plan({...plans,[day+shift+id]:field})
+   plan({...plans,[day+id]:field})
    tell('Asistencia guardada en este navegador')
   }catch{alert('No se pudo guardar la asistencia. Comprueba el almacenamiento del navegador.')}
  }
@@ -48,11 +46,9 @@ export default function Roll(){
     <label>Fecha <input type="date" value={day} max={today} onChange={e=>{
      if(e.target.value&&e.target.validity.valid){date(e.target.value);tell('')}
     }}/></label>
-    <div className="flex gap-2">{(['mañana','tarde'] as const).map(t=>
-     <button key={t} className={shift===t?'primary':'soft'} aria-pressed={shift===t} onClick={()=>{turn(t);tell('');show('Todos')}}>{t==='mañana'?'Mañana':'Tarde'}</button>)}</div>
    </div>
    <div className="mt-5 flex flex-wrap gap-3 text-sm">
-    {['En este turno · '+counts.total,'ARCUM · '+counts.ARCUM,'UAT · '+counts.UAT,'Total del día sin duplicados · '+total.total].map(s=>
+    {['ARCUM · '+counts.ARCUM,'UAT · '+counts.UAT].map(s=>
      <strong key={s} className="rounded-lg bg-slate-100 px-3 py-2">{s}</strong>)}
    </div>
   </section>
@@ -66,7 +62,7 @@ export default function Roll(){
    </div>
    <small aria-live="polite">{feedback||'Elige el campo y marca a quienes asistieron. Puedes corregir el campo después.'}</small>
    {shown.map(a=>{
-    const field=here.get(a.id)??plans[day+shift+a.id]??'ARCUM'
+    const field=here.get(a.id)??plans[day+a.id]??'ARCUM'
     return <div className="person" key={a.id}>
      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
       <input className="size-5 shrink-0 accent-blue-700" type="checkbox" checked={here.has(a.id)} onChange={e=>mark(a.id,field,e.target.checked)}/>
@@ -75,7 +71,7 @@ export default function Roll(){
      <select aria-label={'Campo de '+name(a)} value={field} onChange={e=>{
       const value=e.target.value as Visit['field']
       if(here.has(a.id))mark(a.id,value,true)
-      else {plan({...plans,[day+shift+a.id]:value});tell('Marca la casilla para registrar la asistencia.')}
+      else {plan({...plans,[day+a.id]:value});tell('Marca la casilla para registrar la asistencia.')}
      }}><option>ARCUM</option><option>UAT</option></select>
     </div>
    })}
