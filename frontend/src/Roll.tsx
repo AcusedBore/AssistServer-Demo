@@ -13,10 +13,10 @@ export default function Roll(){
  const [draft,edit]=useState<Archer>()
  const [feedback,tell]=useState('')
  const [plans,plan]=useState<Record<string,Visit['field']>>({})
- const list=read()
  let rows:Visit[]
  try{rows=visitsOn(day)}catch{return <p>No se pudo abrir la asistencia de esa fecha. <a href="#inicio">Volver al inicio</a></p>}
  const here=new Map(rows.map(v=>[v.archerId,v.field]))
+ const list=read().filter(a=>!a.inactive||here.has(a.id))
  const counts=summarize(rows)
  const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
  const shown=list.filter(a=>clean(name(a)).includes(clean(query))&&
@@ -66,7 +66,7 @@ export default function Roll(){
     return <div className="person" key={a.id}>
      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
       <input className="size-5 shrink-0 accent-blue-700" type="checkbox" checked={here.has(a.id)} onChange={e=>mark(a.id,field,e.target.checked)}/>
-      <span className="min-w-0 break-words">{name(a)}<small>{division(a.info.Nacimiento,Number(day.slice(0,4)))}</small></span>
+      <span className="min-w-0 break-words">{name(a)}{a.inactive?" (inactivo)":""}<small>{division(a.info.Nacimiento,Number(day.slice(0,4)))}</small></span>
      </label>
      <select aria-label={'Campo de '+name(a)} value={field} onChange={e=>{
       const value=e.target.value as Visit['field']

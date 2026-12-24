@@ -1,3 +1,4 @@
+import {Actions,Status} from '../Actions'
 import { useRef, useState, useEffect } from 'react'
 import { Plus, ChevronRight, X } from 'lucide-react'
 import { modes, divisions, division, age, read, storage, kit, gearFields, type Archer, type Fields } from './model'
@@ -18,23 +19,25 @@ export default function Archers(){
  const [next,project]=useState(false)
  const year=new Date().getFullYear(), target=year+Number(next)
  const cat=(a:Archer,y=target)=>division(a.info.Nacimiento,y,limit)
- const shown=list.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||a.kits[a.primary].mode===mode)&&(!filter||cat(a)===filter))
+ const [inactive,setInactive]=useState(false)
+ const visible=list.filter(p=>!!p.inactive===inactive)
+ const shown=visible.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||a.kits[a.primary].mode===mode)&&(!filter||cat(a)===filter))
  function save(a:Archer){
   const result=[a,...list.filter(p=>p.id!==a.id)]
   try{
    if(JSON.stringify(read())!==JSON.stringify(list))return alert('Otra pestaña cambió el directorio. Recarga antes de guardar.')
    localStorage.setItem(storage,JSON.stringify(result))
   }catch{return alert('No se pudo guardar. Revisa el espacio disponible y los permisos del navegador.')}
-  setList(result);edit(undefined);search('');filterBy('');setMode('');setMessage(full(a.info)+' · Guardado en este navegador')
+  setInactive(!!a.inactive);setList(result);edit(undefined);search('');filterBy('');setMode('');setMessage(full(a.info)+' · Guardado en este navegador')
  }
  const families=[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]
  return <main id="arqueros" className="directory">
-  <div className="heading"><h1>Arqueros · {list.length}</h1>
+  <div className="heading"><h1>Arqueros · {visible.length}</h1>
   <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div>
   <small>{notice}</small>
   {message&&<p role="status">{message}</p>}
   <section>
-   <div className="filters">
+   <div className="filters"><Status inactive={inactive} set={setInactive}/>
     <input type="search" placeholder="Buscar por nombre o apellidos" aria-label="Buscar arquero" value={query} onChange={e=>search(e.target.value)}/>
     <select aria-label="Modalidad" value={mode} onChange={e=>setMode(e.target.value)}><option value="">Todas las modalidades</option>{modes.map(m=><option key={m}>{m}</option>)}</select>
     <select aria-label="División" value={filter} onChange={e=>filterBy(e.target.value)}><option value="">Todas las divisiones</option>{divisions.map(d=><option key={d}>{d}</option>)}</select>
@@ -42,10 +45,9 @@ export default function Archers(){
     <select aria-label="Año de división" value={target} onChange={e=>project(+e.target.value!==year)}><option>{year}</option><option>{year+1}</option></select>
    </div>
    {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
-   {shown.map(a=><button className="person" key={a.id} onClick={()=>edit(structuredClone(a))}>
+   {shown.map(a=><div className="flex flex-wrap items-center gap-3 border-b border-slate-100" key={a.id}><button style={{flex:"1 1 220px"}} className="person" key={a.id} onClick={()=>edit(structuredClone(a))}>
     <span><strong>{full(a.info)}</strong><small>{a.kits[a.primary].mode} · {a.info.Perfil}</small></span>
-    <span>{cat(a)}<small>{age(a.info.Nacimiento,new Date())} años</small></span><ChevronRight size={18}/>
-   </button>)}
+    <span>{cat(a)}<small>{age(a.info.Nacimiento,new Date())} años</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div>)}
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay arqueros. Usa “Agregar arquero” para registrar el primero.'}</p>}
   </section>
   {editing&&<Editor initial={editing} close={()=>edit(undefined)} save={save} families={families}/>}

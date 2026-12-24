@@ -72,7 +72,7 @@ export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
    <div className="heading"><h2><Target/>Alumnos por división</h2>
    <select aria-label="Reglamento" value={limit} onChange={e=>{setLimit(+e.target.value);pick("")}}><option value="30">México · Máster 30+</option><option value="50">Internacional · Máster 50+</option></select></div>
    <div className="counts">{divisions.map(d=><button key={d} aria-pressed={filter===d} onClick={()=>{filterBy(filter===d?'':d);pick('')}}>
-    {d}<b>{list.filter(a=>cat(a,year)===d).length}</b><small>{year+1} · {list.filter(a=>cat(a,year+1)===d).length}</small>
+    {d}<b>{list.filter(a=>!a.inactive&&cat(a,year)===d).length}</b><small>{year+1} · {list.filter(a=>!a.inactive&&cat(a,year+1)===d).length}</small>
    </button>)}</div>
    <small>El número grande corresponde a {year}. Selecciona una división para filtrar los resultados por división actual. Sub 24 incluye Olimpiada Nacional.</small>
   </section>

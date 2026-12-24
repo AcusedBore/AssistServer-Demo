@@ -1,3 +1,4 @@
+import { Role } from '../Actions'
 // Adaptación de TailAdmin Free React, véase public/TailAdmin-LICENSE.txt
 import { useEffect, useState, useRef, type ReactNode } from 'react'
 import { ClipboardList, Trophy, ChartNoAxesCombined, Contact, Target, Menu, X, LayoutGrid, Users, ChartColumn, CalendarDays, Cake, PanelLeft } from 'lucide-react'
@@ -6,7 +7,8 @@ const menuSections = [
   { label:'General', items:[['inicio','Inicio',LayoutGrid]] },
   { label:'Academia', items:[['arqueros','Arqueros',Target],['entrenadores','Entrenadores',Contact],['asistencia','Asistencia',Users],['semana','Asistencia semanal',ChartColumn]] },
   { label:'Evaluación', items:[['controles','Controles',ClipboardList],['competencias','Competencias',Trophy],['evaluaciones','Evaluaciones',ChartNoAxesCombined]] },
-  { label:'Agenda', items:[['eventos','Eventos del mes',CalendarDays],['cumpleanos','Cumpleaños',Cake]] }
+  { label:'Sistema', items:[['usuarios','Usuarios',Users]] },
+  { label:'Agenda', items:[['calendario','Eventos',CalendarDays],['cumpleanos','Cumpleaños',Cake]] }
 ] as const
 
 export default function AppLayout({children}:{children:ReactNode}) {
@@ -42,11 +44,11 @@ export default function AppLayout({children}:{children:ReactNode}) {
     <dialog ref={drawer} className="m-0 h-dvh max-h-none w-72 bg-white backdrop:bg-slate-900/40"
       onClick={e=>{if(e.clientX>e.currentTarget.clientWidth)drawer.current?.close()}}>{sidebar(false)}</dialog>
     <div className="min-w-0 flex-1">
-      <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-gray-200 bg-white px-5 py-4">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b border-gray-200 bg-white px-5 py-4">
         <button aria-label="Abrir menú" className="toggle lg:hidden" onClick={()=>drawer.current?.showModal()}><Menu size={20}/></button>
         <button aria-label="Alternar menú" aria-expanded={!compact} className="toggle hidden lg:flex" onClick={()=>setCompact(!compact)}><PanelLeft size={20}/></button>
         <strong className="tracking-wide">ARCUM</strong>
-        <span className="ml-auto rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">Demo · Guardado local</span>
+        <Role/>
       </header>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 md:p-6">{children}</div>
     </div>

@@ -1,3 +1,4 @@
+import Registry,{localEvents} from './Registry'
 import Sports from './sports/Sports'
 import { agenda, meets } from './sports/model'
 import Coaches, { readCoaches } from './Coaches'
@@ -79,8 +80,8 @@ function Dashboard(){
         </section>
         <Chart date={date}/>
         <Agenda title="Eventos del mes" date={date}
-          items={[...events,...agenda(meets(),date)].filter(e=>e.days>=0 && offset(date,e.days).getMonth()===date.getMonth())}/>
-        <Agenda title="Próximos cumpleaños" date={date} items={upcoming([...read(),...readCoaches()],date)}/>
+          items={[...localEvents(date),...agenda(meets(),date)].sort((a,b)=>a.days-b.days).filter(e=>e.days>=0 && offset(date,e.days).getMonth()===date.getMonth())}/>
+        <Agenda title="Próximos cumpleaños" date={date} items={upcoming([...read(),...readCoaches()].filter(p=>!p.inactive),date)}/>
       </div>
     </main>
   </>
@@ -98,6 +99,7 @@ function App(){
  useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('storage',update);return ()=>window.removeEventListener('storage',update)},[])
  try{read();readCoaches();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
  if(['#controles','#competencias','#evaluaciones'].includes(hash))return <Sports key={hash} page={hash.slice(1)}/>
+ if(hash==='#usuarios'||hash==='#calendario')return <Registry key={hash} users={hash==='#usuarios'}/>
  if(hash==='#entrenadores')return <Coaches/>
  if(hash==='#asistencia')return <Roll/>
  return hash==='#arqueros'?<Archers/>:<Dashboard/>

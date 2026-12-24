@@ -1,3 +1,4 @@
+import {Actions} from '../Actions'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { read, modes, type Archer } from '../archers/model'
@@ -10,6 +11,7 @@ import './sports.css'
 const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
 const options=(values:string[])=>values.map(x=><option key={x}>{x}</option>)
 export default function Sports({page}:{page:string}){
+ const [,refresh]=useState(0)
  const [capture,openScores]=useState<Meet>()
  const [draft,edit]=useState<Meet>()
  const [note,tell]=useState('')
@@ -20,6 +22,7 @@ export default function Sports({page}:{page:string}){
  const items=data.filter(e=>e.kind===kind).sort((a,b)=>(b.day+b.time).localeCompare(a.day+a.time))
  function save(item:Meet){
   try{
+   if(item.rows.some(r=>!read().some(a=>a.id===r.id))||(item.coach&&!readCoaches().some(c=>c.id===item.coach)))return alert('El directorio cambió. Revisa la convocatoria.')
    const current=meets()
    if(JSON.stringify(current.find(m=>m.id===item.id))!==JSON.stringify(capture??(draft?.title?draft:undefined)))return alert('Hay cambios en otra pestaña. Actualiza la lista antes de guardar.')
    localStorage.setItem(key,JSON.stringify([item,...current.filter(e=>e.id!==item.id)]))
@@ -27,7 +30,7 @@ export default function Sports({page}:{page:string}){
   }catch{alert('No se pudo guardar. Revisa el almacenamiento del navegador.')}
  }
  return <main className="directory sports" id={page}>
-  {capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:draft?<Editor initial={draft} list={list} save={save} close={()=>edit(undefined)}/>:<>
+  {capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:draft?<Editor initial={draft} list={list.filter(a=>!a.inactive||draft.rows.some(r=>r.id===a.id))} save={save} close={()=>edit(undefined)}/>:<>
    <div className="heading"><h1>{kind==='Control'?'Controles':'Competencias'}</h1>
     <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',day:dateKey(new Date()),kind,site:'ARCUM',time:'',coach:'',rows:[]})}>
      <Plus size={18}/>{kind==='Control'?'Nuevo control':'Nueva competencia'}</button>
@@ -38,7 +41,7 @@ export default function Sports({page}:{page:string}){
     {items.map(e=><div key={e.id} className="person flex-wrap">
       <span><strong>{e.title}</strong><small>{e.day.split('-').reverse().join('/')} {e.time} · {e.site}</small>
        <small>{e.rows.length} convocados · {e.rows.filter(scored).length} resultados</small></span>
-      <div className="flex flex-wrap gap-2"><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button></div></div>)}
+      <div className="flex flex-wrap gap-2"><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></div></div>)}
     {!items.length&&<p className="empty">Sin registros por ahora.</p>}
    </section>
    <a className="soft mt-4" href="#evaluaciones">Ver evaluaciones →</a>
@@ -50,7 +53,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  const [e,set]=useState(initial)
  const [distance,select]=useState('30 m')
  const [q,search]=useState('')
- const coaches=readCoaches()
+ const coaches=readCoaches().filter(c=>!c.inactive||c.id===initial.coach)
  const patch=(values:Partial<Meet>)=>set({...e,...values})
  const rows=new Map(e.rows.map(r=>[r.id,r]))
  const fresh=(a:Archer):Result=>({id:a.id,mode:a.kits[a.primary].mode,distance,score:'',max:'360',place:''})

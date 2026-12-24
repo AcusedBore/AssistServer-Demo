@@ -10,7 +10,7 @@ export function age(birth:string,day:Date){
 }
 export type Fields=Record<string,string>
 export type Kit={mode:string,name:string,data:Fields,history:{date:string,mode:string,name:string,data:Fields}[]}
-export type Archer={id:string,info:Fields,kits:Kit[],primary:number}
+export type Archer={inactive?:boolean,id:string,info:Fields,kits:Kit[],primary:number}
 export function kit(mode=modes[0]):Kit{return {mode,name:'',data:{},history:[]}}
 export const storage='assistserver.arcum.archers.v1'
 export function read():Archer[]{

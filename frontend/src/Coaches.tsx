@@ -1,10 +1,11 @@
+import {Actions,Status} from './Actions'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Plus, X } from 'lucide-react'
 import { age, type Fields } from './archers/model'
 import { dateKey } from './attendance'
 import './archers/archers.css'
 
-type Coach = {id:string, info:Fields}
+type Coach = {inactive?:boolean,id:string, info:Fields}
 const key='assistserver.arcum.coaches.v1'
 const name=({info}:Coach)=>info.Nombre+' '+info.Apellidos
 const clean=(s:string)=>s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
@@ -19,37 +20,39 @@ export default function Coaches(){
   const [draft,edit]=useState<Coach>()
   const [query,search]=useState('')
   const [status,tell]=useState('')
+  const [,refresh]=useState(0)
   const list=readCoaches()
-  const shown=list.filter(c=>clean([name(c),c.info.Celular,c.info.Correo].join(' ')).includes(clean(query)))
+  const [inactive,setInactive]=useState(false)
+ const visible=list.filter(p=>!!p.inactive===inactive)
+ const shown=visible.filter(c=>clean([name(c),c.info.Celular,c.info.Correo].join(' ')).includes(clean(query)))
     .sort((a,b)=>name(a).localeCompare(name(b),'es'))
 
   function save(info:Fields){
     if(!draft)return
-    const item={id:draft.id,info}
+    const item={...draft,info}
     try{
       const current=readCoaches()
-      if(JSON.stringify(current.find(c=>c.id===draft.id)?.info??{})!==JSON.stringify(draft.info)){
+      if(JSON.stringify(current.find(c=>c.id===draft.id))!==JSON.stringify(draft.info.Nombre?draft:undefined)){
         alert('Esta ficha cambió en otra pestaña. Ciérrala y vuelve a abrirla.')
         return
       }
       localStorage.setItem(key,JSON.stringify([...current.filter(c=>c.id!==item.id),item]))
     }catch{return alert('No se pudo guardar. Comprueba el almacenamiento del navegador.')}
-    search('')
+    setInactive(!!item.inactive);search('')
     tell(name(item)+' · Ficha guardada en este navegador')
     edit(undefined)
   }
   return <main className="directory" id="entrenadores">
-    <div className="heading"><h1>Entrenadores · {list.length}</h1>
+    <div className="heading"><h1>Entrenadores · {visible.length}</h1>
       <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),info:{}})}><Plus size={18}/>Agregar entrenador</button>
     </div>
     <small>ARCUM · Demo local. Usa solo datos de prueba. Registrar una ficha no crea una cuenta de acceso.</small>
     {status&&<p role="status">{status}</p>}
     <section>
-      <div className="filters"><input type="search" aria-label="Buscar entrenador" placeholder="Buscar por nombre, celular o correo" value={query} onChange={e=>search(e.target.value)}/></div>
-      {shown.map(c=><button className="person" key={c.id} onClick={()=>edit(c)}>
+      <div className="filters"><Status inactive={inactive} set={setInactive}/><input type="search" aria-label="Buscar entrenador" placeholder="Buscar por nombre, celular o correo" value={query} onChange={e=>search(e.target.value)}/></div>
+      {shown.map(c=><div className="flex flex-wrap items-center gap-3 border-b border-slate-100" key={c.id}><button style={{flex:"1 1 220px"}} className="person" key={c.id} onClick={()=>edit(c)}>
         <span><strong>{name(c)}</strong><small>{[c.info.Celular,c.info.Correo].filter(Boolean).join(' · ')}</small></span>
-        <ChevronRight size={18}/>
-      </button>)}
+        <ChevronRight size={18}/></button><Actions group="coaches" item={c} label={name(c)} done={()=>{tell("Directorio actualizado");refresh(n=>n+1)}}/></div>)}
       {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay entrenadores registrados.'}</p>}
     </section>
     {draft&&<CoachForm initial={draft} close={()=>edit(undefined)} save={save}/>}

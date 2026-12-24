@@ -1,0 +1,36 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {apply,prepare,storeKey,records,base} from '../src/records.ts'
+function init(){
+ const values=new Map()
+ const db={get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}
+ db.setItem(storeKey('archers'),'[{"id":"a"},{"id":"b"}]')
+ db.setItem(storeKey('coaches'),'[{"id":"c"}]')
+ db.setItem(storeKey('meets'),JSON.stringify([{id:'m',kind:'Control',coach:'c',rows:[{id:'a',score:'45'},{id:'b',score:'23'}]}]))
+ for(const v of [1,2])db.setItem(base+'attendance.v'+v+'.2026-12-20','[{"archerId":"a"},{"archerId":"b"}]')
+ return db
+}
+test('desactivación reversible y permisos',()=>{
+ const db=init()
+ const toggle=r=>apply(db,'archers','a',true,r,prepare(db,'archers','a',true))
+ assert.throws(()=>toggle('Entrenador'))
+ toggle('Administrador')
+ assert.equal(records('archers',db)[0].inactive,true)
+ toggle('Dueño')
+ assert.equal(records('archers',db)[0].inactive,false)
+ assert.equal(records('meets',db)[0].rows.length,2)
+})
+test('eliminación limitada al historial individual',()=>{
+ const db=init(),plan=prepare(db,'archers','a',false)
+ assert.throws(()=>apply(db,'archers','a',false,'Administrador',plan))
+ apply(db,'archers','a',false,'Superadministrador',plan)
+ assert.deepEqual(records('meets',db)[0].rows,[{id:'b',score:'23'}])
+ for(const v of [1,2])assert.equal(db.getItem(base+'attendance.v'+v+'.2026-12-20'),'[{"archerId":"b"}]')
+})
+test('quitar entrenador conserva puntajes y bloquea confirmación obsoleta',()=>{
+ const db=init(),plan=prepare(db,'meets','m',false)
+ apply(db,'coaches','c',false,'Dueño',prepare(db,'coaches','c',false))
+ assert.equal(records('meets',db)[0].coach,'')
+ assert.equal(records('meets',db)[0].rows.length,2)
+ assert.throws(()=>apply(db,'meets','m',false,'Dueño',plan))
+})
