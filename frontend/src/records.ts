@@ -28,6 +28,8 @@ export function prepare(db:Storage,group:Group,id:string,toggle:boolean){
   changes.set(storeKey(group),JSON.stringify(items.map(x=>x.id===id?{...x,inactive:!x.inactive}:x)))
  }else{
   if(group==='archers'){
+   const payments=JSON.parse(db.getItem(base+'payments.v1')??'[]') as {id:string}[]
+   if(payments.some(p=>p.id===id))throw Error('Tiene pagos registrados. Desactiva al arquero para conservar su historial.')
    const dates=new Set<string>()
    for(let i=0;i<db.length;i++){
     const k=db.key(i)!

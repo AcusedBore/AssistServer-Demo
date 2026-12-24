@@ -1,3 +1,5 @@
+import Billing from './Billing'
+import {canBill} from './archers/Archers'
 import Registry,{localEvents} from './Registry'
 import Sports from './sports/Sports'
 import { agenda, meets } from './sports/model'
@@ -99,6 +101,7 @@ function App(){
  useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('storage',update);return ()=>window.removeEventListener('storage',update)},[])
  try{read();readCoaches();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
  if(['#controles','#competencias','#evaluaciones'].includes(hash))return <Sports key={hash} page={hash.slice(1)}/>
+ if(canBill()&&['#mensualidades','#familias'].includes(hash))return <Billing key={hash} families={hash==='#familias'}/>
  if(hash==='#usuarios'||hash==='#calendario')return <Registry key={hash} users={hash==='#usuarios'}/>
  if(hash==='#entrenadores')return <Coaches/>
  if(hash==='#asistencia')return <Roll/>
