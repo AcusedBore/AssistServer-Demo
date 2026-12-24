@@ -1,10 +1,10 @@
 // Adaptación de TailAdmin Free React, véase public/TailAdmin-LICENSE.txt
 import { useEffect, useState, useRef, type ReactNode } from 'react'
-import { Target, Menu, X, LayoutGrid, Users, ChartColumn, CalendarDays, Cake, PanelLeft } from 'lucide-react'
+import { Contact, Target, Menu, X, LayoutGrid, Users, ChartColumn, CalendarDays, Cake, PanelLeft } from 'lucide-react'
 
 const menuSections = [
   { label:'General', items:[['inicio','Inicio',LayoutGrid]] },
-  { label:'Academia', items:[['arqueros','Arqueros',Target],['asistencia','Asistencia',Users],['semana','Asistencia semanal',ChartColumn]] },
+  { label:'Academia', items:[['arqueros','Arqueros',Target],['entrenadores','Entrenadores',Contact],['asistencia','Asistencia',Users],['semana','Asistencia semanal',ChartColumn]] },
   { label:'Agenda', items:[['eventos','Eventos del mes',CalendarDays],['cumpleanos','Cumpleaños',Cake]] }
 ] as const
 

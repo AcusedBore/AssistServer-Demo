@@ -18,9 +18,9 @@ export function read():Archer[]{
  if(!Array.isArray(data))throw Error()
  return data
 }
-export function upcoming(list:Archer[],date:Date){
+export function upcoming(list:Pick<Archer,"info"|"id">[],date:Date){
  const start=new Date(date.getFullYear(),date.getMonth(),date.getDate())
- return list.map(({info:x,id})=>{
+ return list.filter(p=>p.info.Nacimiento).map(({info:x,id})=>{
  const [,m,d]=x.Nacimiento.split('-').map(Number)
  const next=new Date(start.getFullYear(),m-1,d)
  if(next<start)next.setFullYear(start.getFullYear()+1)

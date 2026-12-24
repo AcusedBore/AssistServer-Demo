@@ -1,3 +1,4 @@
+import Coaches, { readCoaches } from './Coaches'
 import Roll from './Roll'
 import Archers from './archers/Archers'
 import { read, upcoming } from './archers/model'
@@ -77,7 +78,7 @@ function Dashboard(){
         <Chart date={date}/>
         <Agenda title="Eventos del mes" date={date}
           items={events.filter(e=>e.days>=0 && offset(date,e.days).getMonth()===date.getMonth())}/>
-        <Agenda title="Próximos cumpleaños" date={date} items={upcoming(read(),date)}/>
+        <Agenda title="Próximos cumpleaños" date={date} items={upcoming([...read(),...readCoaches()],date)}/>
       </div>
     </main>
   </>
@@ -93,7 +94,8 @@ function App(){
  useEffect(()=>{document.getElementById(hash.slice(1))?.scrollIntoView?.()},[hash])
  const [,refresh]=useState(0)
  useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('storage',update);return ()=>window.removeEventListener('storage',update)},[])
- try{read();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
+ try{read();readCoaches();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
+ if(hash==='#entrenadores')return <Coaches/>
  if(hash==='#asistencia')return <Roll/>
  return hash==='#arqueros'?<Archers/>:<Dashboard/>
 }
