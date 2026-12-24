@@ -1,3 +1,6 @@
+import AppLayout from './layout/AppLayout'
+import { Cake, CalendarDays, Users, ChartColumn } from 'lucide-react'
+import '@fontsource-variable/outfit'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { offset, summarize } from './attendance'
@@ -16,9 +19,9 @@ function Chart({date}: {date: Date}) {
   const selected = week[index]
   const day = (i:number) => offset(date,i-6-back)
   const limit = Math.max(1,...week.map(d=>d.total))
-  return <section className="chart">
+  return <section id="semana" className="chart">
     <div className="heading">
-      <h2>Asistencia semanal</h2>
+      <h2><ChartColumn/>Asistencia semanal</h2>
       <select aria-label="Periodo" value={back} onChange={e=>setBack(Number(e.target.value))}>
         <option value={0}>Últimos 7 días</option>
         <option value={7}>7 días anteriores</option>
@@ -28,7 +31,7 @@ function Chart({date}: {date: Date}) {
       {week.map((d,i)=><button key={i} aria-pressed={index===i} onClick={()=>setIndex(i)}
         aria-label={format(day(i),{dateStyle:'long'})+', '+d.total+' arqueros'}>
         <b>{d.total}</b>
-        <i style={{height:100*d.total/limit}} />
+        <i style={{height:120*d.total/limit}} />
         {format(day(i),{weekday:'short'}).replace('.','')}
       </button>)}
     </div>
@@ -40,7 +43,7 @@ function Chart({date}: {date: Date}) {
 }
 
 function Agenda({title,items,date}: {title:string, items:typeof events, date:Date}) {
-  return <section><h2>{title}</h2>
+  return <section id={items===birthdays?'cumpleanos':'eventos'}><h2>{items===birthdays?<Cake/>:<CalendarDays/>}{title}</h2>
     {items.map(item=>{
       const when = offset(date,item.days)
       return <div className="row" key={item.title}>
@@ -59,13 +62,12 @@ function Dashboard(){
     return ()=>clearInterval(timer)
   },[])
   return <>
-    <header><b>AssistServer</b><span>ARCUM</span><small>Demo · Datos ficticios</small></header>
-    <main>
+    <main id="inicio">
       <div className="heading"><h1>Inicio</h1><span>{format(date,{dateStyle:'full'})}</span></div>
       <div className="grid">
-        <section className="summary">
-          <h2>Asistencia de hoy</h2>
-          <div><b>{today.total}</b> arqueros únicos</div>
+        <section id="asistencia" className="summary">
+          <h2><Users/>Asistencia de hoy</h2>
+          <div><b>{today.total}</b> arqueros presentes</div>
           <div className="fields"><strong>ARCUM · {today.ARCUM}</strong><strong>UAT · {today.UAT}</strong></div>
           <small>Quien entrena en ambos campos cuenta una vez en el total.</small>
         </section>
@@ -78,4 +80,4 @@ function Dashboard(){
   </>
 }
 
-createRoot(document.getElementById('root')!).render(<Dashboard/>)
+createRoot(document.getElementById('root')!).render(<AppLayout><Dashboard/></AppLayout>)

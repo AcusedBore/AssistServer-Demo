@@ -1,0 +1,48 @@
+// Adaptación de TailAdmin Free React, véase public/TailAdmin-LICENSE.txt
+import { useState, useRef, type ReactNode } from 'react'
+import { Menu, X, LayoutGrid, Users, ChartColumn, CalendarDays, Cake, PanelLeft } from 'lucide-react'
+
+const menuSections = [
+  { label:'General', items:[['inicio','Inicio',LayoutGrid]] },
+  { label:'Academia', items:[['asistencia','Asistencia de hoy',Users],['semana','Asistencia semanal',ChartColumn]] },
+  { label:'Agenda', items:[['eventos','Eventos del mes',CalendarDays],['cumpleanos','Cumpleaños',Cake]] }
+] as const
+
+export default function AppLayout({children}:{children:ReactNode}) {
+  const drawer = useRef<HTMLDialogElement>(null)
+  const [compact,setCompact] = useState(false)
+  const [active,setActive] = useState(location.hash.slice(1)||'inicio')
+  function sidebar(mini:boolean){
+    return <>
+      <div className="flex h-19 items-center justify-between px-5 text-xl font-semibold text-slate-900">
+        {mini?'AS':'AssistServer'}
+        <button aria-label="Cerrar menú" className="lg:hidden" onClick={()=>drawer.current?.close()}><X/></button>
+      </div>
+      <nav className="px-4" aria-label="Secciones del panel">
+        {menuSections.map(group=><div key={group.label} className="mb-7">
+          {!mini&&<p className="mb-3 px-3 text-xs tracking-widest text-slate-500 uppercase">{group.label}</p>}
+          {group.items.map(([id,label,Icon])=><a key={id} href={'#'+id} title={label}
+            aria-label={label} aria-current={active===id?'location':undefined}
+            onClick={()=>{setActive(id);drawer.current?.close()}}
+            className={'menu-item mb-1.5 '+(active===id?'menu-item-active':'menu-item-inactive')}>
+            <Icon size={20} strokeWidth={1.7}/>{!mini&&label}
+          </a>)}
+        </div>)}
+      </nav>
+    </>
+  }
+  return <div className="min-h-screen lg:flex">
+    <aside className={'sticky top-0 hidden h-screen shrink-0 overflow-auto border-r border-gray-200 bg-white lg:block '+(compact?'w-20':'w-64')}>{sidebar(compact)}</aside>
+    <dialog ref={drawer} className="m-0 h-dvh max-h-none w-72 bg-white backdrop:bg-slate-900/40"
+      onClick={e=>{if(e.clientX>e.currentTarget.clientWidth)drawer.current?.close()}}>{sidebar(false)}</dialog>
+    <div className="min-w-0 flex-1">
+      <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-gray-200 bg-white px-5 py-4">
+        <button aria-label="Abrir menú" className="toggle lg:hidden" onClick={()=>drawer.current?.showModal()}><Menu size={20}/></button>
+        <button aria-label="Alternar menú" aria-expanded={!compact} className="toggle hidden lg:flex" onClick={()=>setCompact(!compact)}><PanelLeft size={20}/></button>
+        <strong className="tracking-wide">ARCUM</strong>
+        <span className="ml-auto rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">Demo · Datos ficticios</span>
+      </header>
+      <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 md:p-6">{children}</div>
+    </div>
+  </div>
+}
