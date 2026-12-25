@@ -81,6 +81,32 @@ const modeOf=(text:string)=>{
  return v.includes('compuesto')||v.includes('compound')?'Compuesto':v.includes('bare')?'Barebow':v.includes('recurv')||v.includes('olimpico')?'Recurvo Olímpico':null
 }
 
+// Cuando el encabezado no dice nada, se mira el contenido. Ante la duda, se deja como dato extra.
+const genders=['h','m','f','hombre','mujer','masculino','femenino','masc','fem','varonil','femenil']
+const relatives=/\b(tutor|padre|madre|papa|mama|emergencia|entrenador|coach|profesor|maestro|responsable)\b/
+type Looks=(values:string[],header:string,total:number)=>boolean
+const most=(values:string[],test:(v:string)=>boolean)=>values.filter(test).length>=values.length*0.8
+const varied=(values:string[])=>new Set(values.map(normalize)).size>=values.length*0.6
+const looks:[string,Looks][]=[
+ ['Correo',v=>most(v,x=>/^\S+@\S+\.\S+$/.test(x))],
+ ['Celular',v=>most(v,x=>/^\+?[\d ()-]{10,17}$/.test(x)&&x.replace(/\D/g,'').length>=10)],
+ ['Nacimiento',v=>most(v,x=>parseDate(x)!==null)],
+ ['Modalidad',v=>most(v,x=>modeOf(x)!==null)],
+ // Una columna llena solo de "M" puede ser una talla: hace falta otro valor que lo confirme.
+ ['Género',v=>most(v,x=>genders.includes(clean(x)))&&v.some(x=>clean(x)!=='m'&&genders.includes(clean(x)))],
+ ['Familia',v=>most(v,x=>/^(familia|fam\.?|los|las)\s+\p{L}/iu.test(x))],
+ ['Mensualidad',(v,header)=>{
+  const amounts=v.map(parseMoney).filter(x=>x!==null).map(Number)
+  if(amounts.length<v.length*0.8||!amounts.every(n=>n>=100&&n<=100000))return false
+  // Con un encabezado de dinero basta; si no, deben parecer cuotas: redondas y repetidas.
+  return /\b(paga|pago|cuota|costo|precio|mensual|cobro|importe|monto)/.test(header)||v.some(x=>x.includes('$'))||
+   (amounts.every(n=>n%50===0&&(n<1900||n>2100))&&new Set(amounts).size<=amounts.length/2)
+ }],
+ ['nombreCompleto',(v,_,total)=>v.length>=total*0.8&&varied(v)&&
+  most(v,x=>/^\p{Lu}[\p{L}'.-]*,?(\s+(de|del|la|las|los|y|\p{Lu}[\p{L}'.-]*,?)){1,5}$/u.test(x))]
+]
+const names=['nombreCompleto','Nombre','Apellidos','apellidoPaterno','apellidoMaterno']
+
 export function propose(headers:string[],rows:string[][]):string[]{
  const used=new Set<string>()
  const mapping=headers.map(h=>{
@@ -88,17 +114,15 @@ export function propose(headers:string[],rows:string[][]):string[]{
   if(!key||used.has(key))return ''
   used.add(key);return key
  })
- const looks:[string,(v:string)=>boolean][]=[
-  ['Correo',v=>/^\S+@\S+\.\S+$/.test(v)],
-  ['Celular',v=>/^\+?[\d ()-]{10,17}$/.test(v)&&v.replace(/\D/g,'').length>=10],
-  ['Nacimiento',v=>parseDate(v)!==null],
-  ['Modalidad',v=>modeOf(v)!==null]
- ]
+ if(names.some(n=>used.has(n)))used.add('nombreCompleto')
+ const sampled=rows.slice(0,200)
  return mapping.map((key,i)=>{
   if(key)return key
-  const sample=rows.slice(0,200).map(r=>r[i]??'').filter(Boolean)
+  const sample=sampled.map(r=>(r[i]??'').trim()).filter(Boolean)
   if(!sample.length)return 'ignorar'
-  const found=looks.find(([target,test])=>!used.has(target)&&sample.filter(test).length>=sample.length*0.8)
+  const header=clean(headers[i])
+  if(relatives.test(header))return 'extra'
+  const found=looks.find(([target,test])=>!used.has(target)&&!(target==='nombreCompleto'&&/\bcontacto\b/.test(header))&&test(sample,header,sampled.length))
   if(!found)return 'extra'
   used.add(found[0]);return found[0]
  })

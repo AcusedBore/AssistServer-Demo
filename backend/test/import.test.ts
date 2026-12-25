@@ -84,3 +84,30 @@ test('importación por la API',async t=>{
  assert.equal((await call('import/check',admin,payload)).body.items[0].duplicate,'base')
  assert.equal((await call('import/check',admin,JSON.stringify({headers,rows,mapping:['inventado']}))).status,400)
 })
+
+const columns=(data:Record<string,string[]>)=>{
+ const headers=Object.keys(data)
+ return propose(headers,data[headers[0]].map((_,i)=>headers.map(h=>data[h][i])))
+}
+
+test('reconoce por el contenido nombres, sexo, cuota y familia',()=>{
+ assert.deepEqual(columns({
+  'Integrante':['Ana Sofía Ruiz','Pedro de la Garza','Lía Moreno Paz','Juan Ek Canul','Noemí'],
+  'Sx':['M','H','M','H','M'],
+  'Lo que cubre':['700','700','gratis','750','700'],
+  'Casa':['Los Ruiz','Familia Garza','Los Moreno','Los Ek','Familia Paz']
+ }),['nombreCompleto','Género','Mensualidad','Familia'])
+})
+
+test('no adivina cuando el contenido es ambiguo',()=>{
+ assert.deepEqual(columns({
+  'Talla':['M','M','M','M','M'],
+  'Ciudad':['Ciudad Madero','Ciudad Madero','Tampico Alto','Ciudad Madero','Ciudad Madero'],
+  'Dorsal':['201','317','422','538','643'],
+  'Año de ingreso':['2021','2022','2021','2023','2022'],
+  'Tutor':['Laura Peña','Mario Cruz','Sara Díaz','Raúl Gil','Eva Luna'],
+  'Cel tutor':['833 000 0001','833 000 0002','833 000 0003','833 000 0004','833 000 0005']
+ }),['extra','extra','extra','extra','extra','extra'])
+ // Con columnas de nombre ya reconocidas, otra con nombres no se toma como el arquero.
+ assert.deepEqual(columns({'Nombre':['Ana','Leo'],'Apellidos':['Ruiz','Paz'],'Profesor':['Carlos Ibarra','Daniela Rocha']}),['Nombre','Apellidos','extra'])
+})
