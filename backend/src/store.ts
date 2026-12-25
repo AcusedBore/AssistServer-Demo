@@ -166,10 +166,14 @@ export class Store{
  // Todo o nada.
  async addArchers(a:Academy,list:ArcherData[]){
   await asAcademy(this.db,a.schema,async q=>{
-   for(const data of list){
-    const id=randomUUID()
-    await q.query('INSERT INTO archers(id,data,dup_index) VALUES($1,$2,$3)',
-     [id,seal(a.key,a.version,JSON.stringify(data),this.context(a,id)),blindIndex(a.key,person(data.info))])
+   // En bloques: una consulta por fila tardaría demasiado contra una base remota.
+   for(let start=0;start<list.length;start+=500){
+    const params=list.slice(start,start+500).flatMap(data=>{
+     const id=randomUUID()
+     return [id,seal(a.key,a.version,JSON.stringify(data),this.context(a,id)),blindIndex(a.key,person(data.info))]
+    })
+    const values=Array.from({length:params.length/3},(_,i)=>`($${i*3+1},$${i*3+2},$${i*3+3})`)
+    await q.query('INSERT INTO archers(id,data,dup_index) VALUES'+values.join(','),params)
    }
   })
  }

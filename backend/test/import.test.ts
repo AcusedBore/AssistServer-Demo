@@ -83,6 +83,9 @@ test('importación por la API',async t=>{
  assert.deepEqual((await call('import/commit',admin,payload)).body,{created:0,duplicates:3,errors:1})
  assert.equal((await call('import/check',admin,payload)).body.items[0].duplicate,'base')
  assert.equal((await call('import/check',admin,JSON.stringify({headers,rows,mapping:['inventado']}))).status,400)
+ // Más de un bloque de guardado.
+ const many=JSON.stringify({headers:['Nombre','Apellidos'],rows:Array.from({length:1100},(_,i)=>['Arquero'+i,'Masivo']),mapping:['Nombre','Apellidos']})
+ assert.deepEqual((await call('import/commit',admin,many)).body,{created:1100,duplicates:0,errors:0})
 })
 
 const columns=(data:Record<string,string[]>)=>{
