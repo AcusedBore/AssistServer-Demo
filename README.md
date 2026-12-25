@@ -19,6 +19,6 @@ Esta primera entrega contiene el panel de inicio con datos ficticios. Cada perso
 
 ## Migración gradual
 
-El panel funciona sin credenciales. Los datos de prueba se aíslan en `frontend/src/demo.ts`. La futura API de NestJS gestionará el acceso por academia y rol a Microsoft SQL Server. Las credenciales de base de datos se mantendrán en el servidor.
+El panel requiere iniciar sesión contra la API de NestJS en `backend` (ver su README), que gestiona el acceso por academia y rol sobre Postgres en Supabase. Las credenciales de base de datos se quedan en el servidor.
 
 La beta anterior permanece independiente. Aún no se han migrado cuentas ni datos.

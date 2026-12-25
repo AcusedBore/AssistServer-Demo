@@ -1,4 +1,7 @@
 import {canVisit} from './Actions'
+import Session from './session'
+import Accounts from './Accounts'
+import Import from './Import'
 import Settings,{manage} from './Settings'
 import {academy,labels} from './academy'
 import Billing from './Billing'
@@ -120,9 +123,11 @@ function App(){
  if(hash==='#semana'&&!canVisit('inicio'))return <main><Chart date={new Date()}/></main>
  if(hash==='#configuracion'&&manage())return <Settings/>
  if(canBill()&&['#mensualidades','#familias'].includes(hash))return <Billing key={hash} families={hash==='#familias'}/>
- if(hash==='#usuarios'||hash==='#calendario')return <Registry key={hash} users={hash==='#usuarios'}/>
+ if(hash==='#usuarios')return <Accounts/>
+ if(hash==='#importar')return <Import/>
+ if(hash==='#calendario')return <Registry key={hash} users={false}/>
  if(hash==='#entrenadores')return <Coaches/>
  if(hash==='#asistencia')return <Roll/>
  return hash==='#arqueros'?<Archers/>:<Dashboard/>
 }
-createRoot(document.getElementById('root')!).render(<AppLayout><App/></AppLayout>)
+createRoot(document.getElementById('root')!).render(<Session><AppLayout><App/></AppLayout></Session>)

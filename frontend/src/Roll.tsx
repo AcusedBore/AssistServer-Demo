@@ -5,7 +5,8 @@ import {canBill} from './archers/Archers'
 import {useState} from 'react'
 import {Plus,ClipboardCheck} from 'lucide-react'
 import {Editor,newArcher} from './archers/Archers'
-import {read,storage,type Archer} from './archers/model'
+import {read,type Archer} from './archers/model'
+import {saveArchers} from './archers/remote'
 import {dateKey,keyFor,summarize,visitsOn,change,type Visit} from './attendance'
 
 const clean=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()
@@ -54,11 +55,11 @@ export default function Roll(){
    tell('Asistencia guardada')
   }catch{alert('No se pudo guardar la asistencia. Comprueba el almacenamiento del navegador.')}
  }
- function add(a:Archer){
+ async function add(a:Archer){
   try{
-   localStorage.setItem(storage,JSON.stringify([a,...read()]))
+   await saveArchers([a],read())
    edit(undefined);search(name(a));show('Todos');tell('Arquero agregado. Marca la casilla si asistió.')
-  }catch{alert('No se pudo guardar el arquero en este navegador.')}
+  }catch(error){alert((error as Error).message)}
  }
  return <main className="directory" id="asistencia">
   <div className="heading"><h1>Asistencia</h1>
@@ -96,7 +97,7 @@ export default function Roll(){
     return <div className="person" key={a.id}>
      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
       <input className="size-5 shrink-0 accent-blue-700" type="checkbox" checked={here.has(a.id)} onChange={e=>mark(a.id,field,e.target.checked)}/>
-      <span className="min-w-0 break-words">{name(a)}{a.inactive?" (inactivo)":""}<small>{division(a.info.Nacimiento,Number(day.slice(0,4)))}</small></span>
+      <span className="min-w-0 break-words">{name(a)}{a.inactive?" (inactivo)":""}<small>{a.info.Categoría??division(a.info.Nacimiento,Number(day.slice(0,4)))}</small></span>
      </label>
      <select aria-label={'Campo de '+name(a)} value={field} onChange={e=>{
       const value=e.target.value as Visit['field']

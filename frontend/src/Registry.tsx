@@ -1,6 +1,6 @@
 import {meets} from './sports/model'
 import {useState,useEffect} from 'react'
-import {Actions,Status,demoRole,canVisit} from './Actions'
+import {Actions,Status,currentRole,canVisit} from './Actions'
 import {records,storeKey,roles,type Entry} from './records'
 import {dateKey} from './attendance'
 
@@ -33,7 +33,7 @@ export default function Registry({users}:{users:boolean}){
  })
  const group=users?'users':'events'
  const items=users?records<RecordItem>(group).filter(x=>!!x.inactive===inactive).sort((a,b)=>a.day.localeCompare(b.day)):[]
- const role=demoRole()
+ const role=currentRole()
  if(users&&!canVisit('usuarios'))return <p>Acceso restringido.</p>
  const assignable=role==='Administrador'?['Entrenador']:roles.slice(1)
  return <main className="directory" id={users?'usuarios':'calendario'}>

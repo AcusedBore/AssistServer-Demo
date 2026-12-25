@@ -1,6 +1,7 @@
 import {academy} from './academy'
 import {useState} from 'react'
-import {read,storage,type Archer} from './archers/model'
+import {read,type Archer} from './archers/model'
+import {saveArchers} from './archers/remote'
 import {dateKey} from './attendance'
 import {base} from './records'
 import {canBill} from './archers/Archers'
@@ -37,7 +38,7 @@ export default function Billing({families}:{families:boolean}){
  function write(k:string,value:unknown,msg:string){
   if(!canBill())return
   try{
-   if(localStorage.getItem(key)!==raw||JSON.stringify(read())!==JSON.stringify(all))throw Error()
+   if(localStorage.getItem(key)!==raw)throw Error()
    localStorage.setItem(k,JSON.stringify(value))
    edit(null);notice(msg);refresh(n=>n+1)
   }catch{notice('No se guardó. Recarga y verifica los datos y el espacio disponible.')}
@@ -51,8 +52,12 @@ export default function Billing({families}:{families:boolean}){
   if(!remove&&(!group||!ids.length||groups.some(g=>g!==editing&&norm(g)===norm(group))))
    return notice('Escribe un nombre único y selecciona al menos un integrante.')
   if(remove&&!confirm('¿Desagrupar a los integrantes de '+editing+'? Se conservarán sus fichas y pagos.'))return
-  write(storage,all.map(a=>ids.includes(a.id)&&!remove?{...a,info:{...a.info,Familia:group}}:
-   editing&&a.info.Familia===editing?{...a,info:{...a.info,Familia:''}}:a),'Familias actualizadas.')
+  const changed=all.flatMap(a=>{
+   const next=ids.includes(a.id)&&!remove?group:editing&&a.info.Familia===editing?'':undefined
+   return next===undefined||next===(a.info.Familia??'')?[]:[{...a,info:{...a.info,Familia:next}}]
+  })
+  saveArchers(changed,all).then(()=>{edit(null);notice('Familias actualizadas.')})
+   .catch((error:Error)=>notice(error.message))
  }
  const rows=all.map(a=>{
   const paid=payments.find(p=>p.id===a.id&&p.month===month)

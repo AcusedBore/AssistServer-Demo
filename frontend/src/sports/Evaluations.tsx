@@ -14,7 +14,7 @@ export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
  const divisions=[...(ranges[0].min?['Sin categoría']:[]),...ranges.map(c=>c.name)]
  const [filter,filterBy]=useState('')
  const year=new Date().getFullYear()
- const cat=(a:Archer,y:number)=>division(a.info.Nacimiento,y)
+ const cat=(a:Archer,y:number)=>a.info.Categoría??division(a.info.Nacimiento,y)
  const people=list.filter(a=>!filter||cat(a,year)===filter)
  const names=new Map(people.map(a=>[a.id,a.info.Nombre+' '+a.info.Apellidos]))
  const [maximum,setMaximum]=useState('')

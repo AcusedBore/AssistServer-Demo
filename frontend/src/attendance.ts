@@ -1,3 +1,4 @@
+import {base} from './scope.ts'
 export type Visit = {
   archerId: string
   field: string
@@ -16,9 +17,9 @@ export function offset(date: Date, days: number) {
 }
 
 export const dateKey=(date:Date)=>[date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
-export const keyFor=(day:string)=>'assistserver.arcum.attendance.v2.'+day
+export const keyFor=(day:string)=>base+'attendance.v2.'+day
 export function visitsOn(day:string):Visit[]{
- const rows=JSON.parse(localStorage.getItem(keyFor(day))??localStorage.getItem('assistserver.arcum.attendance.v1.'+day)??'[]')
+ const rows=JSON.parse(localStorage.getItem(keyFor(day))??localStorage.getItem(base+'attendance.v1.'+day)??'[]')
  if(!Array.isArray(rows)||rows.some(v=>!v?.archerId||typeof v.field!=='string'||!v.field))throw Error()
  return daily(rows)
 }

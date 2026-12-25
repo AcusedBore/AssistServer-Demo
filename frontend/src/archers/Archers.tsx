@@ -1,22 +1,28 @@
 import {categories,category as division} from '../Categories'
-import {demoRole} from '../Actions'
+import {currentRole} from '../Actions'
 import {rights} from '../records'
-export const canBill=()=>rights(demoRole()).billing
+export const canBill=()=>rights(currentRole()).billing
 import {Actions,Status} from '../Actions'
 import { useRef, useState, useEffect } from 'react'
 import { Plus, ChevronRight, X } from 'lucide-react'
-import { modes, age, read, storage, kit, gearFields, type Archer, type Fields } from './model'
+import { modes, age, read, kit, gearFields, type Archer, type Fields } from './model'
 import './archers.css'
+import {saveArchers} from './remote'
 
 const grants=['Sin beca','Medallista','Alto rendimiento','Discapacidad','Alto rendimiento con pago']
 const full=(x:Fields)=>x.Nombre+' '+x.Apellidos
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
 export default function Archers(){
  const [list,setList]=useState(read)
+ useEffect(()=>{
+  const update=()=>setList(read())
+  window.addEventListener('storage',update)
+  return ()=>window.removeEventListener('storage',update)
+ },[])
  const [editing,edit]=useState<Archer>()
  const [query,search]=useState('')
  const ranges=categories()
- const divisions=[...(ranges[0].min?['Sin categoría']:[]),...ranges.map(c=>c.name)]
+ const divisions=[...(ranges[0].min||list.some(a=>!a.info.Nacimiento)?['Sin categoría']:[]),...ranges.map(c=>c.name)]
  const [mode,setMode]=useState('')
  const [filter,filterBy]=useState('')
  const [message,setMessage]=useState('')
@@ -26,18 +32,17 @@ export default function Archers(){
  const [inactive,setInactive]=useState(false)
  const visible=list.filter(p=>!!p.inactive===inactive)
  const shown=visible.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])===mode)&&(!filter||cat(a)===filter))
- function save(a:Archer){
-  const result=[a,...list.filter(p=>p.id!==a.id)]
-  try{
-   if(JSON.stringify(read())!==JSON.stringify(list))return alert('Otra pestaña cambió el directorio. Recarga antes de guardar.')
-   localStorage.setItem(storage,JSON.stringify(result))
-  }catch{return alert('No se pudo guardar. Revisa el espacio disponible y los permisos del navegador.')}
-  setInactive(!!a.inactive);setList(result);edit(undefined);search('');filterBy('');setMode('');setMessage(full(a.info)+' · Guardado')
+ async function save(a:Archer){
+  let duplicated=false
+  try{duplicated=await saveArchers([a],list)}
+  catch(error){return alert((error as Error).message)}
+  setInactive(!!a.inactive);setList(read());edit(undefined);search('');filterBy('');setMode('');setMessage(full(a.info)+' · Guardado'+(duplicated?' · Revisa: ya había otro arquero con el mismo nombre y fecha de nacimiento':''))
  }
  const families=!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]
  return <main id="arqueros" className="directory">
   <div className="heading"><h1>Arqueros</h1>
-  <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div>
+  <div className="flex flex-wrap gap-2"><a className="soft" href="#importar">Importar Excel</a>
+  <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div></div>
   
   {message&&<p role="status">{message}</p>}
   <section>
@@ -51,7 +56,7 @@ export default function Archers(){
    {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
    {shown.map(a=><div className="flex flex-wrap items-center gap-3 border-b border-slate-100" key={a.id}><button style={{flex:"1 1 220px"}} className="person" key={a.id} onClick={()=>edit(structuredClone(a))}>
     <span><strong>{full(a.info)}</strong><small>{(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])} · {a.info.Perfil}</small></span>
-    <span>{cat(a)}<small>{age(a.info.Nacimiento,new Date())} años</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div>)}
+    <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div>)}
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay arqueros. Usa “Agregar arquero” para registrar el primero.'}</p>}
   </section>
   {editing&&<Editor initial={editing} close={()=>edit(undefined)} save={save} families={families}/>}
@@ -131,6 +136,9 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
       {field('Grupo familiar','text','Familia')}<datalist id="families">{families.map(n=><option key={n} value={n}/>)}</datalist>
      </div>
      <small>Escribe un grupo nuevo o elige uno existente. Deja los días vacíos si no hay límite.</small>
+    </details>}
+    {Object.keys(x).some(key=>key.startsWith('Extra · '))&&<details><summary>Datos importados</summary>
+     <div className="inputs">{Object.keys(x).filter(key=>key.startsWith('Extra · ')).map(key=>field(key.slice(8),'text',key))}</div>
     </details>}
     <h3>Información deportiva</h3>
     <div className="inputs">

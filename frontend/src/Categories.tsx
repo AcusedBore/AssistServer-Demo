@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {base} from './records'
-import {demoRole} from './Actions'
+import {currentRole} from './Actions'
 import {divisions} from './archers/model'
 
 const key=base+'categories.v1'
@@ -10,10 +10,11 @@ export function categories():Range[]{
  return raw?JSON.parse(raw):divisions.map((name,i)=>({name,min:[0,13,15,18,21,24,30][i]}))
 }
 export function category(birth:string,year:number){
+ if(!birth)return 'Sin categoría'
  const age=year-Number(birth.slice(0,4))
  return categories().reverse().find(c=>age>=c.min)?.name||'Sin categoría'
 }
-const allowed=()=>['Superadministrador','Dueño'].includes(demoRole())
+const allowed=()=>['Superadministrador','Dueño'].includes(currentRole())
 export default function Categories(){
  const [rows,set]=useState(categories)
  const [msg,tell]=useState('')

@@ -1,9 +1,9 @@
 import Categories from './Categories'
 import {useState} from 'react'
 import {academy,academyKey,type Place} from './academy'
-import {demoRole} from './Actions'
+import {currentRole} from './Actions'
 import {rights} from './records'
-export const manage=()=>rights(demoRole()).toggle
+export const manage=()=>rights(currentRole()).toggle
 export default function Settings(){
  const [saved,set]=useState(academy)
  const [info,update]=useState(saved)

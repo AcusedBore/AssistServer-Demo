@@ -1,19 +1,25 @@
 import {useState,useRef} from 'react'
-import {apply,prepare,rights,roles,type Group,type Entry} from './records'
-export const demoRole=()=>sessionStorage.getItem('assist.demo.role')||roles[0]
-export function Role(){
- return <label className="ml-auto text-xs text-slate-600">Vista
-  <select className="ml-1 max-w-32" aria-label="Vista por rol" value={demoRole()} onChange={e=>{
-   if(!confirm('Cambiar de vista recargará la página. Se perderán los cambios sin guardar. ¿Continuar?'))return
-   sessionStorage.setItem('assist.demo.role',e.target.value);location.reload()
-  }}>{roles.map(r=><option key={r}>{r}</option>)}</select>
- </label>
+import {apply,prepare,rights,storeKey,type Group,type Entry} from './records'
+import {read} from './archers/model'
+import {loadArchers,removeArcher,setArcherActive} from './archers/remote'
+
+// Los arqueros viven en la base; lo demás de este cálculo sigue en el navegador.
+const db:Storage={
+ get length(){return localStorage.length},
+ key:i=>localStorage.key(i),
+ getItem:k=>k===storeKey('archers')?JSON.stringify(read()):localStorage.getItem(k),
+ setItem:(k,v)=>{if(k!==storeKey('archers'))localStorage.setItem(k,v)},
+ removeItem:k=>localStorage.removeItem(k),
+ clear:()=>localStorage.clear()
 }
+let role=''
+export const setRole=(next:string)=>{role=next}
+export const currentRole=()=>role
 export function Status({inactive,set}:{inactive:boolean,set:(n:boolean)=>void}){
  return <select aria-label="Estado" value={inactive?'1':'0'} onChange={e=>set(e.target.value==='1')}><option value="0">Activos</option><option value="1">Inactivos</option></select>
 }
 export function Actions({group,item,label,done}:{group:Group,item:Entry,label:string,done:()=>void}){
- const access=rights(demoRole())
+ const access=rights(currentRole())
  const ref=useRef<HTMLDialogElement>(null)
  const [state,set]=useState<{toggle:boolean,plan:ReturnType<typeof prepare>}>()
  const [word,type]=useState('')
@@ -21,7 +27,7 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
  const action=item.inactive?'Reactivar':'Desactivar'
  function open(toggle:boolean){
   try{
-   const plan=prepare(localStorage,group,item.id,toggle)
+   const plan=prepare(db,group,item.id,toggle)
    if(plan.original!==JSON.stringify(item))throw Error()
    set({toggle,plan});type('');ref.current?.showModal()
   }catch{alert('No se pudo comprobar el registro. Recarga antes de continuar.')}
@@ -41,9 +47,15 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
     </>}
     <div className="mt-5 flex flex-wrap justify-end gap-3">
      <button type="button" className="soft" onClick={()=>ref.current?.close()}>Cancelar</button>
-     <button type="button" disabled={!state.toggle&&word!=='ELIMINAR'} className={'rounded-lg px-3 py-2 text-white disabled:opacity-40 '+(state.toggle?'bg-blue-700':'bg-red-700')} onClick={()=>{
-      try{apply(localStorage,group,item.id,state.toggle,demoRole(),state.plan)}
-      catch{alert('No se confirmó el cambio. Revisa los datos y recarga la página.');return}
+     <button type="button" disabled={!state.toggle&&word!=='ELIMINAR'} className={'rounded-lg px-3 py-2 text-white disabled:opacity-40 '+(state.toggle?'bg-blue-700':'bg-red-700')} onClick={async()=>{
+      try{
+       if(group==='archers'){
+        if(state.toggle)await setArcherActive(item.id,!!item.inactive)
+        else await removeArcher(item.id)
+       }
+       apply(db,group,item.id,state.toggle,currentRole(),state.plan)
+       if(group==='archers')await loadArchers(false)
+      }catch{alert('No se confirmó el cambio. Revisa los datos y recarga la página.');return}
       ref.current?.close();done()
      }}>{state.toggle?action:'Eliminar definitivamente'}</button>
     </div>
@@ -53,7 +65,7 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
 }
 
 export function canVisit(page:string){
- const role=demoRole()
+ const role=currentRole()
  if(page==='usuarios')return role==='Dueño'||role==='Superadministrador'
  return rights(role).toggle||['asistencia','semana','controles','competencias','evaluaciones'].includes(page)
 }
