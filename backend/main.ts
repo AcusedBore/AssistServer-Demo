@@ -32,6 +32,8 @@ class Api{
   if(!academy)throw new ForbiddenException()
   return {actor,academy}
  }
+ @Get('health')
+ health(){return this.store.health()}
  @Post('login')
  @Throttle({default:{limit:8,ttl:60000}})
  async login(@Body() body:unknown){

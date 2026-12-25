@@ -2,6 +2,14 @@ import sql from 'mssql'
 import {z} from 'zod'
 
 export async function connect(database:'ARCM_Master'|'ARCM_ARCUM'='ARCM_Master'){
+ if(process.env.ARCM_LOCAL==='1'){
+  const native:typeof sql=require('mssql/msnodesqlv8')
+  const server='lpc:.\\SQLEXPRESS'
+  const connectionString='Driver={ODBC Driver 18 for SQL Server};Server='+server+
+   ';Database='+database+';Trusted_Connection=Yes;Encrypt=Yes;TrustServerCertificate=Yes;'
+  const config={server,database,connectionString}
+  return new native.ConnectionPool(config).connect()
+ }
  const required=z.string().min(1)
  const e=z.object({SQL_HOST:required,SQL_USER:required,
   SQL_PASSWORD:required,SQL_PORT:z.coerce.number().int().positive().max(65535).default(1433)}).parse(process.env)
@@ -11,6 +19,13 @@ export async function connect(database:'ARCM_Master'|'ARCM_ARCUM'='ARCM_Master')
 
 export class Store {
  constructor(private db:sql.ConnectionPool,private pools:Map<string,sql.ConnectionPool>){}
+ async health(){
+  await this.db.query('SELECT TOP 1 id FROM dbo.Academies')
+  const local=this.pools.get('ARCUM')
+  if(!local)throw Error('Sin conexión local')
+  await local.query('SELECT TOP 1 id FROM dbo.Places')
+  return {status:'ok',databases:2}
+ }
  async places(code:string){
   const pool=this.pools.get(code)
   if(!pool)throw Error('Academia sin conexión')
