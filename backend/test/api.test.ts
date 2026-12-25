@@ -100,6 +100,15 @@ test('API',async t=>{
   await db.query("UPDATE central.sessions SET last_seen_at=now()-interval '31 minutes'")
   assert.equal((await call('GET','me',idle)).status,401)
  })
+ await t.test('solo el superadministrador cambia el nombre de una academia',async()=>{
+  const boss=await login('root@prueba.test'),other=await login('owner1@prueba.test'),path=`academies/${academies[1]}/name`
+  assert.equal((await call('PATCH',path,other,{name:'Tomada'})).status,403)
+  assert.equal((await call('PATCH',path,boss,{name:'  '})).status,400)
+  assert.equal((await call('PATCH',path,boss,{name:'PRUEBA · Falsa'})).status,400)
+  assert.equal((await call('PATCH',path,boss,{name:' Academia Renovada '})).status,200)
+  assert.equal((await call('GET','me',other)).body.academy.name,'Academia Renovada')
+  assert.equal((await call('PATCH','academies/00000000-0000-4000-8000-000000000000/name',boss,{name:'X'})).status,404)
+ })
  await t.test('desactivar la academia corta sus sesiones',async()=>{
   const live=await login('owner0@prueba.test'),boss=await login('root@prueba.test')
   assert.equal((await call('PATCH',`academies/${academies[0]}/active`,boss,{active:false})).status,200)

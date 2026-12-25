@@ -35,7 +35,7 @@ export default function Settings(){
    <form onSubmit={e=>{e.preventDefault();if(info.name.trim())save({...info,name:info.name.trim(),places})}}>
     <div className="grid gap-4 sm:grid-cols-2 my-4">
      {([['name','Nombre de la academia','text'],['address','Dirección','text'],['phone','Teléfono','tel'],['email','Correo','email']] as const).map(([k,label,type])=>
-      <label key={k}>{label}<input className="block w-full" required={k==='name'} type={type} maxLength={k==='name'?60:160} value={info[k]} onChange={e=>update({...info,[k]:e.target.value})}/></label>)}
+      <label key={k}>{label}<input className="block w-full" required={k==='name'} type={type} maxLength={k==='name'?100:160} disabled={k==='name'} title={k==='name'?'El nombre lo cambia el Superadministrador desde el panel general':undefined} value={info[k]} onChange={e=>update({...info,[k]:e.target.value})}/></label>)}
     </div>
     <button className="primary" disabled={!!draft||!info.name.trim()}>Guardar información</button>
    </form>

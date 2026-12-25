@@ -111,6 +111,12 @@ export async function appFor(store:Store,options:Options){
    return {ok:true}
   }
 
+  @Patch('academies/:id/name') async academyName(@Req() req:Request,@Param('id',ParseUUIDPipe) id:string,@Body() body:unknown){
+   const user=await this.allow(req,'academies','manage')
+   await this.store.renameAcademy(user,id,parse(z.object({name}).strict(),body).name)
+   return {ok:true}
+  }
+
   @Get('users') async users(@Req() req:Request){
    const {academy}=await this.inside(req,'users','manage')
    return this.store.users(academy.id)

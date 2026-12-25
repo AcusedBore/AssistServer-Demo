@@ -37,6 +37,7 @@ export default function Dashboard(){
  const [real,set]=useState<Data>()
  const [demo,setDemo]=useState<Data>()
  const [message,tell]=useState('')
+ const [editing,edit]=useState<{id:string,name:string}>()
  const load=()=>api<Data>('dashboard').then(set).catch((error:Error)=>tell(error.message))
  useEffect(()=>{load()},[])
  const data=demo??real
@@ -48,16 +49,24 @@ export default function Dashboard(){
   await load()
  }
  async function toggle(a:Academy){
-  if(!confirm((a.active?'¿Desactivar ':'¿Reactivar ')+a.name+'?'))return
+  if(!confirm(a.active?'¿Dar de baja '+a.name+'? Sus usuarios no podrán entrar. No se borra nada y puedes reactivarla.':'¿Reactivar '+a.name+'?'))return
   if(demo)return setDemo({...demo,academies:demo.academies.map(x=>x.id===a.id?{...x,active:!x.active}:x)})
   try{await api('academies/'+a.id+'/active','PATCH',{active:!a.active});await load()}
+  catch(error){tell((error as Error).message)}
+ }
+
+ async function rename(){
+  const name=editing?.name.trim()
+  if(!editing||!name)return
+  if(demo){setDemo({...demo,academies:demo.academies.map(x=>x.id===editing.id?{...x,name}:x)});return edit(undefined)}
+  try{await api('academies/'+editing.id+'/name','PATCH',{name});await load();edit(undefined);tell('Nombre actualizado.')}
   catch(error){tell((error as Error).message)}
  }
 
  return <main className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
   <div className="flex flex-wrap items-center gap-3">
    <h1>Panel general</h1>
-   <button className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm" aria-pressed={!!demo} onClick={()=>{tell('');setDemo(demo?undefined:sample())}}>
+   <button className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm" aria-pressed={!!demo} onClick={()=>{tell('');edit(undefined);setDemo(demo?undefined:sample())}}>
     {demo?'Volver a mis datos':'Ver con datos de muestra'}</button>
    <Account/>
   </div>
@@ -91,15 +100,21 @@ export default function Dashboard(){
      <table className="w-full text-left text-sm">
       <thead className="text-slate-500"><tr>{['Academia','Estado','Alta','Arqueros','Cuentas','Último acceso','Acciones'].map(h=><th key={h} className="p-2 font-medium">{h}</th>)}</tr></thead>
       <tbody>{data.academies.map(a=><tr key={a.id} className="border-t border-slate-200">
-       <td className="p-2 font-semibold">{a.name}</td>
-       <td className={'p-2 '+(a.active?'text-emerald-700':'text-slate-500')}>{a.active?'✓ Activa':'Inactiva'}</td>
+       <td className="p-2 font-semibold">{editing?.id!==a.id?a.name:
+        <form className="flex flex-wrap items-center gap-2" onSubmit={e=>{e.preventDefault();rename()}}>
+         <input className="min-w-48 rounded-lg border border-slate-300 p-1.5 font-normal" autoFocus required maxLength={100} aria-label={'Nuevo nombre de '+a.name} value={editing.name} onChange={e=>edit({id:a.id,name:e.target.value})}/>
+         <button className="text-blue-800">Guardar</button>
+         <button type="button" className="font-normal text-slate-600" onClick={()=>edit(undefined)}>Cancelar</button>
+        </form>}</td>
+       <td className={'p-2 '+(a.active?'text-emerald-700':'text-slate-500')}>{a.active?'✓ Activa':'Dada de baja'}</td>
        <td className="p-2">{day(a.createdAt)}</td>
        <td className="p-2 tabular-nums">{a.archers}</td>
        <td className="p-2 tabular-nums">{a.users}</td>
        <td className="p-2">{day(a.lastLogin)}</td>
        <td className="p-2 whitespace-nowrap">
         {!demo&&<button className="mr-3 text-blue-800" onClick={()=>enter(a.id)}>Entrar</button>}
-        <button className="text-slate-600" onClick={()=>toggle(a)}>{a.active?'Desactivar':'Reactivar'}</button>
+        <button className="mr-3 text-blue-800" onClick={()=>{tell('');edit({id:a.id,name:a.name})}}>Cambiar nombre</button>
+        <button className={a.active?'text-red-700':'text-emerald-700'} onClick={()=>toggle(a)}>{a.active?'Dar de baja':'Reactivar'}</button>
        </td>
       </tr>)}</tbody>
      </table>

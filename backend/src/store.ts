@@ -1,5 +1,5 @@
 import {createHash,createHmac,randomBytes,randomUUID} from 'node:crypto'
-import {ConflictException,NotFoundException} from '@nestjs/common'
+import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common'
 import {type Db,asAcademy} from './db.js'
 import {aad,blindIndex,derive,newKey,normalize,open,seal,unwrapKey,wrapKey,hashPassword,verifyPassword} from './crypto.js'
 import type {Role} from './permissions.js'
@@ -101,6 +101,16 @@ export class Store{
   if(!rows.length)throw new NotFoundException()
   if(!active)await this.db.query('DELETE FROM central.sessions WHERE account_id IN (SELECT id FROM central.accounts WHERE academy_id=$1)',[id])
   await this.audit(user,id,active?'reactivación':'desactivación')
+ }
+ // El prefijo marca los datos de prueba que se pueden borrar: no se pone ni se quita al renombrar.
+ async renameAcademy(user:User,id:string,name:string){
+  const academy=await this.academy(id)
+  if(!academy)throw new NotFoundException()
+  if(name.startsWith('PRUEBA · ')!==academy.name.startsWith('PRUEBA · '))
+   throw new BadRequestException('«PRUEBA · » está reservado para las academias de prueba: consérvalo en ellas y no lo uses en las demás')
+  await this.db.query('UPDATE central.academies SET name_enc=$2 WHERE id=$1',
+   [id,seal(academy.key,academy.version,name,aad(id,'academies','name_enc',id))])
+  await this.audit(user,id,'cambio de nombre')
  }
  async enter(user:User,token:string,id:string|null){
   if(id&&!await this.academy(id))throw new NotFoundException()

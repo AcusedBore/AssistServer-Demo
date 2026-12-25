@@ -33,3 +33,9 @@ export function change(rows:Visit[],visit:Visit,present:boolean){
  const rest=rows.filter(v=>v.archerId!==visit.archerId)
  return present?[...rest,visit]:rest
 }
+// Quién sí y quién no. Un inactivo cuenta solo si ese día asistió; las fichas borradas no cuentan.
+export function tally<T extends {id:string,inactive?:boolean}>(list:T[],visits:Visit[]){
+ const here=new Set(visits.map(v=>v.archerId))
+ const yes=list.filter(a=>here.has(a.id)),no=list.filter(a=>!here.has(a.id)&&!a.inactive)
+ return {yes,no,total:yes.length+no.length}
+}
