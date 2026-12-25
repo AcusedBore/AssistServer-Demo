@@ -3,14 +3,14 @@ import {Settings} from 'lucide-react'
 
 import {canVisit} from '../Actions'
 import {Wallet,House} from 'lucide-react'
-import { Role } from '../Actions'
+import { Account } from '../session'
 // Adaptación de TailAdmin Free React, véase public/TailAdmin-LICENSE.txt
 import { useEffect, useState, useRef, type ReactNode } from 'react'
-import { ClipboardList, Trophy, ChartNoAxesCombined, Contact, Target, Menu, X, LayoutGrid, Users, ChartColumn, CalendarDays, Cake, PanelLeft } from 'lucide-react'
+import { ClipboardList, Trophy, ChartNoAxesCombined, Contact, Target, Menu, X, LayoutGrid, Users, CalendarDays, Cake, PanelLeft } from 'lucide-react'
 
 const menuSections = [
   { label:'General', items:[['inicio','Inicio',LayoutGrid]] },
-  { label:'Academia', items:[['arqueros','Arqueros',Target],['entrenadores','Entrenadores',Contact],['asistencia','Asistencia',Users],['semana','Asistencia semanal',ChartColumn]] },
+  { label:'Academia', items:[['arqueros','Arqueros',Target],['entrenadores','Entrenadores',Contact],['asistencia','Asistencia',Users]] },
   { label:'Evaluación', items:[['controles','Controles',ClipboardList],['competencias','Competencias',Trophy],['evaluaciones','Evaluaciones',ChartNoAxesCombined]] },
   { label:'Cobranza', items:[['mensualidades','Mensualidades',Wallet],['familias','Familias',House]] },
   { label:'Sistema', items:[['usuarios','Usuarios',Users],['configuracion','Configuración de academia',Settings]] },
@@ -60,7 +60,7 @@ export default function AppLayout({children}:{children:ReactNode}) {
         <button aria-label="Abrir menú" className="toggle lg:hidden" onClick={()=>drawer.current?.showModal()}><Menu size={20}/></button>
         <button aria-label="Alternar menú" aria-expanded={!compact} className="toggle hidden lg:flex" onClick={()=>setCompact(!compact)}><PanelLeft size={20}/></button>
         <strong className="tracking-wide truncate">{academy().name}</strong>
-        <Role/>
+        <Account/>
       </header>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 md:p-6">{children}</div>
     </div>

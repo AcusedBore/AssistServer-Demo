@@ -1,7 +1,8 @@
 import type { Meet } from './sports/model'
 import type { Visit } from './attendance'
 
-export const base='assistserver.arcum.'
+import {base} from './scope.ts'
+export {base}
 export const roles=['Superadministrador','Dueño','Administrador','Entrenador']
 export const rights=(role:string)=>({
  billing:['Superadministrador','Dueño','Administrador'].includes(role),

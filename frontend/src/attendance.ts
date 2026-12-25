@@ -1,3 +1,4 @@
+import {base} from './scope.ts'
 export type Visit = {
   archerId: string
   field: string
@@ -16,9 +17,9 @@ export function offset(date: Date, days: number) {
 }
 
 export const dateKey=(date:Date)=>[date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
-export const keyFor=(day:string)=>'assistserver.arcum.attendance.v2.'+day
+export const keyFor=(day:string)=>base+'attendance.v2.'+day
 export function visitsOn(day:string):Visit[]{
- const rows=JSON.parse(localStorage.getItem(keyFor(day))??localStorage.getItem('assistserver.arcum.attendance.v1.'+day)??'[]')
+ const rows=JSON.parse(localStorage.getItem(keyFor(day))??localStorage.getItem(base+'attendance.v1.'+day)??'[]')
  if(!Array.isArray(rows)||rows.some(v=>!v?.archerId||typeof v.field!=='string'||!v.field))throw Error()
  return daily(rows)
 }
@@ -31,4 +32,10 @@ export function daily(rows:Visit[]):Visit[]{
 export function change(rows:Visit[],visit:Visit,present:boolean){
  const rest=rows.filter(v=>v.archerId!==visit.archerId)
  return present?[...rest,visit]:rest
+}
+// Quién sí y quién no. Un inactivo cuenta solo si ese día asistió; las fichas borradas no cuentan.
+export function tally<T extends {id:string,inactive?:boolean}>(list:T[],visits:Visit[]){
+ const here=new Set(visits.map(v=>v.archerId))
+ const yes=list.filter(a=>here.has(a.id)),no=list.filter(a=>!here.has(a.id)&&!a.inactive)
+ return {yes,no,total:yes.length+no.length}
 }

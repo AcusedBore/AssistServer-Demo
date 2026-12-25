@@ -1,0 +1,123 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {newKey} from '../src/crypto.js'
+import {Store} from '../src/store.js'
+import {appFor} from '../src/api.js'
+import {memory} from './support.js'
+
+const origin='http://localhost:5173'
+const secret='clave de prueba muy larga'
+const archer=(Nombre:string)=>({info:{Nombre,Apellidos:'Zzyzx',Nacimiento:'2012-05-10',Celular:'8331234567',Mensualidad:'1200'},kits:[{mode:'Barebow'}],primary:0})
+
+test('API',async t=>{
+ const {db,asAdmin,asServer}=await memory()
+ const store=new Store(db,newKey())
+ await store.addAccount(null,'superadmin','Raíz','root@prueba.test',secret)
+ const app=await appFor(store,{origin,secureCookie:false,loginLimit:12})
+ await app.listen(0,'127.0.0.1')
+ const base=await app.getUrl()
+ t.after(()=>app.close())
+
+ async function call(method:string,path:string,cookie?:string,body?:unknown,from=origin){
+  const response=await fetch(base+'/api/'+path,{method,body:body===undefined?undefined:JSON.stringify(body),
+   headers:{'Content-Type':'application/json',Origin:from,...cookie?{Cookie:cookie}:{}}})
+  return {status:response.status,body:await response.json().catch(()=>null) as any,set:response.headers.get('set-cookie')}
+ }
+ async function login(email:string){
+  const r=await call('POST','login',undefined,{email,password:secret})
+  assert.equal(r.status,200)
+  assert.match(r.set!,/HttpOnly/);assert.match(r.set!,/SameSite=Lax/)
+  return r.set!.split(';')[0]
+ }
+
+ // Correo con mayúsculas y espacios: misma cuenta.
+ const root=await login('  ROOT@Prueba.test ')
+ assert.equal((await call('GET','archers',root)).status,409)
+ const academies:string[]=[]
+ for(const [i,n] of ['Academia Uno','Academia Dos'].entries()){
+  const made=await call('POST','academies',root,{name:n})
+  assert.equal(made.status,201)
+  academies.push(made.body.id)
+  await call('POST','context',root,{academyId:made.body.id})
+  assert.equal((await call('POST','users',root,{name:'Dueño',email:`owner${i}@prueba.test`,password:secret,role:'owner'})).status,201)
+ }
+ const owner=await login('owner0@prueba.test'),other=await login('owner1@prueba.test')
+ for(const role of ['admin','coach'])
+  assert.equal((await call('POST','users',owner,{name:role,email:role+'@prueba.test',password:secret,role})).status,201)
+ const admin=await login('admin@prueba.test'),coach=await login('coach@prueba.test')
+ const made=await call('POST','archers',admin,archer('Xiomara'))
+ assert.equal(made.status,201)
+ const id=made.body.id
+
+ await t.test('el panel da cifras solo al superadministrador',async()=>{
+  assert.equal((await call('GET','dashboard',owner)).status,403)
+  const {body}=await call('GET','dashboard',root)
+  assert.deepEqual(body.academies.map((a:any)=>[a.name,a.archers,a.users]),[['Academia Uno',1,3],['Academia Dos',0,1]])
+  assert.ok(body.academies[0].lastLogin)
+  assert.deepEqual(body.roles,{owner:2,admin:1,coach:1})
+  assert.equal(body.categories.find((c:any)=>c.name==='Sub 15').total,1)
+  assert.ok(!JSON.stringify(body).includes('Xiomara'))
+ })
+ await t.test('cada academia solo ve lo suyo',async()=>{
+  assert.equal((await call('GET','archers',owner)).body.length,1)
+  assert.deepEqual((await call('GET','archers',other)).body,[])
+  assert.equal((await call('PUT','archers/'+id,other,archer('Otro'))).status,404)
+  assert.equal((await call('DELETE','archers/'+id,other)).status,404)
+ })
+ await t.test('el entrenador no recibe contactos ni cuotas',async()=>{
+  assert.equal((await call('GET','archers',coach)).status,403)
+  assert.equal((await call('POST','archers',coach,archer('No'))).status,403)
+  const roster=(await call('GET','roster',coach)).body
+  assert.deepEqual(Object.keys(roster[0]).sort(),['category','id','inactive','name'])
+  assert.equal(roster[0].category,'Sub 15')
+ })
+ await t.test('límites de cada perfil',async()=>{
+  assert.equal((await call('GET','users',admin)).status,403)
+  assert.equal((await call('DELETE','archers/'+id,admin)).status,403)
+  assert.equal((await call('GET','academies',owner)).status,403)
+  assert.equal((await call('POST','context',owner,{academyId:academies[1]})).status,403)
+  assert.equal((await call('POST','users',owner,{name:'X',email:'x@prueba.test',password:secret,role:'owner'})).status,403)
+  assert.equal((await call('GET','archers')).status,401)
+ })
+ await t.test('avisa duplicados sin bloquear',async()=>{
+  const again=await call('POST','archers',admin,archer('  XIOMARA '))
+  assert.equal(again.body.possibleDuplicate,true)
+  assert.equal((await call('DELETE','archers/'+again.body.id,owner)).status,200)
+ })
+ await t.test('otro origen se rechaza',async()=>{
+  assert.equal((await call('POST','archers',admin,archer('No'),'http://malo.test')).status,403)
+ })
+ await t.test('en la base no se lee nada sensible',async()=>{
+  await asAdmin()
+  const [{schema_name}]=await db.query('SELECT schema_name FROM central.academies WHERE id=$1',[academies[0]])
+  const rows=[...await db.query(`SELECT * FROM "${schema_name}".archers`),...await db.query('SELECT * FROM central.accounts'),...await db.query('SELECT * FROM central.academies')]
+  await asServer()
+  const raw=rows.map(r=>Object.values(r).map(v=>v instanceof Uint8Array?Buffer.from(v).toString('latin1'):String(v)).join(' ')).join(' ')
+  for(const text of ['Xiomara','Zzyzx','8331234567','2012-05-10','prueba.test','Academia Uno',secret])assert.ok(!raw.includes(text),text)
+ })
+ await t.test('la sesión caduca por inactividad',async()=>{
+  const idle=await login('admin@prueba.test')
+  await db.query("UPDATE central.sessions SET last_seen_at=now()-interval '31 minutes'")
+  assert.equal((await call('GET','me',idle)).status,401)
+ })
+ await t.test('solo el superadministrador cambia el nombre de una academia',async()=>{
+  const boss=await login('root@prueba.test'),other=await login('owner1@prueba.test'),path=`academies/${academies[1]}/name`
+  assert.equal((await call('PATCH',path,other,{name:'Tomada'})).status,403)
+  assert.equal((await call('PATCH',path,boss,{name:'  '})).status,400)
+  assert.equal((await call('PATCH',path,boss,{name:'PRUEBA · Falsa'})).status,400)
+  assert.equal((await call('PATCH',path,boss,{name:' Academia Renovada '})).status,200)
+  assert.equal((await call('GET','me',other)).body.academy.name,'Academia Renovada')
+  assert.equal((await call('PATCH','academies/00000000-0000-4000-8000-000000000000/name',boss,{name:'X'})).status,404)
+ })
+ await t.test('desactivar la academia corta sus sesiones',async()=>{
+  const live=await login('owner0@prueba.test'),boss=await login('root@prueba.test')
+  assert.equal((await call('PATCH',`academies/${academies[0]}/active`,boss,{active:false})).status,200)
+  assert.equal((await call('GET','me',live)).status,401)
+  assert.equal((await call('POST','login',undefined,{email:'owner0@prueba.test',password:secret})).status,401)
+ })
+ await t.test('limita los intentos de inicio de sesión',async()=>{
+  const statuses=[]
+  for(let i=0;i<13;i++)statuses.push((await call('POST','login',undefined,{email:'no@prueba.test',password:'x'})).status)
+  assert.equal(statuses.at(-1),429)
+ })
+})

@@ -1,4 +1,5 @@
 import {academy} from './academy'
+import {base} from './scope.ts'
 import {Actions,Status} from './Actions'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Plus, X } from 'lucide-react'
@@ -7,7 +8,7 @@ import { dateKey } from './attendance'
 import './archers/archers.css'
 
 type Coach = {inactive?:boolean,id:string, info:Fields}
-const key='assistserver.arcum.coaches.v1'
+const key=base+'coaches.v1'
 const name=({info}:Coach)=>info.Nombre+' '+info.Apellidos
 const clean=(s:string)=>s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 

@@ -12,12 +12,10 @@ export type Fields=Record<string,string>
 export type Kit={mode:string,name:string,data:Fields,history:{date:string,mode:string,name:string,data:Fields}[]}
 export type Archer={inactive?:boolean,id:string,info:Fields,kits:Kit[],primary:number}
 export function kit(mode=modes[0]):Kit{return {mode,name:'',data:{},history:[]}}
-export const storage='assistserver.arcum.archers.v1'
-export function read():Archer[]{
- const data=JSON.parse(localStorage.getItem(storage)??'[]')
- if(!Array.isArray(data))throw Error()
- return data
-}
+// Copia en memoria de lo que hay en la base; nunca se guarda en el navegador.
+let cache:Archer[]=[]
+export const setArchers=(list:Archer[])=>{cache=list}
+export function read():Archer[]{return cache}
 export function upcoming(list:Pick<Archer,"info"|"id">[],date:Date){
  const start=new Date(date.getFullYear(),date.getMonth(),date.getDate())
  return list.filter(p=>p.info.Nacimiento).map(({info:x,id})=>{

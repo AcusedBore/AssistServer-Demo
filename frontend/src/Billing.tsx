@@ -1,19 +1,16 @@
 import {academy} from './academy'
 import {useState} from 'react'
-import {read,storage,type Archer} from './archers/model'
+import {read,type Archer} from './archers/model'
+import {saveArchers} from './archers/remote'
 import {dateKey} from './attendance'
 import {base} from './records'
 import {canBill} from './archers/Archers'
+import {account,pay,type Payment} from './fees'
 
 const key=base+'payments.v1'
-type Payment={id:string,month:string,date:string,amount:number,method:string,rate:number}
 const money=(n:number)=>(n/100).toLocaleString('es-MX',{style:'currency',currency:'MXN'})
 const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
 const norm=(s:string)=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-function rate(month:string,date:string){
- const day=date.slice(0,7)<month?0:date.slice(0,7)>month?16:Number(date.slice(-2))
- return day<=5?0:day<=10?20:day<=15?30:50
-}
 export default function Billing({families}:{families:boolean}){
  const today=dateKey(new Date())
  const [month,period]=useState(today.slice(0,7))
@@ -24,6 +21,7 @@ export default function Billing({families}:{families:boolean}){
  const [editing,edit]=useState<string|null>(null)
  const [title,rename]=useState('')
  const [ids,pick]=useState<string[]>([])
+ const [partial,setPartial]=useState<{id:string,text:string}|null>(null)
  const [message,notice]=useState('')
  const [,refresh]=useState(0)
  const all=read()
@@ -37,9 +35,9 @@ export default function Billing({families}:{families:boolean}){
  function write(k:string,value:unknown,msg:string){
   if(!canBill())return
   try{
-   if(localStorage.getItem(key)!==raw||JSON.stringify(read())!==JSON.stringify(all))throw Error()
+   if(localStorage.getItem(key)!==raw)throw Error()
    localStorage.setItem(k,JSON.stringify(value))
-   edit(null);notice(msg);refresh(n=>n+1)
+   edit(null);setPartial(null);notice(msg);refresh(n=>n+1)
   }catch{notice('No se guardó. Recarga y verifica los datos y el espacio disponible.')}
  }
  function start(group:string){
@@ -51,21 +49,41 @@ export default function Billing({families}:{families:boolean}){
   if(!remove&&(!group||!ids.length||groups.some(g=>g!==editing&&norm(g)===norm(group))))
    return notice('Escribe un nombre único y selecciona al menos un integrante.')
   if(remove&&!confirm('¿Desagrupar a los integrantes de '+editing+'? Se conservarán sus fichas y pagos.'))return
-  write(storage,all.map(a=>ids.includes(a.id)&&!remove?{...a,info:{...a.info,Familia:group}}:
-   editing&&a.info.Familia===editing?{...a,info:{...a.info,Familia:''}}:a),'Familias actualizadas.')
+  const changed=all.flatMap(a=>{
+   const next=ids.includes(a.id)&&!remove?group:editing&&a.info.Familia===editing?'':undefined
+   return next===undefined||next===(a.info.Familia??'')?[]:[{...a,info:{...a.info,Familia:next}}]
+  })
+  saveArchers(changed,all).then(()=>{edit(null);notice('Familias actualizadas.')})
+   .catch((error:Error)=>notice(error.message))
  }
  const rows=all.map(a=>{
-  const paid=payments.find(p=>p.id===a.id&&p.month===month)
-  const fee=a.info.Mensualidad
-  const cents=Math.round(Number(fee)*100)
-  const r=rate(month,date)
-  const due=paid?0:Math.round(cents*(100+r)/100)
-  const status=paid?'Pagada':!fee||!Number.isFinite(cents)||cents<0?'Sin cuota':!cents?'Exenta':'Pendiente'
-  return {a,paid,status,r,due:status==='Pendiente'?due:0}
- }).filter(x=>!x.a.inactive||x.paid)
+  const history=payments.filter(p=>p.id===a.id&&p.month===month)
+  return {a,history,...account(a.info.Mensualidad,month,date,history)}
+ }).filter(x=>!x.a.inactive||x.history.length)
+ const total=(list:number[])=>list.reduce((s,n)=>s+n,0)
+ const collected=total(rows.map(x=>x.paid)),owed=total(rows.map(x=>x.due))
+ const progress=collected+owed?Math.round(100*collected/(collected+owed)):0
+ const count=(s:string)=>rows.filter(x=>x.status===s).length
+ const ofMonth=payments.filter(p=>p.month===month)
+ const methods=['Efectivo','Transferencia','Tarjeta','Otro'].map(m=>({m,sum:total(ofMonth.filter(p=>p.method===m).map(p=>p.amount))})).filter(x=>x.sum)
+ const received=total(payments.filter(p=>p.date===date).map(p=>p.amount))
+ const history=Array.from({length:6},(_,i)=>{
+  const [y,m]=month.split('-').map(Number),d=new Date(y,m-6+i,1),value=dateKey(d).slice(0,7)
+  return {value,label:d.toLocaleDateString('es-MX',{month:'short'}).replace('.',''),sum:total(payments.filter(p=>p.month===value).map(p=>p.amount))}
+ })
+ const top=Math.max(1,...history.map(h=>h.sum))
+ const debtors=rows.filter(x=>x.due).sort((a,b)=>b.due-a.due).slice(0,5)
  const matches=(s:string)=>norm(s).includes(norm(query))
  const shown=rows.filter(x=>(!filter||filter===x.status)&&matches(name(x.a)+' '+(x.a.info.Familia||'')))
  const visible=groups.filter(g=>matches(g)||all.some(a=>a.info.Familia===g&&matches(name(a))))
+ function record(x:typeof rows[number],amount:number){
+  const movement=pay(x.a.id,month,date,method,x.a.info.Mensualidad,x.history,amount)
+  if(!movement)return notice('Escribe una cantidad mayor a cero y que no pase de '+money(x.due)+'.')
+  const what=movement.partial?'abono':'pago'
+  if(confirm('¿Registrar '+what+' de '+money(amount)+' de '+name(x.a)+' para '+month+'? '+date+' · '+method))
+   write(key,[...payments,movement],(movement.partial?'Abono':'Pago')+' registrado para '+name(x.a)+(movement.partial?'. Falta '+money(x.due-amount)+'.':'. Mes liquidado.'))
+ }
+ const tones={Pagada:'bg-emerald-100 text-emerald-800',Abonada:'bg-amber-100 text-amber-900',Pendiente:'bg-rose-100 text-rose-800',Exenta:'bg-slate-100 text-slate-700','Sin cuota':'bg-slate-100 text-slate-700'}
  return <main className="directory">
   <div className="heading"><h1>{families?'Familias':'Mensualidades'}</h1>
    {families&&editing===null&&<button className="primary" onClick={()=>start('')}>+ Nueva familia</button>}
@@ -86,6 +104,33 @@ export default function Billing({families}:{families:boolean}){
     <button className="soft" onClick={()=>{edit(null);notice('')}}>Cancelar</button>
     {editing&&<button className="text-red-700" onClick={()=>save(true)}>Desagrupar familia</button>}</footer>
   </section>:<>
+   {!families&&<>
+    <div className="tiles mt-5">
+     {([['Cobrado del mes',money(collected),progress+'% de '+money(collected+owed),'text-emerald-700'],
+       ['Falta por cobrar',money(owed),rows.filter(x=>x.due).length+' arqueros deben','text-rose-700'],
+       ['Recibido el '+date.slice(8)+'/'+date.slice(5,7),money(received),'Todos los meses','text-slate-900'],
+       ['Al corriente',count('Pagada')+' de '+(rows.length-count('Exenta')-count('Sin cuota')),count('Abonada')+' con abonos · '+count('Exenta')+' exentos','text-slate-900']] as const).map(([label,value,note,tone])=>
+      <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5"><span className="text-slate-600">{label}</span><p className={'text-3xl font-semibold '+tone}>{value}</p><small>{note}</small></div>)}
+    </div>
+    <div className="mt-3 h-3 overflow-hidden rounded-full bg-rose-100" role="progressbar" aria-label="Avance de cobro" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-emerald-600" style={{width:progress+'%'}}/></div>
+    <div className="charts">
+     <section><h2>Cobrado por mes</h2>
+      <div className="mt-4 flex items-end gap-2">{history.map(h=><button key={h.value} type="button" aria-pressed={h.value===month} aria-label={h.label+': '+money(h.sum)} onClick={()=>period(h.value)} className="flex flex-1 flex-col items-center gap-1 text-xs text-slate-600">
+       <span>{h.sum?'$'+Math.round(h.sum/100).toLocaleString('es-MX'):'$0'}</span>
+       <span className={'w-8 rounded-t '+(h.value===month?'bg-brand-500':'bg-slate-300')} style={{height:4+90*h.sum/top}}/>
+       <span>{h.label}</span>
+      </button>)}</div>
+     </section>
+     <section><h2>Quién debe más</h2>
+      {debtors.map(x=><button type="button" key={x.a.id} className="flex w-full justify-between gap-3 border-t border-slate-100 py-2 text-left" onClick={()=>{search(name(x.a));select('')}}><span>{name(x.a)}</span><strong className="text-rose-700">{money(x.due)}</strong></button>)}
+      {!debtors.length&&<p className="empty">Nadie debe este mes.</p>}
+     </section>
+     <section><h2>Cómo pagaron</h2>
+      {methods.map(x=><p key={x.m} className="flex justify-between gap-3 border-t border-slate-100 py-2"><span>{x.m}</span><strong>{money(x.sum)}</strong></p>)}
+      {!methods.length&&<p className="empty">Sin cobros en este mes.</p>}
+     </section>
+    </div>
+   </>}
    <section>
     <div className="filters">
      <label>Periodo <input type="month" value={month} onChange={e=>{if(e.target.value)period(e.target.value)}}/></label>
@@ -94,27 +139,44 @@ export default function Billing({families}:{families:boolean}){
     </div>
     <small>Recargo según fecha de pago · 1–5 sin recargo · 6–10 +20% · 11–15 +30% · desde el 16 +50%</small>
     <div className="filters"><input type="search" placeholder="Buscar arquero o familia" aria-label="Buscar arquero o familia" value={query} onChange={e=>search(e.target.value)}/>
-     {!families&&<select aria-label="Estado de pago" value={filter} onChange={e=>select(e.target.value)}><option value="">Todos los estados</option>{['Pendiente','Pagada','Exenta','Sin cuota'].map(s=><option key={s}>{s}</option>)}</select>}
+     {!families&&<select aria-label="Estado de pago" value={filter} onChange={e=>select(e.target.value)}><option value="">Todos ({rows.length})</option>{(['Pendiente','Abonada','Pagada','Exenta','Sin cuota'] as const).map(s=><option key={s} value={s}>{s} ({count(s)})</option>)}</select>}
     </div>
    </section>
    {families?visible.map(g=>{
     const members=rows.filter(x=>x.a.info.Familia===g)
     return <section key={g}><div className="heading"><h2>{g}</h2><button className="soft" onClick={()=>start(g)}>Editar familia</button></div>
-     {members.map(x=><p className="py-2" key={x.a.id}>{name(x.a)} · {x.status} {x.paid?money(x.paid.amount):x.due?money(x.due):''}</p>)}
-     <strong>Pendiente · {money(members.reduce((sum,x)=>sum+x.due,0))}</strong>
+     {members.map(x=><p className="py-2" key={x.a.id}>{name(x.a)} · {x.status}{x.paid?' · pagó '+money(x.paid):''}{x.due?' · debe '+money(x.due):''}</p>)}
+     <strong>Cobrado · {money(total(members.map(x=>x.paid)))} — Pendiente · {money(total(members.map(x=>x.due)))}</strong>
      {members.some(x=>x.status==='Sin cuota')&&<small> · Faltan cuotas por definir</small>}
     </section>
    }):<section>
-    <div className="heading"><h2>Cobrado · {money(shown.reduce((s,x)=>s+(x.paid?.amount||0),0))}</h2><h2>Pendiente · {money(shown.reduce((s,x)=>s+x.due,0))}</h2></div>
-    {shown.map(({a,paid,status,r,due})=><div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 py-4" key={a.id}>
-     <div><strong>{name(a)}</strong><p className="text-sm text-slate-500">{a.info.Familia||'Individual'} · {status} {paid?paid.date+' · '+paid.method:status==='Pendiente'?'· '+money(Math.round(+a.info.Mensualidad*100))+' + '+r+'%':a.info.Beca||''}</p></div>
-     {paid?<div className="flex items-center gap-3"><strong className="text-emerald-700">{money(paid.amount)}</strong>
-      <button className="soft" onClick={()=>{if(confirm('¿Anular el pago de '+name(a)+' de '+month+' por '+money(paid.amount)+'?'))write(key,payments.filter(p=>p!==paid),'Pago anulado.')}}>Anular</button></div>:
-      due?<button className="primary" onClick={()=>{
-       if(confirm('¿Registrar '+money(due)+' de '+name(a)+' para '+month+'? '+date+' · '+method))
-        write(key,[...payments,{id:a.id,month,date,amount:due,method,rate:r}],'Pago registrado para '+name(a))
-      }}>Liquidar {money(due)}</button>:status==='Sin cuota'?<a href="#arqueros" className="soft">Definir en Arqueros</a>:<strong>$0.00</strong>}
+    <h2>Arqueros</h2>
+    {shown.slice(0,100).map(x=><div className="border-t border-slate-200 py-4" key={x.a.id}>
+     <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 flex-1">
+       <strong>{name(x.a)}</strong> <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-medium '+tones[x.status]}>{x.status}</span>
+       <p className="text-sm text-slate-500">{x.a.info.Familia||'Individual'}{x.a.info.Beca&&x.status==='Exenta'?' · '+x.a.info.Beca:''}{x.paid?' · pagó '+money(x.paid):''}{x.due&&x.rate?' · incluye '+x.rate+'% de recargo':''}</p>
+      </div>
+      {x.due?<div className="flex flex-wrap items-center gap-3">
+       <strong className="text-rose-700">Debe {money(x.due)}</strong>
+       <button className="soft" aria-expanded={partial?.id===x.a.id} onClick={()=>{notice('');setPartial(partial?.id===x.a.id?null:{id:x.a.id,text:''})}}>Abonar</button>
+       <button className="primary" onClick={()=>record(x,x.due)}>Liquidar</button>
+      </div>:x.status==='Sin cuota'?<a href="#arqueros" className="soft">Definir en Arqueros</a>:null}
+     </div>
+     {partial?.id===x.a.id&&!!x.due&&<form className="filters" onSubmit={e=>{e.preventDefault();record(x,Math.round(Number(partial.text)*100))}}>
+      <label>Cantidad del abono <input autoFocus required type="number" min="0.01" step="0.01" max={x.due/100} value={partial.text} onChange={e=>setPartial({id:x.a.id,text:e.target.value})}/></label>
+      <button className="primary">Registrar abono</button>
+      <small>{Number(partial.text)>0&&Number(partial.text)*100<=x.due?'Quedaría debiendo '+money(x.due-Math.round(Number(partial.text)*100)):'Máximo '+money(x.due)}</small>
+     </form>}
+     {x.history.map((p,i)=><div key={i} className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-600">
+      <span>{p.date} · {p.method} · {p.partial?'Abono':'Pago'} <strong className="text-emerald-700">{money(p.amount)}</strong></span>
+      <button className="text-red-700" onClick={()=>{
+       if(p.partial&&x.history.some(q=>!q.partial))return notice('Para anular este abono, anula primero el pago que liquidó el mes.')
+       if(confirm('¿Anular '+money(p.amount)+' de '+name(x.a)+' del '+p.date+'?'))write(key,payments.filter(q=>q!==p),'Movimiento anulado.')
+      }}>Anular</button>
+     </div>)}
     </div>)}
+    {shown.length>100&&<small>Se muestran 100 de {shown.length}. Usa el buscador para encontrar a los demás.</small>}
    </section>}
    {!(families?visible:shown).length&&<section>{query||filter?'Sin coincidencias.':families?'Todavía no hay familias. Selecciona Nueva familia para agrupar arqueros.':'No hay arqueros para este periodo.'}</section>}
   </>}
