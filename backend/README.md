@@ -29,3 +29,8 @@ En otra terminal, `cd frontend` y `npm run dev`. Las cuentas de práctica están
 Etapa 1: sesión, perfiles, academias, cuentas y arqueros en la API. Las pantallas de arqueros, asistencia, pagos y evaluaciones todavía guardan en el navegador.
 
 `npm test` usa un Postgres en memoria.
+
+## Datos de prueba
+
+`npm run demo` crea tres academias ficticias (nombres que empiezan con "PRUEBA · ").
+`npm run demo:borrar` las elimina por completo, con su esquema y su rol.
