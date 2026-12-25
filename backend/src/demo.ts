@@ -23,9 +23,18 @@ export function fictitious(count:number,offset=0,year=new Date().getFullYear()):
    Nombre:first,Apellidos:last,Nacimiento:`${year-age}-${two(n%12+1)}-${two(n%28+1)}`,
    Género:n%2?'Masculino':'Femenino',Perfil:n%5?'Regular':'Alto rendimiento',
    Celular:'000 000 '+String(1000+n),Correo:'arquero'+n+'@ejemplo.test',Observaciones:'Dato ficticio de prueba',
-   Mensualidad:String([800,950,1200][n%3])
+   Mensualidad:n%11===5?'0':String([800,950,1200][n%3]),
+   'Antigüedad (años)':String(n%6),Semana:String(2+n%3),Inscripción:'500',Domicilio:'Calle Ficticia '+(n+1),
+   'Contacto de emergencia':'Contacto ficticio','Teléfono de emergencia':'000 000 0000'
   }
-  return {info,kits:[{mode:modes[n%modes.length],name:'',data:{},history:[]}],primary:0}
+  if(n%11===5)info.Beca='Medallista'
+  // Algunos hermanos, para la pantalla de Familias.
+  if(n%9<2)info.Familia='Familia '+surnames[Math.floor(n/9)%surnames.length]
+  const mode=modes[n%modes.length]
+  const bow=mode==='Compuesto'?'Arco':'Riser'
+  const gear={[bow+' · Marca']:'Marca ficticia '+(n%4+1),[bow+' · Modelo']:'Modelo '+(n%3+1),
+   'Flechas · Spine':String(500+(n%5)*100),'Rest · Marca':'Marca ficticia'}
+  return {info,kits:[{mode,name:'',data:gear,history:[]}],primary:0}
  })
 }
 

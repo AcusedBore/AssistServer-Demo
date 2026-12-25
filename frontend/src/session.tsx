@@ -3,6 +3,9 @@ import {api,ApiError,type Me} from './api'
 import {setRole} from './Actions'
 import Dashboard from './Dashboard'
 import {loadArchers,uploadLocal} from './archers/remote'
+import {read} from './archers/model'
+import {base} from './scope'
+import {isDemo,seed,purge} from './demoData'
 
 const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador'}
 const idle=30*60*1000
@@ -41,7 +44,10 @@ export default function Session({children}:{children:ReactNode}){
   if(next.academy)try{
    await loadArchers(next.role==='coach')
    if(next.role!=='coach')await uploadLocal()
+   if(isDemo(next.academy.name))seed(base,read())
   }catch(error){tell((error as Error).message);return set(null)}
+  if(!next.academy&&next.role==='superadmin')
+   api<{id:string}[]>('academies').then(list=>purge(list.map(a=>a.id))).catch(()=>{})
   set(next)
  }
  // Al cambiar de sección se vuelve a leer, para ver lo que capturaron otros.
