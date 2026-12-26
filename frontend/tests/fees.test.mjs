@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rate,account,pay} from '../src/fees.ts'
+import {rate,account,pay,netFee} from '../src/fees.ts'
+
+test('la beca descuenta de la mensualidad',()=>{
+ assert.equal(netFee({Mensualidad:'1200',BecaDescuento:'50'}),'600')
+ assert.equal(netFee({Mensualidad:'950',BecaDescuento:'33'}),'636.5')
+ assert.equal(netFee({Mensualidad:'1200',BecaDescuento:'100'}),'0')
+ assert.equal(netFee({Mensualidad:'1200'}),'1200')
+ assert.equal(netFee({BecaDescuento:'50'}),undefined)
+})
 const month='2026-12'
 const abono=(amount,date,partial=true)=>({id:'a',month,date,amount,method:'Efectivo',rate:rate(month,date),partial})
 

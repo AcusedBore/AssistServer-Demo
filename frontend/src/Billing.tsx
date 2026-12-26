@@ -5,7 +5,8 @@ import {saveArchers} from './archers/remote'
 import {dateKey} from './attendance'
 import {base} from './records'
 import {canBill} from './archers/Archers'
-import {account,pay,type Payment} from './fees'
+import {account,netFee,pay,type Payment} from './fees'
+import Scholarships from './Scholarships'
 
 const key=base+'payments.v1'
 const money=(n:number)=>(n/100).toLocaleString('es-MX',{style:'currency',currency:'MXN'})
@@ -58,7 +59,7 @@ export default function Billing({families}:{families:boolean}){
  }
  const rows=all.map(a=>{
   const history=payments.filter(p=>p.id===a.id&&p.month===month)
-  return {a,history,...account(a.info.Mensualidad,month,date,history)}
+  return {a,history,...account(netFee(a.info),month,date,history)}
  }).filter(x=>!x.a.inactive||x.history.length)
  const total=(list:number[])=>list.reduce((s,n)=>s+n,0)
  const collected=total(rows.map(x=>x.paid)),owed=total(rows.map(x=>x.due))
@@ -77,7 +78,7 @@ export default function Billing({families}:{families:boolean}){
  const shown=rows.filter(x=>(!filter||filter===x.status)&&matches(name(x.a)+' '+(x.a.info.Familia||'')))
  const visible=groups.filter(g=>matches(g)||all.some(a=>a.info.Familia===g&&matches(name(a))))
  function record(x:typeof rows[number],amount:number){
-  const movement=pay(x.a.id,month,date,method,x.a.info.Mensualidad,x.history,amount)
+  const movement=pay(x.a.id,month,date,method,netFee(x.a.info),x.history,amount)
   if(!movement)return notice('Escribe una cantidad mayor a cero y que no pase de '+money(x.due)+'.')
   const what=movement.partial?'abono':'pago'
   if(confirm('¿Registrar '+what+' de '+money(amount)+' de '+name(x.a)+' para '+month+'? '+date+' · '+method))
@@ -130,6 +131,7 @@ export default function Billing({families}:{families:boolean}){
       {!methods.length&&<p className="empty">Sin cobros en este mes.</p>}
      </section>
     </div>
+    <Scholarships all={all} done={text=>{notice(text);refresh(n=>n+1)}}/>
    </>}
    <section>
     <div className="filters">
@@ -155,7 +157,7 @@ export default function Billing({families}:{families:boolean}){
      <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
        <strong>{name(x.a)}</strong> <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-medium '+tones[x.status]}>{x.status}</span>
-       <p className="text-sm text-slate-500">{x.a.info.Familia||'Individual'}{x.a.info.Beca&&x.status==='Exenta'?' · '+x.a.info.Beca:''}{x.paid?' · pagó '+money(x.paid):''}{x.due&&x.rate?' · incluye '+x.rate+'% de recargo':''}</p>
+       <p className="text-sm text-slate-500">{x.a.info.Familia||'Individual'}{x.a.info.Beca&&x.a.info.Beca!=='Sin beca'?' · '+x.a.info.Beca:''}{x.paid?' · pagó '+money(x.paid):''}{x.due&&x.rate?' · incluye '+x.rate+'% de recargo':''}</p>
       </div>
       {x.due?<div className="flex flex-wrap items-center gap-3">
        <strong className="text-rose-700">Debe {money(x.due)}</strong>
