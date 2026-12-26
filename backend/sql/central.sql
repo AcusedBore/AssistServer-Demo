@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS central.accounts(
  active boolean NOT NULL DEFAULT true,
  CHECK ((role='superadmin' AND academy_id IS NULL) OR (role IN ('owner','admin','coach') AND academy_id IS NOT NULL))
 );
-CREATE UNIQUE INDEX IF NOT EXISTS one_owner ON central.accounts(academy_id) WHERE role='owner' AND active;
+-- Una academia puede tener varios Dueños; las bases anteriores traían este límite.
+DROP INDEX IF EXISTS central.one_owner;
 CREATE TABLE IF NOT EXISTS central.sessions(
  token_hash bytea PRIMARY KEY,
  account_id uuid NOT NULL REFERENCES central.accounts(id),

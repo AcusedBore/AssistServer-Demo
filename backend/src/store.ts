@@ -39,7 +39,7 @@ export class Store{
     VALUES($1,$2,$3,$4,$5,$6,$7)`,[id,academyId,role,seal(this.platform,1,name,this.account('name_enc',id)),
     seal(this.platform,1,address,this.account('email_enc',id)),this.emailIndex(address),await hashPassword(password)])
   }catch(error){
-   if(duplicate(error))throw new HttpError(409,role==='owner'?'El correo ya existe o la academia ya tiene Dueño':'El correo ya existe')
+   if(duplicate(error))throw new HttpError(409,'El correo ya existe')
    throw error
   }
   return {id,name,role}
@@ -57,7 +57,7 @@ export class Store{
     password_hash=COALESCE($6,password_hash) WHERE id=$1`,[id,data.role,seal(this.platform,1,data.name,this.account('name_enc',id)),
     seal(this.platform,1,address,this.account('email_enc',id)),this.emailIndex(address),data.password?await hashPassword(data.password):null])
   }catch(error){
-   if(duplicate(error))throw new HttpError(409,data.role==='owner'?'El correo ya existe o la academia ya tiene Dueño':'El correo ya existe')
+   if(duplicate(error))throw new HttpError(409,'El correo ya existe')
    throw error
   }
   // Con contraseña o rol nuevos, los demás equipos tienen que volver a entrar.

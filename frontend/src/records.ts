@@ -6,6 +6,8 @@ export {base}
 export const roles=['Superadministrador','Dueño','Administrador','Entrenador']
 export const rights=(role:string)=>({
  billing:['Superadministrador','Dueño','Administrador'].includes(role),
+ // Resúmenes de dinero y cambios a lo que se debe; el Administrador solo registra pagos.
+ finance:roles.slice(0,2).includes(role),
  remove:roles.slice(0,2).includes(role),
  toggle:roles.slice(0,3).includes(role)
 })

@@ -3,7 +3,8 @@ import {useState} from 'react'
 import {read,type Archer} from './archers/model'
 import {saveArchers} from './archers/remote'
 import {dateKey} from './attendance'
-import {base} from './records'
+import {base,rights} from './records'
+import {currentRole} from './Actions'
 import {canBill} from './archers/Archers'
 import {account,monthAmount,netFee,pay,setMonthAmount,skipped,toggleSkip,type Payment} from './fees'
 
@@ -14,6 +15,7 @@ const norm=(s:string)=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-
 const ways=['Efectivo','Transferencia','Tarjeta','Otro']
 export default function Billing({families}:{families:boolean}){
  const today=dateKey(new Date())
+ const {finance}=rights(currentRole())
  const [month,period]=useState(today.slice(0,7))
  const [date,when]=useState(today)
  const [query,search]=useState('')
@@ -131,7 +133,7 @@ export default function Billing({families}:{families:boolean}){
     <button className="soft" onClick={()=>{edit(null);notice('')}}>Cancelar</button>
     {editing&&<button className="text-red-700" onClick={()=>save(true)}>Desagrupar familia</button>}</footer>
   </section>:<>
-   {!families&&<>
+   {!families&&finance&&<>
     <div className="tiles mt-5">
      {([['Cobrado del mes',money(collected),progress+'% de '+money(collected+owed),'text-emerald-700'],
        ['Falta por cobrar',money(owed),rows.filter(x=>x.due).length+' arqueros deben','text-rose-700'],
@@ -172,7 +174,7 @@ export default function Billing({families}:{families:boolean}){
     const members=rows.filter(x=>x.a.info.Familia===g)
     return <section key={g}><div className="heading"><h2>{g}</h2><button className="soft" onClick={()=>start(g)}>Editar familia</button></div>
      {members.map(x=><p className="py-2" key={x.a.id}>{name(x.a)} · {x.status}{x.paid?' · pagó '+money(x.paid):''}{x.due?' · debe '+money(x.due):''}</p>)}
-     <strong>Cobrado · {money(total(members.map(x=>x.paid)))} — Pendiente · {money(total(members.map(x=>x.due)))}</strong>
+     {finance&&<strong>Cobrado · {money(total(members.map(x=>x.paid)))} — Pendiente · {money(total(members.map(x=>x.due)))}</strong>}
      {members.some(x=>x.status==='Sin cuota')&&<small> · Faltan cuotas por definir</small>}
     </section>
    }):<section>
@@ -183,13 +185,13 @@ export default function Billing({families}:{families:boolean}){
        <strong>{name(x.a)}</strong> <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-medium '+tones[x.status]}>{x.status}</span>
        <p className="text-sm text-slate-500">{x.a.info.Familia||'Individual'}{x.a.info.Beca&&x.a.info.Beca!=='Sin beca'?' · '+x.a.info.Beca:''}{x.paid?' · pagó '+money(x.paid):''}{x.due&&x.rate?' · incluye '+x.rate+'% de recargo':''}{x.fixed!==undefined&&!x.skip?' · monto ajustado':''}</p>
       </div>
-      {x.skip?<button className="soft" onClick={()=>excuse(x)}>Volver a cobrar</button>:x.due?<div className="flex flex-wrap items-center gap-3">
+      {x.skip?finance&&<button className="soft" onClick={()=>excuse(x)}>Volver a cobrar</button>:x.due?<div className="flex flex-wrap items-center gap-3">
        <strong className="text-rose-700">Debe {money(x.due)}</strong>
        <button className="soft" aria-expanded={partial?.id===x.a.id&&!partial.all} onClick={()=>charge(x.a.id,false)}>Abonar</button>
        <button className="primary" aria-expanded={partial?.id===x.a.id&&partial.all} onClick={()=>charge(x.a.id,true)}>Liquidar</button>
-       <button className="text-slate-600 underline" onClick={()=>excuse(x)}>No cobrar este mes</button>
+       {finance&&<button className="text-slate-600 underline" onClick={()=>excuse(x)}>No cobrar este mes</button>}
       </div>:x.status==='Sin cuota'?<a href="#arqueros" className="soft">Definir en Arqueros</a>:null}
-      {!x.skip&&<button className="soft" aria-expanded={adjust?.id===x.a.id} onClick={()=>startAdjust(x)}>Editar monto</button>}
+      {finance&&!x.skip&&<button className="soft" aria-expanded={adjust?.id===x.a.id} onClick={()=>startAdjust(x)}>Editar monto</button>}
      </div>
      {adjust?.id===x.a.id&&!x.skip&&<form className="filters" onSubmit={e=>{e.preventDefault();saveAmount(x,String(Math.round(Number(adjust.total)*100)/100))}}>
       <label>A cobrar en {month} <input autoFocus required type="number" min={x.paid/100} step="0.01" value={adjust.total}
@@ -212,10 +214,10 @@ export default function Billing({families}:{families:boolean}){
      </form>}
      {x.history.map((p,i)=><div key={i} className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-600">
       <span>{p.date} · {p.method} · {p.partial?'Abono':'Pago'} <strong className="text-emerald-700">{money(p.amount)}</strong></span>
-      <button className="text-red-700" onClick={()=>{
+      {finance&&<button className="text-red-700" onClick={()=>{
        if(p.partial&&x.history.some(q=>!q.partial))return notice('Para anular este abono, anula primero el pago que liquidó el mes.')
        if(confirm('¿Anular '+money(p.amount)+' de '+name(x.a)+' del '+p.date+'?'))write(key,payments.filter(q=>q!==p),'Movimiento anulado.')
-      }}>Anular</button>
+      }}>Anular</button>}
      </div>)}
     </div>)}
     {shown.length>100&&<small>Se muestran 100 de {shown.length}. Usa el buscador para encontrar a los demás.</small>}

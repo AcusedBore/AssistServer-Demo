@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {apply,prepare,storeKey,records,base} from '../src/records.ts'
+import {apply,prepare,storeKey,records,base,rights} from '../src/records.ts'
 function init(){
  const values=new Map()
  const db={get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}
@@ -33,4 +33,12 @@ test('quitar entrenador conserva puntajes y bloquea confirmación obsoleta',()=>
  assert.equal(records('meets',db)[0].coach,'')
  assert.equal(records('meets',db)[0].rows.length,2)
  assert.throws(()=>apply(db,'meets','m',false,'Dueño',plan))
+})
+
+test('el administrador cobra pero no ve los resúmenes de dinero',()=>{
+ assert.equal(rights('Administrador').billing,true)
+ assert.equal(rights('Administrador').finance,false)
+ assert.equal(rights('Dueño').finance,true)
+ assert.equal(rights('Superadministrador').finance,true)
+ assert.equal(rights('Entrenador').finance,false)
 })
