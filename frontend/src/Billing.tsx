@@ -5,8 +5,7 @@ import {saveArchers} from './archers/remote'
 import {dateKey} from './attendance'
 import {base} from './records'
 import {canBill} from './archers/Archers'
-import {account,netFee,pay,skipped,toggleSkip,type Payment} from './fees'
-import Scholarships from './Scholarships'
+import {account,monthAmount,netFee,pay,setMonthAmount,skipped,toggleSkip,type Payment} from './fees'
 
 const key=base+'payments.v1'
 const money=(n:number)=>(n/100).toLocaleString('es-MX',{style:'currency',currency:'MXN'})
@@ -24,6 +23,7 @@ export default function Billing({families}:{families:boolean}){
  const [ids,pick]=useState<string[]>([])
  const [partial,setPartial]=useState<{id:string,text:string}|null>(null)
  const [message,notice]=useState('')
+ const [adjust,setAdjust]=useState<{id:string,total:string,owed:string}|null>(null)
  const [,refresh]=useState(0)
  const all=read()
  const groups=[...new Set(all.map(a=>a.info.Familia).filter(Boolean))].sort()
@@ -59,8 +59,8 @@ export default function Billing({families}:{families:boolean}){
  }
  const rows=all.map(a=>{
   const history=payments.filter(p=>p.id===a.id&&p.month===month)
-  const bill=account(netFee(a.info),month,date,history),skip=skipped(a.info,month)&&bill.status!=='Pagada'
-  return {a,history,skip,...bill,...(skip?{due:0,status:'No se cobra' as const}:{})}
+  const fixed=monthAmount(a.info,month),bill=account(netFee(a.info),month,date,history,fixed),skip=skipped(a.info,month)&&bill.status!=='Pagada'
+  return {a,history,skip,fixed,...bill,...(skip?{due:0,status:'No se cobra' as const}:{})}
  }).filter(x=>!x.a.inactive||x.history.length||x.skip)
  const total=(list:number[])=>list.reduce((s,n)=>s+n,0)
  const collected=total(rows.map(x=>x.paid)),owed=total(rows.map(x=>x.due))
@@ -86,8 +86,19 @@ export default function Billing({families}:{families:boolean}){
    .then(()=>{setPartial(null);notice(x.skip?'Se volverá a cobrar '+month+'.':'No se cobrará '+month+' a '+name(x.a)+'.');refresh(n=>n+1)})
    .catch((error:Error)=>notice(error.message))
  }
+ function startAdjust(x:typeof rows[number]){
+  notice('');setPartial(null)
+  setAdjust(adjust?.id===x.a.id?null:{id:x.a.id,total:((x.paid+x.due)/100).toString(),owed:(x.due/100).toString()})
+ }
+ // La cuota del mes y lo que debe van ligados: debe = cuota − lo ya pagado.
+ function saveAmount(x:typeof rows[number],amount?:string){
+  if(!canBill())return
+  saveArchers([{...x.a,info:{...x.a.info,Cuotas:setMonthAmount(x.a.info,month,amount)}}],all)
+   .then(()=>{setAdjust(null);notice(amount===undefined?'Se restauró la cuota normal de '+month+'.':'Monto de '+month+' actualizado para '+name(x.a)+'.');refresh(n=>n+1)})
+   .catch((error:Error)=>notice(error.message))
+ }
  function record(x:typeof rows[number],amount:number){
-  const movement=pay(x.a.id,month,date,method,netFee(x.a.info),x.history,amount)
+  const movement=pay(x.a.id,month,date,method,netFee(x.a.info),x.history,amount,x.fixed)
   if(!movement)return notice('Escribe una cantidad mayor a cero y que no pase de '+money(x.due)+'.')
   const what=movement.partial?'abono':'pago'
   if(confirm('¿Registrar '+what+' de '+money(amount)+' de '+name(x.a)+' para '+month+'? '+date+' · '+method))
@@ -140,7 +151,6 @@ export default function Billing({families}:{families:boolean}){
       {!methods.length&&<p className="empty">Sin cobros en este mes.</p>}
      </section>
     </div>
-    <Scholarships all={all} done={text=>{notice(text);refresh(n=>n+1)}}/>
    </>}
    <section>
     <div className="filters">
@@ -164,17 +174,28 @@ export default function Billing({families}:{families:boolean}){
     <h2>Arqueros</h2>
     {shown.slice(0,100).map(x=><div className="border-t border-slate-200 py-4" key={x.a.id}>
      <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-56 flex-1">
        <strong>{name(x.a)}</strong> <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-medium '+tones[x.status]}>{x.status}</span>
-       <p className="text-sm text-slate-500">{x.a.info.Familia||'Individual'}{x.a.info.Beca&&x.a.info.Beca!=='Sin beca'?' · '+x.a.info.Beca:''}{x.paid?' · pagó '+money(x.paid):''}{x.due&&x.rate?' · incluye '+x.rate+'% de recargo':''}</p>
+       <p className="text-sm text-slate-500">{x.a.info.Familia||'Individual'}{x.a.info.Beca&&x.a.info.Beca!=='Sin beca'?' · '+x.a.info.Beca:''}{x.paid?' · pagó '+money(x.paid):''}{x.due&&x.rate?' · incluye '+x.rate+'% de recargo':''}{x.fixed!==undefined&&!x.skip?' · monto ajustado':''}</p>
       </div>
       {x.skip?<button className="soft" onClick={()=>excuse(x)}>Volver a cobrar</button>:x.due?<div className="flex flex-wrap items-center gap-3">
        <strong className="text-rose-700">Debe {money(x.due)}</strong>
-       <button className="soft" aria-expanded={partial?.id===x.a.id} onClick={()=>{notice('');setPartial(partial?.id===x.a.id?null:{id:x.a.id,text:''})}}>Abonar</button>
+       <button className="soft" aria-expanded={partial?.id===x.a.id} onClick={()=>{notice('');setAdjust(null);setPartial(partial?.id===x.a.id?null:{id:x.a.id,text:''})}}>Abonar</button>
        <button className="primary" onClick={()=>record(x,x.due)}>Liquidar</button>
        <button className="text-slate-600 underline" onClick={()=>excuse(x)}>No cobrar este mes</button>
       </div>:x.status==='Sin cuota'?<a href="#arqueros" className="soft">Definir en Arqueros</a>:null}
+      {!x.skip&&<button className="soft" aria-expanded={adjust?.id===x.a.id} onClick={()=>startAdjust(x)}>Editar monto</button>}
      </div>
+     {adjust?.id===x.a.id&&!x.skip&&<form className="filters" onSubmit={e=>{e.preventDefault();saveAmount(x,String(Math.round(Number(adjust.total)*100)/100))}}>
+      <label>A cobrar en {month} <input autoFocus required type="number" min={x.paid/100} step="0.01" value={adjust.total}
+       onChange={e=>setAdjust({id:x.a.id,total:e.target.value,owed:e.target.value===''?'':String(Math.max(0,Math.round(Number(e.target.value)*100)-x.paid)/100)})}/></label>
+      <label>Debe <input required type="number" min="0" step="0.01" value={adjust.owed}
+       onChange={e=>setAdjust({id:x.a.id,owed:e.target.value,total:e.target.value===''?'':String((Math.round(Number(e.target.value)*100)+x.paid)/100)})}/></label>
+      <button className="primary">Guardar monto</button>
+      {x.fixed!==undefined&&<button type="button" className="soft" onClick={()=>saveAmount(x)}>Volver a la cuota normal</button>}
+      <button type="button" className="soft" onClick={()=>setAdjust(null)}>Cancelar</button>
+      <small>El monto que escribas se cobra tal cual, sin recargo.{x.paid?' Ya pagó '+money(x.paid)+'.':''}</small>
+     </form>}
      {partial?.id===x.a.id&&!!x.due&&<form className="filters" onSubmit={e=>{e.preventDefault();record(x,Math.round(Number(partial.text)*100))}}>
       <label>Cantidad del abono <input autoFocus required type="number" min="0.01" step="0.01" max={x.due/100} value={partial.text} onChange={e=>setPartial({id:x.a.id,text:e.target.value})}/></label>
       <button className="primary">Registrar abono</button>

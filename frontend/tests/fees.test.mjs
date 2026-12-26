@@ -1,6 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rate,account,pay,netFee,skipped,toggleSkip} from '../src/fees.ts'
+import {rate,account,pay,netFee,skipped,toggleSkip,monthAmount,setMonthAmount} from '../src/fees.ts'
+
+test('el monto puesto a mano se cobra sin recargo y resta lo ya pagado',()=>{
+ const info={Cuotas:setMonthAmount({},'2026-12','800')}
+ assert.equal(monthAmount(info,'2026-12'),'800')
+ assert.equal(monthAmount(info,'2026-11'),undefined)
+ assert.equal(setMonthAmount(info,'2026-12'),'')
+ const paid=[{id:'a',month:'2026-12',date:'2026-12-20',amount:30000,method:'Efectivo',rate:50}]
+ const bill=account('1200','2026-12','2026-12-25',paid,'800')
+ assert.deepEqual([bill.due,bill.status,bill.rate],[50000,'Abonada',0])
+ assert.equal(account('1200','2026-12','2026-12-25',paid,'300').status,'Pagada')
+ assert.equal(pay('a','2026-12','2026-12-25','Efectivo','1200',paid,50000,'800').partial,false)
+})
 
 test('un mes se puede dejar sin cobro y volver a cobrar',()=>{
  const off=toggleSkip({SinCobro:'2027-01'},'2026-12')

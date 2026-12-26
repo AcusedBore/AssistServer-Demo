@@ -15,13 +15,26 @@ export function toggleSkip(info:Record<string,string>,month:string){
  return (months.includes(month)?months.filter(m=>m!==month):[...months,month].sort()).join(',')
 }
 
+// Monto puesto a mano para un mes. Se cobra tal cual, sin recargo.
+const amounts=(info:Record<string,string>)=>(info.Cuotas??'').split(',').filter(Boolean).map(x=>x.split(':'))
+export const monthAmount=(info:Record<string,string>,month:string)=>amounts(info).find(x=>x[0]===month)?.[1]
+export function setMonthAmount(info:Record<string,string>,month:string,amount?:string){
+ const rest=amounts(info).filter(x=>x[0]!==month)
+ return (amount===undefined?rest:[...rest,[month,amount]]).map(x=>x.join(':')).sort().join(',')
+}
+
 export function rate(month:string,date:string){
  const day=date.slice(0,7)<month?0:date.slice(0,7)>month?16:Number(date.slice(-2))
  return day<=5?0:day<=10?20:day<=15?30:50
 }
 
 // Cada abono cubre su parte de la cuota; el recargo de hoy se aplica solo a lo que falta.
-export function account(fee:string|undefined,month:string,date:string,payments:Payment[]){
+export function account(fee:string|undefined,month:string,date:string,payments:Payment[],fixed?:string){
+ if(fixed!==undefined){
+  const total=Math.round(Number(fixed)*100),paid=payments.reduce((sum,p)=>sum+p.amount,0),due=Math.max(0,total-paid)
+  const status:Status=!total&&!paid?'Exenta':!due?'Pagada':paid?'Abonada':'Pendiente'
+  return {paid,due,status,rate:0}
+ }
  const cents=Math.round(Number(fee)*100),r=rate(month,date)
  const paid=payments.reduce((sum,p)=>sum+p.amount,0)
  const settled=payments.some(p=>!p.partial)
@@ -33,8 +46,8 @@ export function account(fee:string|undefined,month:string,date:string,payments:P
 }
 
 // El movimiento a guardar, o null si la cantidad no se puede cobrar.
-export function pay(id:string,month:string,date:string,method:string,fee:string|undefined,payments:Payment[],amount:number):Payment|null{
- const {due,rate}=account(fee,month,date,payments)
+export function pay(id:string,month:string,date:string,method:string,fee:string|undefined,payments:Payment[],amount:number,fixed?:string):Payment|null{
+ const {due,rate}=account(fee,month,date,payments,fixed)
  if(!Number.isInteger(amount)||amount<=0||amount>due)return null
  return {id,month,date,amount,method,rate,partial:amount<due}
 }
