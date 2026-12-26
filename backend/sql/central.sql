@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS central.audit(
 CREATE TABLE IF NOT EXISTS central.academy_scripts(version int PRIMARY KEY, sql text NOT NULL);
 
 ALTER TABLE central.accounts ADD COLUMN IF NOT EXISTS last_login timestamptz;
+ALTER TABLE central.academies ADD COLUMN IF NOT EXISTS grants jsonb;
+ALTER TABLE central.academies ADD COLUMN IF NOT EXISTS grants_version int NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS central.login_attempts(email_index bytea NOT NULL, at timestamptz NOT NULL DEFAULT now());
 GRANT SELECT, INSERT, DELETE ON central.login_attempts TO arcm_api;

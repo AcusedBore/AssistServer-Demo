@@ -8,8 +8,8 @@ import { Plus, ChevronRight, X } from 'lucide-react'
 import { modes, age, read, kit, gearFields, type Archer, type Fields } from './model'
 import './archers.css'
 import {saveArchers} from './remote'
+import {grants,grantOptions,isExempt} from '../grants'
 
-const grants=['Sin beca','Medallista','Alto rendimiento','Discapacidad','Alto rendimiento con pago']
 const full=(x:Fields)=>x.Nombre+' '+x.Apellidos
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
 export default function Archers(){
@@ -64,7 +64,7 @@ export default function Archers(){
 }
 
 export function newArcher():Archer{
- return {id:crypto.randomUUID(),info:{Perfil:'Regular',...(canBill()?{Mensualidad:'1200',Beca:grants[0]}:{})},kits:[kit()],primary:0}
+ return {id:crypto.randomUUID(),info:{Perfil:'Regular',...(canBill()?{Mensualidad:'1200',Beca:'Sin beca'}:{})},kits:[kit()],primary:0}
 }
 
 export function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,save:(a:Archer)=>void,families:string[]}){
@@ -76,7 +76,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
  const x=a.info,k=a.kits[idx],today=new Date(),year=today.getFullYear()
  const minor=x.Nacimiento&&age(x.Nacimiento,today)<18
  const billing=canBill()
- const free=billing&&grants.slice(1,4).includes(x.Beca)
+ const free=billing&&isExempt(grants().items,x.Beca)
  useEffect(()=>{dialog.current?.showModal()},[])
  function update(){touch(true);set({...a})}
  function cancel(){if(!dirty||confirm('¿Descartar los cambios sin guardar?'))close()}
@@ -130,7 +130,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
     {billing&&<details><summary>Inscripción, mensualidad y becas</summary>
      <div className="inputs">
       {field('Inscripción (MXN)','number','Inscripción')}
-      {field('Beca',grants)}
+      {field('Beca',grantOptions(grants().items,x.Beca))}
       {free?<p role="status">Mensualidad exenta · $0 MXN</p>:field('Mensualidad (MXN)','number','Mensualidad',x,true)}
       {field('Días por semana','number','Semana',x,false,7)}{field('Días al mes','number','Mes',x,false,31)}
       {field('Grupo familiar','text','Familia')}<datalist id="families">{families.map(n=><option key={n} value={n}/>)}</datalist>

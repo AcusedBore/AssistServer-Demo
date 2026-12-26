@@ -36,6 +36,10 @@ Después de cambiar el código de la API, repite el paso 3. Si cambias `sql/cent
 
 ## Estado
 
+Las becas se configuran por academia desde **Configuración de academia > Becas**. Solo el dueño puede agregarlas, activar o desactivar su disponibilidad y cambiar la exención de mensualidad. Administradores y superadministradores pueden consultarlas. Los nombres se conservan para mantener las asignaciones existentes; las becas inactivas no se ofrecen para nuevas asignaciones. Cambiar una exención no recalcula pagos anteriores.
+
+Al actualizar una instalación existente, ejecuta `npm run setup` antes de publicar la API para agregar las columnas de becas y su versión. Después publica la API y el frontend.
+
 Etapa 1: sesión, perfiles, academias, cuentas y arqueros en la API. Las pantallas de arqueros, asistencia, pagos y evaluaciones todavía guardan en el navegador.
 
 `npm test` usa un Postgres en memoria.
