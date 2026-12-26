@@ -8,6 +8,13 @@ export function netFee(info:Record<string,string>){
  return fee&&off?String(Math.round(Number(fee)*(100-off))/100):fee
 }
 
+// Meses que no se le cobran a un arquero (por ejemplo, avisó que no iría).
+export const skipped=(info:Record<string,string>,month:string)=>(info.SinCobro??'').split(',').includes(month)
+export function toggleSkip(info:Record<string,string>,month:string){
+ const months=(info.SinCobro??'').split(',').filter(Boolean)
+ return (months.includes(month)?months.filter(m=>m!==month):[...months,month].sort()).join(',')
+}
+
 export function rate(month:string,date:string){
  const day=date.slice(0,7)<month?0:date.slice(0,7)>month?16:Number(date.slice(-2))
  return day<=5?0:day<=10?20:day<=15?30:50
