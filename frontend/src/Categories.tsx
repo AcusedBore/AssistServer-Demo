@@ -2,6 +2,7 @@ import {useState} from 'react'
 import {base} from './records'
 import {currentRole} from './Actions'
 import {divisions} from './archers/model'
+import {commit} from './cloud'
 
 const key=base+'categories.v1'
 type Range={name:string,min:number}
@@ -18,6 +19,7 @@ const allowed=()=>['Superadministrador','Dueño'].includes(currentRole())
 export default function Categories(){
  const [rows,set]=useState(categories)
  const [msg,tell]=useState('')
+ const [opened,open]=useState(()=>localStorage.getItem(key))
  if(!allowed())return null
  function change(i:number,patch:Partial<Range>){
   tell('');set(rows.map((r,j)=>i===j?{...r,...patch}:r))
@@ -31,8 +33,12 @@ export default function Categories(){
    const sorted=rows.map(r=>({...r,name:r.name.trim()})).sort((a,b)=>a.min-b.min)
    if(sorted.some((r,i)=>!r.name||!Number.isInteger(r.min)||r.min===sorted[i-1]?.min||sorted.slice(0,i).some(c=>!c.name.localeCompare(r.name,'es',{sensitivity:'base'}))))
     return tell('Usa nombres y edades de inicio únicos.')
-   try{localStorage.setItem(key,JSON.stringify(sorted));set(sorted);tell('Categorías guardadas.')}
-   catch{tell('No se pudieron guardar las categorías.')}
+   const raw=JSON.stringify(sorted)
+   commit(()=>{
+    if(localStorage.getItem(key)!==opened)throw Error('Cambiaron en otro equipo. Recarga antes de guardar.')
+    return [[key,raw]]
+   }).then(()=>{open(raw);set(sorted);tell('Categorías guardadas.')})
+    .catch((error:Error)=>tell('No se pudieron guardar las categorías. '+error.message))
   }}>
    {rows.map((r,i)=><div className="filters" key={i}>
     <input required aria-label={'Categoría '+(i+1)} maxLength={40} placeholder="Nombre" value={r.name} onChange={e=>change(i,{name:e.target.value})}/>

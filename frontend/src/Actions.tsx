@@ -1,5 +1,6 @@
 import {useState,useRef} from 'react'
 import {apply,prepare,rights,storeKey,type Group,type Entry} from './records'
+import {commit} from './cloud'
 import {read} from './archers/model'
 import {loadArchers,removeArcher,setArcherActive} from './archers/remote'
 
@@ -53,9 +54,15 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
         if(state.toggle)await setArcherActive(item.id,!!item.inactive)
         else await removeArcher(item.id)
        }
-       apply(db,group,item.id,state.toggle,currentRole(),state.plan)
+       await commit(()=>{
+        // Los cambios se juntan y se guardan de una sola vez en la base.
+        const changes=new Map<string,string>()
+        apply({...db,get length(){return db.length},getItem:k=>changes.get(k)??db.getItem(k),
+         setItem:(k,v)=>{if(k!==storeKey('archers'))changes.set(k,v)}},group,item.id,state.toggle,currentRole(),state.plan)
+        return [...changes]
+       })
        if(group==='archers')await loadArchers(false)
-      }catch{alert('No se confirmó el cambio. Revisa los datos y recarga la página.');return}
+      }catch(error){alert('No se confirmó el cambio. '+(error as Error).message);return}
       ref.current?.close();done()
      }}>{state.toggle?action:'Eliminar definitivamente'}</button>
     </div>

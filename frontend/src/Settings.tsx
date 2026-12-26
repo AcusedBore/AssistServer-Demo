@@ -4,6 +4,7 @@ import {useState} from 'react'
 import {academy,academyKey,type Place} from './academy'
 import {currentRole} from './Actions'
 import {rights} from './records'
+import {commit} from './cloud'
 export const manage=()=>rights(currentRole()).toggle
 export default function Settings(){
  const [saved,set]=useState(academy)
@@ -13,13 +14,14 @@ export default function Settings(){
  const places=saved.places
  function save(next:typeof saved){
   if(!manage())return
-  try{
-   if(JSON.stringify(academy())!==JSON.stringify(saved))return tell('Hay cambios en otra pestaña. Recarga antes de guardar.')
-   localStorage.setItem(academyKey,JSON.stringify(next))
+  commit(()=>{
+   if(JSON.stringify(academy())!==JSON.stringify(saved))throw Error('Hay cambios en otro equipo o pestaña. Recarga antes de guardar.')
+   return [[academyKey,JSON.stringify(next)]]
+  }).then(()=>{
    if(next.places===places)update(next)
    set(next);edit(undefined);tell('Cambios guardados.')
    window.dispatchEvent(new Event('academy'))
-  }catch{tell('No se pudo guardar. Verifica el almacenamiento del navegador.')}
+  }).catch((error:Error)=>tell('No se pudo guardar. '+error.message))
  }
  function change(p:Place){
   const name=p.name.trim()

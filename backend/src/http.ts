@@ -3,6 +3,7 @@ import {Buffer} from 'node:buffer'
 import {z} from 'zod'
 import {readFile,convertAll,targets,targetKeys,maxBytes,ImportError} from './importer.js'
 import {HttpError} from './errors.js'
+import {canReadDoc,checkDoc} from './docs.js'
 import {can,type Module as Area} from './permissions.js'
 import type {Store,User} from './store.js'
 
@@ -28,6 +29,9 @@ const grants=z.object({version:z.number().int().min(0),items:z.array(z.object({
  return !names.includes('sin beca')&&new Set(names).size===names.length
 })}).strict()
 const edited=account.extend({password:password.optional()})
+const docChanges=z.object({changes:z.array(z.object({
+ key:z.string().max(40),version:z.number().int().min(0),value:z.unknown()
+}).strict()).min(1).max(500)}).strict()
 const cells=z.array(z.string().max(2000)).max(100)
 const table=z.object({headers:cells,rows:z.array(cells).max(20000),
  mapping:z.array(z.string().refine(t=>targetKeys.has(t))).max(100),includeDuplicates:z.boolean().optional()}).strict()
@@ -105,7 +109,17 @@ export function handler(store:Store,options:Options){
   return {canEdit:boss||target.role!=='owner'||self,canDelete:!self&&(boss||target.role!=='owner')}
  }
 
+ // Los registros piden academia igual que lo demás; cada clave decide quién entra.
  const routes:Route[]=[
+  ['GET','docs',200,async({req})=>{
+   const {user,academy}=await inside(req,'roster','read')
+   return (await store.docs(academy)).filter(d=>canReadDoc(user.role,d.key))
+  }],
+  ['PUT','docs',200,async({req})=>{
+   const {user,academy}=await inside(req,'roster','read')
+   const {changes}=parse(docChanges,await json(req,5*1024*1024))
+   return store.saveDocs(academy,changes,(key,before,after)=>checkDoc(user.role,key,before,after))
+  }],
   ['GET','health',200,()=>store.health()],
   ['POST','login',200,async({req,headers})=>{
    const input=parse(credentials,await json(req))
@@ -225,6 +239,8 @@ export function handler(store:Store,options:Options){
   }],
   ['DELETE','archers/:id',200,async({req,id})=>{
    const {academy}=await inside(req,'archers','remove')
+   const payments=(await store.docs(academy)).find(d=>d.key==='payments.v1')?.value as {id:string}[]|undefined
+   if(payments?.some(p=>p.id===id))throw new HttpError(409,'Tiene pagos registrados. Desactiva al arquero para conservar su historial.')
    return store.removeArcher(academy,uuid(id))
   }]
  ]

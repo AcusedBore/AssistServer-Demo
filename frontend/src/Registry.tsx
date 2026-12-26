@@ -3,6 +3,7 @@ import {useState,useEffect} from 'react'
 import {Actions,Status,currentRole,canVisit} from './Actions'
 import {records,storeKey,roles,type Entry} from './records'
 import {dateKey} from './attendance'
+import {commit} from './cloud'
 
 type RecordItem=Entry & {title:string,detail:string,day:string,role:string}
 export function localEvents(date:Date){
@@ -43,15 +44,17 @@ export default function Registry({users}:{users:boolean}){
   <small>{users?'Registrar un perfil no crea una cuenta de acceso.':'La búsqueda incluye eventos pasados. Los controles y competencias se administran desde Evaluación.'}</small>
   {draft?<section><form className="flex flex-col gap-4" onSubmit={e=>{
    e.preventDefault()
-   const data=records<RecordItem>(group)
-   if(JSON.stringify(data.find(x=>x.id===draft.id))!==JSON.stringify(draft.title?draft:undefined))return alert('El registro cambió. Recarga la lista.')
    const values=new FormData(e.currentTarget)
    const item={...draft,...Object.fromEntries(values),title:String(values.get('title')).trim()}
    if(!item.title)return alert('Escribe un nombre.')
-   try{localStorage.setItem(storeKey(group),JSON.stringify([item,...data.filter(x=>x.id!==draft.id)]))}
-   catch{return alert('No se pudo guardar.')}
-   if(!users)search(item.day<dateKey(now)?item.title:'')
-   set(!!item.inactive);edit(undefined)
+   commit(()=>{
+    const data=records<RecordItem>(group)
+    if(JSON.stringify(data.find(x=>x.id===draft.id))!==JSON.stringify(draft.title?draft:undefined))throw Error('El registro cambió. Recarga la lista.')
+    return [[storeKey(group),JSON.stringify([item,...data.filter(x=>x.id!==draft.id)])]]
+   }).then(()=>{
+    if(!users)search(item.day<dateKey(now)?item.title:'')
+    set(!!item.inactive);edit(undefined)
+   }).catch((error:Error)=>alert('No se pudo guardar. '+error.message))
   }}>
    <label>Nombre <input required name="title" defaultValue={draft.title}/></label>
    {users?<label>Rol <select name="role" defaultValue={draft.role}>{assignable.map(r=><option key={r}>{r}</option>)}</select></label>:

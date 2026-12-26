@@ -9,6 +9,7 @@ import {Editor,newArcher} from './archers/Archers'
 import {read,type Archer} from './archers/model'
 import {saveArchers} from './archers/remote'
 import {dateKey,keyFor,summarize,visitsOn,change,tally,type Visit} from './attendance'
+import {commit} from './cloud'
 
 const clean=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()
 export default function Roll(){
@@ -53,11 +54,11 @@ export default function Roll(){
  const listed=(tab==='yes'?yes:no).slice().sort(byName)
  const when=new Date(day+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})
  function mark(a:Archer,where:Visit['field'],present:boolean){
-  try{
-   if(present&&!academy().places.some(p=>p.id===where&&p.active))return tell('Selecciona un lugar activo.')
-   localStorage.setItem(keyFor(day),JSON.stringify(change(visitsOn(day),{archerId:a.id,field:where},present)))
-   tell(present?name(a)+': asistencia en '+placeName(where)+', '+when+'.':'Se quitó la asistencia de '+name(a)+'.')
-  }catch{alert('No se pudo guardar la asistencia. Comprueba el almacenamiento del navegador.')}
+  if(present&&!academy().places.some(p=>p.id===where&&p.active))return tell('Selecciona un lugar activo.')
+  // Si otro equipo marcó al mismo tiempo, se vuelve a aplicar sobre su lista.
+  commit(()=>[[keyFor(day),JSON.stringify(change(visitsOn(day),{archerId:a.id,field:where},present))]],true)
+   .then(()=>tell(present?name(a)+': asistencia en '+placeName(where)+', '+when+'.':'Se quitó la asistencia de '+name(a)+'.'))
+   .catch((error:Error)=>alert('No se pudo guardar la asistencia. '+error.message))
  }
  function row(a:Archer){
   const at=here.get(a.id)

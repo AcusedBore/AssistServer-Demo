@@ -108,6 +108,39 @@ test('API',async t=>{
   assert.equal((await call('POST','users',owner,{name:'X',email:'x@prueba.test',password:secret,role:'owner'})).status,403)
   assert.equal((await call('GET','archers')).status,401)
  })
+ await t.test('pagos y demás registros viven en la base',async()=>{
+  const payment={id,month:'2026-12',date:'2026-12-26',amount:20000,method:'Efectivo',rate:0,partial:true}
+  const put=(who:string,...changes:[string,number,unknown][])=>call('PUT','docs',who,{changes:changes.map(([key,version,value])=>({key,version,value}))})
+  const read=async(who:string)=>Object.fromEntries((await call('GET','docs',who)).body.map((d:any)=>[d.key,d]))
+
+  const first=await put(admin,['payments.v1',0,[payment]])
+  assert.equal(first.status,200)
+  assert.deepEqual(first.body,[{key:'payments.v1',version:1}])
+  // Lo ve otro equipo y no lo ve otra academia.
+  assert.deepEqual((await read(owner))['payments.v1'].value,[payment])
+  assert.deepEqual(await read(other),{})
+  // Con una versión vieja no se pisa nada, ni los demás cambios del mismo envío.
+  assert.equal((await put(owner,['events.v1',0,[]],['payments.v1',0,[]])).status,409)
+  assert.equal((await read(owner))['events.v1'],undefined)
+  // El Administrador agrega, pero no anula ni altera.
+  assert.equal((await put(admin,['payments.v1',1,[]])).status,403)
+  assert.equal((await put(admin,['payments.v1',1,[{...payment,amount:1}]])).status,403)
+  assert.equal((await put(admin,['payments.v1',1,[payment,{...payment,amount:5000}]])).status,200)
+  // El Entrenador pasa lista y captura, pero no ve ni toca dinero o ajustes.
+  assert.equal((await put(coach,['attendance.v2.2026-12-26',0,[{archerId:id,field:'UAT'}]],['meets.v1',0,[]])).status,200)
+  assert.equal((await read(coach))['payments.v1'],undefined)
+  for(const key of ['payments.v1','coaches.v1','events.v1','settings.v1','categories.v1'])
+   assert.equal((await put(coach,[key,0,key==='settings.v1'?{}:[]])).status,403,key)
+  assert.equal((await put(admin,['categories.v1',0,[]])).status,403)
+  assert.equal((await put(admin,['settings.v1',0,{places:[]}])).status,200)
+  assert.equal((await put(owner,['otra.cosa',0,[]])).status,400)
+  assert.equal((await put(owner,['coaches.v1',0,'texto'])).status,400)
+  assert.equal((await put(owner,['coaches.v1',0,[{id:'c1',info:{Nombre:'Quetzal',Apellidos:'Q'}}]])).status,200)
+  // Con pagos registrados el arquero no se borra.
+  assert.equal((await call('DELETE','archers/'+id,owner)).status,409)
+  // El Dueño sí anula.
+  assert.equal((await put(owner,['payments.v1',2,[]])).status,200)
+ })
  await t.test('editar y eliminar usuarios respeta los perfiles',async()=>{
   const list=(await call('GET','users',owner)).body
   const find=(role:string)=>list.find((u:any)=>u.role===role)
@@ -159,10 +192,10 @@ test('API',async t=>{
  await t.test('en la base no se lee nada sensible',async()=>{
   await asAdmin()
   const [{schema_name}]=await db.query('SELECT schema_name FROM central.academies WHERE id=$1',[academies[0]])
-  const rows=[...await db.query(`SELECT * FROM "${schema_name}".archers`),...await db.query('SELECT * FROM central.accounts'),...await db.query('SELECT * FROM central.academies')]
+  const rows=[...await db.query(`SELECT * FROM "${schema_name}".archers`),...await db.query(`SELECT * FROM "${schema_name}".docs`),...await db.query('SELECT * FROM central.accounts'),...await db.query('SELECT * FROM central.academies')]
   await asServer()
   const raw=rows.map(r=>Object.values(r).map(v=>v instanceof Uint8Array?Buffer.from(v).toString('latin1'):String(v)).join(' ')).join(' ')
-  for(const text of ['Xiomara','Zzyzx','8331234567','2012-05-10','prueba.test','Academia Uno',secret])assert.ok(!raw.includes(text),text)
+  for(const text of ['Quetzal','Efectivo','Xiomara','Zzyzx','8331234567','2012-05-10','prueba.test','Academia Uno',secret])assert.ok(!raw.includes(text),text)
  })
  await t.test('la sesión caduca por inactividad',async()=>{
   const idle=await login('admin@prueba.test')
