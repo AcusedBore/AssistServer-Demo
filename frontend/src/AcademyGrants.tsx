@@ -23,7 +23,7 @@ export default function Grants(){
  return <section>
   <div className="heading"><h2>Becas</h2><button type="button" className="soft" disabled={busy} onClick={()=>void load()}>Recargar becas</button></div>
   <p>Solo el dueño y el superadministrador pueden modificar las becas de esta academia. Desactivar una beca conserva la asignación de quienes ya la tienen.</p>
-  <small>Los nombres se conservan para mantener el historial. La exención se aplica al guardar la ficha del arquero; no modifica pagos registrados. Se asignan en Mensualidades o en la ficha; en las que no exentan, ahí se pone el porcentaje de descuento.</small>
+  <small>Los nombres se conservan para mantener el historial. La exención se aplica al guardar la ficha del arquero; no modifica pagos registrados. Se asignan en la ficha del arquero; en las que no exentan, ahí se pone el porcentaje de descuento.</small>
   {data?.items.map((item,i)=><div key={item.name} className="flex flex-wrap items-center gap-3 border-t border-slate-200 py-4">
    <strong className="flex-1">{item.name}</strong>
    <label><input type="checkbox" checked={item.exempt} disabled={!owner||busy} onChange={e=>void save({...data,items:data.items.map((x,j)=>j===i?{...x,exempt:e.target.checked}:x)})}/> Exenta mensualidad</label>
