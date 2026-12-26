@@ -1,5 +1,6 @@
 import {createCipheriv,createDecipheriv,createHmac,hkdfSync,randomBytes} from 'node:crypto'
-import {argon2id,hash,verify} from 'argon2'
+import {Buffer} from 'node:buffer'
+import {argon2id,argon2Verify} from 'hash-wasm'
 
 const algorithm='aes-256-gcm'
 export const newKey=()=>randomBytes(32)
@@ -30,5 +31,12 @@ export const unwrapKey=(master:Buffer,blob:Uint8Array,academyId:string)=>
 export const normalize=(text:string)=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()
 export const blindIndex=(key:Buffer,text:string)=>createHmac('sha256',derive(key,'index')).update(normalize(text)).digest()
 
-export const hashPassword=(password:string)=>hash(password,{type:argon2id})
-export const verifyPassword=(digest:string,password:string)=>verify(digest,password)
+// Argon2id en WebAssembly: corre igual en Node y en Supabase, con el mismo formato que antes.
+export const hashPassword=(password:string)=>argon2id({password,salt:randomBytes(16),memorySize:65536,iterations:3,parallelism:4,hashLength:32,outputType:'encoded'})
+export const verifyPassword=(digest:string,password:string)=>argon2Verify({password,hash:digest})
+
+export function masterKey(value:string|undefined){
+ const key=Buffer.from(value??'','base64')
+ if(key.length!==32)throw Error('Falta ARCM_MASTER_KEY (32 bytes en base64). Ejecuta npm run setup.')
+ return key
+}

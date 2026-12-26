@@ -41,3 +41,9 @@ test('permisos por perfil',()=>{
  assert.equal(can('owner','academies','manage'),false)
  assert.equal(can('admin','archers','toString'),false)
 })
+
+test('las contraseñas guardadas con la librería anterior siguen sirviendo',async()=>{
+ const old='$argon2id$v=19$m=65536,t=3,p=4$LDuZfXGOkkpApH9kh590Pg$bAEcw2Y/cRw8DUJCs8N9UhJ007oT9L1q4CPoBT19D9I'
+ assert.equal(await verifyPassword(old,'contrasena-inventada'),true)
+ assert.equal(await verifyPassword(old,'otra-contrasena'),false)
+})

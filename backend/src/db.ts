@@ -6,11 +6,11 @@ export type Query={
 }
 export type Db=Query & {tx<T>(run:(q:Query)=>Promise<T>):Promise<T>}
 
-export function postgres(url:string,ca:string):Db & {end():Promise<void>}{
+export function postgres(url:string,ca:string,max=5):Db & {end():Promise<void>}{
  const address=new URL(url)
  // La verificación TLS se define aquí; un sslmode en la URL la reemplazaría.
  address.searchParams.delete('sslmode')
- const pool=new Pool({connectionString:address.toString(),ssl:{ca,rejectUnauthorized:true},max:5})
+ const pool=new Pool({connectionString:address.toString(),ssl:{ca,rejectUnauthorized:true},max})
  pool.on('error',()=>console.error('Se perdió una conexión con la base'))
  const wrap=(target:{query:Function}):Query=>({
   query:async(sql,params)=>(await target.query(sql,params)).rows,

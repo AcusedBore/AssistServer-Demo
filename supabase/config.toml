@@ -1,0 +1,6 @@
+project_id = "gaonlsnofecimghyiqjm"
+
+# La API tiene su propio inicio de sesión; no se usa el de Supabase.
+[functions.api]
+verify_jwt = false
+entrypoint = "./functions/api/index.js"
