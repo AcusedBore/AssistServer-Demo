@@ -8,7 +8,8 @@ export async function api<T=unknown>(path:string,method='GET',body?:unknown):Pro
   response=await fetch('/api/'+path,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})
  }catch{throw new ApiError(0,'No se pudo conectar con el servidor.')}
  const data=await response.json().catch(()=>null)
- if(!response.ok)throw new ApiError(response.status,response.status===429?'Demasiados intentos. Espera un minuto.':
+ // Una página sin servidor detrás contesta HTML: no es una respuesta válida.
+ if(!response.ok||data===null)throw new ApiError(response.status,response.status===429?'Demasiados intentos. Espera un minuto.':
   data?.message&&response.status<500?data.message:'No se pudo conectar con el servidor.')
  return data as T
 }
