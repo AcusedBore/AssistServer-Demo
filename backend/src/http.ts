@@ -138,6 +138,11 @@ export function handler(store:Store,options:Options){
    await store.renameAcademy(user,uuid(id),parse(z.object({name}).strict(),await json(req)).name)
    return {ok:true}
   }],
+  ['DELETE','academies/:id',200,async({req,id})=>{
+   const user=await allow(req,'academies','manage')
+   await store.removeAcademy(user,uuid(id),parse(z.object({name}).strict(),await json(req)).name)
+   return {ok:true}
+  }],
   ['GET','users',200,async({req})=>{
    const {user,academy}=await inside(req,'users','manage')
    return (await store.users(academy.id)).map(u=>({...u,...rights(user,u)}))

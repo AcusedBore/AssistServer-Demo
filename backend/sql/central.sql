@@ -90,3 +90,23 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION central.create_academy(uuid,bytea,bytea) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION central.create_academy(uuid,bytea,bytea) TO arcm_api;
+
+-- Borrado definitivo, solo de academias dadas de baja. El servidor no puede borrar esquemas por sí mismo.
+CREATE OR REPLACE FUNCTION central.delete_academy(p_id uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+ s text;
+BEGIN
+ SELECT schema_name INTO s FROM central.academies WHERE id=p_id AND NOT active FOR UPDATE;
+ IF s IS NULL OR s <> 'academy_' || replace(p_id::text,'-','') THEN
+  RAISE EXCEPTION 'La academia no existe o sigue activa';
+ END IF;
+ DELETE FROM central.sessions WHERE account_id IN (SELECT id FROM central.accounts WHERE academy_id=p_id);
+ UPDATE central.sessions SET acting_academy=NULL WHERE acting_academy=p_id;
+ DELETE FROM central.accounts WHERE academy_id=p_id;
+ DELETE FROM central.academies WHERE id=p_id;
+ EXECUTE format('DROP SCHEMA %I CASCADE', s);
+ EXECUTE format('DROP ROLE %I', s);
+END $$;
+REVOKE ALL ON FUNCTION central.delete_academy(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION central.delete_academy(uuid) TO arcm_api;

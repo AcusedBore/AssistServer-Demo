@@ -143,6 +143,35 @@ test('API',async t=>{
   assert.equal((await call('GET','me',live)).status,401)
   assert.equal((await call('POST','login',undefined,{email:'owner0@prueba.test',password:secret})).status,401)
  })
+ await t.test('eliminar una academia exige baja previa y su nombre, y no toca las demás',async()=>{
+  const boss=await login('root@prueba.test')
+  const {id:gone}=(await call('POST','academies',boss,{name:'Para Borrar'})).body
+  await call('POST','context',boss,{academyId:gone})
+  await call('POST','users',boss,{name:'Dueño',email:'borrar@prueba.test',password:secret,role:'owner'})
+  await call('POST','archers',boss,archer('Efímero'))
+  const theirs=await login('borrar@prueba.test')
+  await asAdmin()
+  const [{schema_name}]=await db.query('SELECT schema_name FROM central.academies WHERE id=$1',[gone])
+  await asServer()
+  const remove=(cookie:string,name:string)=>call('DELETE','academies/'+gone,cookie,{name})
+  assert.equal((await remove(theirs,'Para Borrar')).status,403)
+  assert.equal((await remove(boss,'Para Borrar')).status,409)
+  // Ni saltándose el servidor se borra una activa.
+  await assert.rejects(db.query('SELECT central.delete_academy($1)',[gone]))
+  await call('PATCH',`academies/${gone}/active`,boss,{active:false})
+  assert.equal((await remove(boss,'Otro nombre')).status,400)
+  const before=(await call('GET','academies',boss)).body.length
+  assert.equal((await remove(boss,'Para Borrar')).status,200)
+  assert.equal((await call('GET','academies',boss)).body.length,before-1)
+  assert.equal((await remove(boss,'Para Borrar')).status,404)
+  await asAdmin()
+  assert.equal((await db.query('SELECT 1 FROM pg_namespace WHERE nspname=$1',[schema_name])).length,0)
+  assert.equal((await db.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[schema_name])).length,0)
+  assert.equal((await db.query('SELECT 1 FROM central.accounts WHERE academy_id=$1',[gone])).length,0)
+  await asServer()
+  // El mismo correo queda libre.
+  assert.equal((await call('POST','login',undefined,{email:'borrar@prueba.test',password:secret})).status,401)
+ })
  await t.test('limita los intentos de inicio de sesión',async()=>{
   const statuses=[]
   for(let i=0;i<13;i++)statuses.push((await call('POST','login',undefined,{email:'no@prueba.test',password:'x'})).status)
