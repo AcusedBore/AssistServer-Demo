@@ -147,6 +147,15 @@ export class Store{
    [id,seal(academy.key,academy.version,name,aad(id,'academies','name_enc',id))])
   await this.audit(user,id,'cambio de nombre')
  }
+ // No se puede deshacer. La bitácora de la academia se conserva.
+ async removeAcademy(user:User,id:string,name:string){
+  const academy=await this.academy(id)
+  if(!academy)throw new HttpError(404,'Esa academia ya no existe')
+  if(academy.active)throw new HttpError(409,'Primero da de baja la academia')
+  if(name!==academy.name)throw new HttpError(400,'El nombre no coincide')
+  await this.db.query('SELECT central.delete_academy($1)',[id])
+  await this.audit(user,id,'eliminación')
+ }
  async enter(user:User,token:string,id:string|null){
   if(id&&!await this.academy(id))throw new HttpError(404,'Not Found')
   await this.db.query('UPDATE central.sessions SET acting_academy=$2 WHERE token_hash=$1',[sha(token),id])

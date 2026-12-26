@@ -38,6 +38,7 @@ export default function Dashboard(){
  const [demo,setDemo]=useState<Data>()
  const [message,tell]=useState('')
  const [editing,edit]=useState<{id:string,name:string}>()
+ const [deleting,erase]=useState<{id:string,text:string}>()
  const load=()=>api<Data>('dashboard').then(set).catch((error:Error)=>tell(error.message))
  useEffect(()=>{load()},[])
  const data=demo??real
@@ -63,10 +64,21 @@ export default function Dashboard(){
   catch(error){tell((error as Error).message)}
  }
 
+ async function remove(a:Academy){
+  if(deleting?.text.trim()!==a.name)return
+  if(demo){setDemo({...demo,academies:demo.academies.filter(x=>x.id!==a.id)});return erase(undefined)}
+  try{
+   await api('academies/'+a.id,'DELETE',{name:a.name})
+   // Asistencia, pagos y eventos de esa academia que quedaban en este navegador.
+   Object.keys(localStorage).filter(k=>k.startsWith('assistserver.'+a.id+'.')).forEach(k=>localStorage.removeItem(k))
+   erase(undefined);await load();tell('Academia eliminada.')
+  }catch(error){tell((error as Error).message)}
+ }
+
  return <main className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
   <div className="flex flex-wrap items-center gap-3">
    <h1>Panel general</h1>
-   <button className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm" aria-pressed={!!demo} onClick={()=>{tell('');edit(undefined);setDemo(demo?undefined:sample())}}>
+   <button className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm" aria-pressed={!!demo} onClick={()=>{tell('');edit(undefined);erase(undefined);setDemo(demo?undefined:sample())}}>
     {demo?'Volver a mis datos':'Ver con datos de muestra'}</button>
    <Account/>
   </div>
@@ -115,10 +127,21 @@ export default function Dashboard(){
         {!demo&&<button className="mr-3 text-blue-800" onClick={()=>enter(a.id)}>Entrar</button>}
         <button className="mr-3 text-blue-800" onClick={()=>{tell('');edit({id:a.id,name:a.name})}}>Cambiar nombre</button>
         <button className={a.active?'text-red-700':'text-emerald-700'} onClick={()=>toggle(a)}>{a.active?'Dar de baja':'Reactivar'}</button>
+        {!a.active&&<button className="ml-3 text-red-700" onClick={()=>{tell('');erase({id:a.id,text:''})}}>Eliminar</button>}
        </td>
       </tr>)}</tbody>
      </table>
     </div>
+    {data.academies.filter(a=>a.id===deleting?.id&&!a.active).map(a=><form key={a.id} className="mt-4 rounded-xl border border-red-300 bg-red-50 p-4" onSubmit={e=>{e.preventDefault();remove(a)}}>
+     <h3 className="font-semibold text-red-800">Eliminar definitivamente «{a.name}»</h3>
+     <p className="my-2 text-sm text-red-900">Se borran sus {a.archers} arqueros y {a.users} cuentas. No se puede deshacer. Si solo quieres que no puedan entrar, con la baja basta.</p>
+     <label className="text-sm">Escribe el nombre de la academia para confirmar
+      <input className="mt-1 block w-full max-w-md rounded-lg border border-slate-300 bg-white p-2" autoFocus autoComplete="off" value={deleting!.text} onChange={e=>erase({id:a.id,text:e.target.value})}/></label>
+     <div className="mt-3 flex gap-3">
+      <button className="rounded-lg bg-red-700 px-4 py-2 font-medium text-white disabled:opacity-40" disabled={deleting!.text.trim()!==a.name}>Eliminar para siempre</button>
+      <button type="button" onClick={()=>erase(undefined)}>Cancelar</button>
+     </div>
+    </form>)}
     {!data.academies.length&&<p className="text-slate-500">Todavía no hay academias.</p>}
    </section>
   </>}
