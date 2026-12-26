@@ -3,7 +3,7 @@ import {currentRole} from './Actions'
 import {loadGrants,saveGrants,type Grants as Data} from './grants'
 
 export default function Grants(){
- const owner=currentRole()==='Dueño'
+ const owner=['Dueño','Superadministrador'].includes(currentRole())
  const [data,set]=useState<Data>()
  const [name,rename]=useState('')
  const [exempt,exempted]=useState(false)
@@ -22,7 +22,7 @@ export default function Grants(){
  }
  return <section>
   <div className="heading"><h2>Becas</h2><button type="button" className="soft" disabled={busy} onClick={()=>void load()}>Recargar becas</button></div>
-  <p>Solo el dueño puede modificar las becas de esta academia. Desactivar una beca conserva la asignación de quienes ya la tienen.</p>
+  <p>Solo el dueño y el superadministrador pueden modificar las becas de esta academia. Desactivar una beca conserva la asignación de quienes ya la tienen.</p>
   <small>Los nombres se conservan para mantener el historial. La exención se aplica al guardar la ficha del arquero; no modifica pagos registrados. Se asignan en Mensualidades o en la ficha; en las que no exentan, ahí se pone el porcentaje de descuento.</small>
   {data?.items.map((item,i)=><div key={item.name} className="flex flex-wrap items-center gap-3 border-t border-slate-200 py-4">
    <strong className="flex-1">{item.name}</strong>

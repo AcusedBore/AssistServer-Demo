@@ -49,11 +49,11 @@ test('API',async t=>{
  assert.equal(made.status,201)
  const id=made.body.id
 
- await t.test('solo el dueño configura las becas de su academia',async()=>{
+ await t.test('las becas las configuran el dueño y el superadministrador',async()=>{
   const initial=(await call('GET','grants',owner)).body
   const next={version:initial.version,items:[...initial.items,{name:'Talento local',exempt:true,active:true}]}
   assert.equal((await call('PUT','grants',undefined,next)).status,401)
-  for(const cookie of [admin,coach,root])assert.equal((await call('PUT','grants',cookie,next)).status,403)
+  for(const cookie of [admin,coach])assert.equal((await call('PUT','grants',cookie,next)).status,403)
   assert.equal((await call('GET','grants',coach)).status,403)
   assert.equal((await call('PUT','grants',owner,{...next,academyId:academies[1]})).status,400)
   const saved=await call('PUT','grants',owner,next)
@@ -69,6 +69,13 @@ test('API',async t=>{
   const changed={version,items:next.items.map(x=>x.name==='Talento local'?{...x,exempt:false,active:false}:x)}
   assert.equal((await call('PUT','grants',owner,changed)).status,200)
   assert.deepEqual((await call('GET','grants',owner)).body.items,changed.items)
+  // El superadministrador cambia solo la academia en la que entró.
+  await call('POST','context',root,{academyId:academies[0]})
+  const current=(await call('GET','grants',root)).body
+  const byRoot={version:current.version,items:[...current.items,{name:'Del superadministrador',exempt:false,active:true}]}
+  assert.equal((await call('PUT','grants',root,byRoot)).status,200)
+  assert.deepEqual((await call('GET','grants',owner)).body.items,byRoot.items)
+  assert.deepEqual((await call('GET','grants',other)).body.items,initial.items)
  })
 
  await t.test('el panel da cifras solo al superadministrador',async()=>{
