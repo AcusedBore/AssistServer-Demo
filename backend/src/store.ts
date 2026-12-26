@@ -190,7 +190,7 @@ export class Store{
   return {items:row.grants??defaultGrants,version:row.grants_version}
  }
  async saveGrants(user:User,id:string,items:Grant[],version:number){
-  if(user.role!=='owner'||user.academyId!==id)throw new HttpError(403,'Solo el dueño puede modificar las becas de su academia')
+  if(user.role!=='superadmin'&&(user.role!=='owner'||user.academyId!==id))throw new HttpError(403,'No puedes modificar las becas de esta academia')
   const rows=await this.db.query('UPDATE central.academies SET grants=$2::jsonb,grants_version=grants_version+1 WHERE id=$1 AND grants_version=$3 RETURNING grants_version',[id,JSON.stringify(items),version])
   if(!rows.length)throw new HttpError(409,'Las becas cambiaron. Recarga antes de guardar.')
   await this.audit(user,id,'becas modificadas')
