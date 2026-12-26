@@ -49,7 +49,7 @@ CREATE POLICY api ON central.login_attempts TO arcm_api USING (true) WITH CHECK 
 
 GRANT USAGE ON SCHEMA central TO arcm_api;
 GRANT SELECT, UPDATE ON central.academies TO arcm_api;
-GRANT SELECT, INSERT, UPDATE ON central.accounts TO arcm_api;
+GRANT SELECT, INSERT, UPDATE, DELETE ON central.accounts TO arcm_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON central.sessions TO arcm_api;
 GRANT SELECT, INSERT ON central.audit TO arcm_api;
 
