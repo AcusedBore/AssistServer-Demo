@@ -197,6 +197,32 @@ export class Store{
   return {items,version:rows[0].grants_version}
  }
  private context(a:Academy,id:string){return aad(a.id,'archers','data',id)}
+
+ // Registros de la academia. Cada uno lleva versión para que dos equipos no se pisen.
+ private unsealDoc(a:Academy,key:string,data:any){return JSON.parse(open(a.key,data,aad(a.id,'docs','data',key)))}
+ async docs(a:Academy){
+  const rows=await asAcademy(this.db,a.schema,q=>q.query('SELECT key,data,version FROM docs'))
+  return rows.map(r=>({key:r.key as string,version:r.version as number,value:this.unsealDoc(a,r.key,r.data)}))
+ }
+ // Todo o nada.
+ async saveDocs(a:Academy,changes:{key:string,version:number,value?:unknown}[],check:(key:string,before:unknown,after:unknown)=>void){
+  const stale=()=>new HttpError(409,'Alguien más guardó cambios. Ya se actualizaron; revisa e inténtalo de nuevo.')
+  return asAcademy(this.db,a.schema,async q=>{
+   const saved=[]
+   for(const {key,version,value} of changes){
+    const [old]=await q.query('SELECT data,version FROM docs WHERE key=$1 FOR UPDATE',[key])
+    check(key,old?this.unsealDoc(a,key,old.data):undefined,value)
+    if((old?.version??0)!==version)throw stale()
+    const data=seal(a.key,a.version,JSON.stringify(value),aad(a.id,'docs','data',key))
+    const [row]=old
+     ?await q.query('UPDATE docs SET data=$2,version=version+1,updated_at=now() WHERE key=$1 RETURNING version',[key,data])
+     :await q.query('INSERT INTO docs(key,data) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING version',[key,data])
+    if(!row)throw stale()
+    saved.push({key,version:row.version as number})
+   }
+   return saved
+  })
+ }
  private decode(a:Academy,r:any){
   const data:ArcherData=JSON.parse(open(a.key,r.data,this.context(a,r.id)))
   return {id:r.id as string,inactive:!r.active,...data}

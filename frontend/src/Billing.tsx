@@ -4,6 +4,7 @@ import {read,type Archer} from './archers/model'
 import {saveArchers} from './archers/remote'
 import {dateKey} from './attendance'
 import {base,rights} from './records'
+import {commit} from './cloud'
 import {currentRole} from './Actions'
 import {canBill} from './archers/Archers'
 import {account,monthAmount,netFee,pay,setMonthAmount,skipped,toggleSkip,type Payment} from './fees'
@@ -37,11 +38,12 @@ export default function Billing({families}:{families:boolean}){
  }catch{return <main>No se pudo leer el historial de pagos.</main>}
  function write(k:string,value:unknown,msg:string){
   if(!canBill())return
-  try{
-   if(localStorage.getItem(key)!==raw)throw Error()
-   localStorage.setItem(k,JSON.stringify(value))
-   edit(null);setPartial(null);notice(msg);refresh(n=>n+1)
-  }catch{notice('No se guardó. Recarga y verifica los datos y el espacio disponible.')}
+  notice('Guardando…')
+  commit(()=>{
+   if(localStorage.getItem(key)!==raw)throw Error('Los pagos cambiaron. Revisa e inténtalo de nuevo.')
+   return [[k,JSON.stringify(value)]]
+  }).then(()=>{edit(null);setPartial(null);notice(msg);refresh(n=>n+1)})
+   .catch((error:Error)=>notice('No se guardó. '+error.message))
  }
  function start(group:string){
   edit(group);rename(group);notice('')

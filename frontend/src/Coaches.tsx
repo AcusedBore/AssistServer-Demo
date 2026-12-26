@@ -1,5 +1,6 @@
 import {academy} from './academy'
 import {base} from './scope.ts'
+import {commit} from './cloud'
 import {Actions,Status} from './Actions'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Plus, X } from 'lucide-react'
@@ -32,17 +33,16 @@ export default function Coaches(){
   function save(info:Fields){
     if(!draft)return
     const item={...draft,info}
-    try{
+    commit(()=>{
       const current=readCoaches()
-      if(JSON.stringify(current.find(c=>c.id===draft.id))!==JSON.stringify(draft.info.Nombre?draft:undefined)){
-        alert('Esta ficha cambió en otra pestaña. Ciérrala y vuelve a abrirla.')
-        return
-      }
-      localStorage.setItem(key,JSON.stringify([...current.filter(c=>c.id!==item.id),item]))
-    }catch{return alert('No se pudo guardar. Comprueba el almacenamiento del navegador.')}
-    setInactive(!!item.inactive);search('')
-    tell(name(item)+' · Ficha guardada')
-    edit(undefined)
+      if(JSON.stringify(current.find(c=>c.id===draft.id))!==JSON.stringify(draft.info.Nombre?draft:undefined))
+        throw Error('Esta ficha cambió en otro equipo o pestaña. Ciérrala y vuelve a abrirla.')
+      return [[key,JSON.stringify([...current.filter(c=>c.id!==item.id),item])]]
+    }).then(()=>{
+      setInactive(!!item.inactive);search('')
+      tell(name(item)+' · Ficha guardada')
+      edit(undefined)
+    }).catch((error:Error)=>alert('No se pudo guardar. '+error.message))
   }
   return <main className="directory" id="entrenadores">
     <div className="heading"><h1>Entrenadores</h1>

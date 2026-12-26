@@ -7,6 +7,7 @@ import {read} from './archers/model'
 import {base} from './scope'
 import {isDemo,seed,purge} from './demoData'
 import {loadGrants} from './grants'
+import {connect,refresh} from './cloud'
 
 const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador'}
 const idle=30*60*1000
@@ -46,6 +47,7 @@ export default function Session({children}:{children:ReactNode}){
    await loadArchers(next.role==='coach')
    if(next.role!=='coach')await loadGrants()
    if(next.role!=='coach')await uploadLocal()
+   await connect(next.role,isDemo(next.academy.name))
    if(isDemo(next.academy.name))seed(base,read())
   }catch(error){tell((error as Error).message);return set(null)}
   if(!next.academy&&next.role==='superadmin')
@@ -55,9 +57,10 @@ export default function Session({children}:{children:ReactNode}){
  // Al cambiar de sección se vuelve a leer, para ver lo que capturaron otros.
  useEffect(()=>{
   if(!me?.academy)return
-  const sync=()=>{Promise.all([loadArchers(me.role==='coach'),me.role==='coach'?Promise.resolve():loadGrants()]).then(()=>window.dispatchEvent(new Event('storage'))).catch((error:ApiError)=>{if(error.status===401)location.reload()})}
-  window.addEventListener('hashchange',sync)
-  return ()=>window.removeEventListener('hashchange',sync)
+  const sync=()=>{Promise.all([refresh(),loadArchers(me.role==='coach'),me.role==='coach'?Promise.resolve():loadGrants()]).then(()=>window.dispatchEvent(new Event('storage'))).catch((error:ApiError)=>{if(error.status===401)location.reload()})}
+  // También al volver a la pestaña, para ver lo capturado en otro equipo.
+  window.addEventListener('hashchange',sync);window.addEventListener('focus',sync)
+  return ()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('focus',sync)}
  },[me])
  useEffect(()=>{
   profile('me').then(accept).catch((error:ApiError)=>{set(null);if(error.status!==401)tell(error.message)})

@@ -52,7 +52,7 @@ test('aislamiento entre academias',async t=>{
  await t.test('migrar otra vez no repite nada',async()=>{
   await asAdmin()
   await migrate(db)
-  assert.equal((await db.query(`SELECT * FROM "${a}".schema_migrations`)).length,1)
+  assert.equal((await db.query(`SELECT * FROM "${a}".schema_migrations`)).length,2)
   await asServer()
  })
 })

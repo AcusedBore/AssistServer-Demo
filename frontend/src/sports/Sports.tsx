@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { read, modes, type Archer } from '../archers/model'
 import { readCoaches } from '../Coaches'
 import { dateKey } from '../attendance'
+import { commit } from '../cloud'
 import { applyScores, distances, key, meets, scored, valid, type Meet, type Result } from './model'
 import Evaluations from './Evaluations'
 import './sports.css'
@@ -24,13 +25,13 @@ export default function Sports({page}:{page:string}){
  const items=data.filter(e=>e.kind===kind).sort((a,b)=>(b.day+b.time).localeCompare(a.day+a.time))
  function save(item:Meet){
   if(!manage&&!capture)return
-  try{
-   if(item.rows.some(r=>!read().some(a=>a.id===r.id))||(item.coach&&!readCoaches().some(c=>c.id===item.coach)))return alert('El directorio cambió. Revisa la convocatoria.')
+  commit(()=>{
+   if(item.rows.some(r=>!read().some(a=>a.id===r.id))||(item.coach&&!readCoaches().some(c=>c.id===item.coach)))throw Error('El directorio cambió. Revisa la convocatoria.')
    const current=meets()
-   if(JSON.stringify(current.find(m=>m.id===item.id))!==JSON.stringify(capture??(draft?.title?draft:undefined)))return alert('Hay cambios en otra pestaña. Actualiza la lista antes de guardar.')
-   localStorage.setItem(key,JSON.stringify([item,...current.filter(e=>e.id!==item.id)]))
-   openScores(undefined);edit(undefined);tell(item.title+' · Guardado')
-  }catch{alert('No se pudo guardar. Revisa el almacenamiento del navegador.')}
+   if(JSON.stringify(current.find(m=>m.id===item.id))!==JSON.stringify(capture??(draft?.title?draft:undefined)))throw Error('Hay cambios en otro equipo o pestaña. Actualiza la lista antes de guardar.')
+   return [[key,JSON.stringify([item,...current.filter(e=>e.id!==item.id)])]]
+  }).then(()=>{openScores(undefined);edit(undefined);tell(item.title+' · Guardado')})
+   .catch((error:Error)=>alert('No se pudo guardar. '+error.message))
  }
  return <main className="directory sports" id={page}>
   {capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:draft?<Editor initial={draft} list={list.filter(a=>!a.inactive||draft.rows.some(r=>r.id===a.id))} save={save} close={()=>edit(undefined)}/>:<>
