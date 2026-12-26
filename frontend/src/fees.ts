@@ -2,6 +2,12 @@
 export type Payment={id:string,month:string,date:string,amount:number,method:string,rate:number,partial?:boolean}
 export type Status='Pendiente'|'Abonada'|'Pagada'|'Exenta'|'Sin cuota'
 
+// La mensualidad que de verdad se cobra, ya con el descuento de la beca.
+export function netFee(info:Record<string,string>){
+ const fee=info.Mensualidad,off=Math.min(100,Math.max(0,Number(info.BecaDescuento)||0))
+ return fee&&off?String(Math.round(Number(fee)*(100-off))/100):fee
+}
+
 export function rate(month:string,date:string){
  const day=date.slice(0,7)<month?0:date.slice(0,7)>month?16:Number(date.slice(-2))
  return day<=5?0:day<=10?20:day<=15?30:50
