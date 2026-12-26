@@ -43,6 +43,32 @@ export class Store{
   }
   return {id,name,role}
  }
+ // La cuenta se busca siempre dentro de la academia de la sesión.
+ async accountRole(academyId:string,id:string):Promise<Role>{
+  const [row]=await this.db.query('SELECT role FROM central.accounts WHERE id=$1 AND academy_id=$2',[id,academyId])
+  if(!row)throw new HttpError(404,'Esa cuenta ya no existe')
+  return row.role
+ }
+ async updateAccount(user:User,academyId:string,id:string,data:{name:string,email:string,role:Role,password?:string},token:string){
+  const address=data.email.trim().toLowerCase(),before=await this.accountRole(academyId,id)
+  try{
+   await this.db.query(`UPDATE central.accounts SET role=$2,name_enc=$3,email_enc=$4,email_index=$5,
+    password_hash=COALESCE($6,password_hash) WHERE id=$1`,[id,data.role,seal(this.platform,1,data.name,this.account('name_enc',id)),
+    seal(this.platform,1,address,this.account('email_enc',id)),this.emailIndex(address),data.password?await hashPassword(data.password):null])
+  }catch(error){
+   if(duplicate(error))throw new HttpError(409,data.role==='owner'?'El correo ya existe o la academia ya tiene Dueño':'El correo ya existe')
+   throw error
+  }
+  // Con contraseña o rol nuevos, los demás equipos tienen que volver a entrar.
+  if(data.password||data.role!==before)await this.db.query('DELETE FROM central.sessions WHERE account_id=$1 AND token_hash<>$2',[id,sha(token)])
+  await this.audit(user,academyId,'usuario modificado')
+ }
+ async removeAccount(user:User,academyId:string,id:string){
+  await this.accountRole(academyId,id)
+  await this.db.query('DELETE FROM central.sessions WHERE account_id=$1',[id])
+  await this.db.query('DELETE FROM central.accounts WHERE id=$1 AND academy_id=$2',[id,academyId])
+  await this.audit(user,academyId,'usuario eliminado')
+ }
  async hasSuperadmin(){return (await this.db.query("SELECT 1 FROM central.accounts WHERE role='superadmin' LIMIT 1")).length>0}
  async users(academyId:string){
   const rows=await this.db.query('SELECT id,role,name_enc,email_enc,active FROM central.accounts WHERE academy_id=$1',[academyId])

@@ -21,6 +21,7 @@ const archer=z.object({
  primary:z.number().int().min(0).max(19)
 }).strict()
 const active=z.object({active:z.boolean()}).strict()
+const edited=account.extend({password:password.optional()})
 const cells=z.array(z.string().max(2000)).max(100)
 const table=z.object({headers:cells,rows:z.array(cells).max(20000),
  mapping:z.array(z.string().refine(t=>targetKeys.has(t))).max(100),includeDuplicates:z.boolean().optional()}).strict()
@@ -92,6 +93,12 @@ export function handler(store:Store,options:Options){
   return {academy,includeDuplicates,items:items.map(item=>({...item,duplicate:duplicate.get(item)??null}))}
  }
 
+ // El Dueño solo lo toca el Superadministrador (o él mismo, sin borrarse).
+ function rights(user:User,target:{id:string,role:string}){
+  const boss=user.role==='superadmin',self=user.id===target.id
+  return {canEdit:boss||target.role!=='owner'||self,canDelete:!self&&(boss||target.role!=='owner')}
+ }
+
  const routes:Route[]=[
   ['GET','health',200,()=>store.health()],
   ['POST','login',200,async({req,headers})=>{
@@ -131,7 +138,27 @@ export function handler(store:Store,options:Options){
    await store.renameAcademy(user,uuid(id),parse(z.object({name}).strict(),await json(req)).name)
    return {ok:true}
   }],
-  ['GET','users',200,async({req})=>store.users((await inside(req,'users','manage')).academy.id)],
+  ['GET','users',200,async({req})=>{
+   const {user,academy}=await inside(req,'users','manage')
+   return (await store.users(academy.id)).map(u=>({...u,...rights(user,u)}))
+  }],
+  ['PUT','users/:id',200,async({req,id})=>{
+   const {user,academy}=await inside(req,'users','manage')
+   const input=parse(edited,await json(req))
+   const role=await store.accountRole(academy.id,uuid(id))
+   if(!rights(user,{id,role}).canEdit)throw new HttpError(403,'Forbidden')
+   // Solo el superadministrador nombra o quita Dueños.
+   if(user.role!=='superadmin'&&(role==='owner')!==(input.role==='owner'))throw new HttpError(403,'No puedes cambiar ese rol')
+   await store.updateAccount(user,academy.id,id,input,tokenOf(req)!)
+   return {ok:true}
+  }],
+  ['DELETE','users/:id',200,async({req,id})=>{
+   const {user,academy}=await inside(req,'users','manage')
+   const role=await store.accountRole(academy.id,uuid(id))
+   if(!rights(user,{id,role}).canDelete)throw new HttpError(403,'No puedes eliminar esa cuenta')
+   await store.removeAccount(user,academy.id,id)
+   return {ok:true}
+  }],
   ['POST','users',201,async({req})=>{
    const {user,academy}=await inside(req,'users','manage')
    const input=parse(account,await json(req))

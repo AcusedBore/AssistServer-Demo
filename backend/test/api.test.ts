@@ -79,6 +79,34 @@ test('API',async t=>{
   assert.equal((await call('POST','users',owner,{name:'X',email:'x@prueba.test',password:secret,role:'owner'})).status,403)
   assert.equal((await call('GET','archers')).status,401)
  })
+ await t.test('editar y eliminar usuarios respeta los perfiles',async()=>{
+  const list=(await call('GET','users',owner)).body
+  const find=(role:string)=>list.find((u:any)=>u.role===role)
+  const [boss,helper]=[find('owner'),find('admin')]
+  assert.deepEqual([boss.canEdit,boss.canDelete,helper.canEdit,helper.canDelete],[true,false,true,true])
+  const body=(u:any,extra={})=>({name:u.name,email:u.email,role:u.role,...extra})
+  // El Dueño no se elimina ni cambia su rol, y nadie toca cuentas de otra academia.
+  assert.equal((await call('DELETE','users/'+boss.id,owner)).status,403)
+  assert.equal((await call('PUT','users/'+boss.id,owner,body(boss,{role:'admin'}))).status,403)
+  assert.equal((await call('PUT','users/'+helper.id,other,body(helper))).status,404)
+  assert.equal((await call('DELETE','users/'+helper.id,other)).status,404)
+  assert.equal((await call('DELETE','users/'+helper.id,admin)).status,403)
+  assert.equal((await call('PUT','users/'+helper.id,owner,body(helper,{role:'owner'}))).status,403)
+  assert.equal((await call('PUT','users/'+helper.id,owner,body(helper,{email:'coach@prueba.test'}))).status,409)
+  // Crear una cuenta desechable, cambiarle datos y contraseña, y eliminarla.
+  const made=await call('POST','users',owner,{name:'Temporal',email:'temporal@prueba.test',password:secret,role:'coach'})
+  const temp=await login('temporal@prueba.test')
+  const change={name:'Renombrado',email:'nuevo@prueba.test',role:'admin'}
+  assert.equal((await call('PUT','users/'+made.body.id,owner,{...change,password:'otra clave segura'})).status,200)
+  assert.equal((await call('GET','me',temp)).status,401)
+  const after=(await call('GET','users',owner)).body.find((u:any)=>u.id===made.body.id)
+  assert.deepEqual([after.name,after.email,after.role],['Renombrado','nuevo@prueba.test','admin'])
+  const again=await call('POST','login',undefined,{email:'nuevo@prueba.test',password:'otra clave segura'})
+  assert.equal(again.status,200)
+  assert.equal((await call('DELETE','users/'+made.body.id,owner)).status,200)
+  assert.equal((await call('GET','me',again.set!.split(';')[0])).status,401)
+  assert.equal((await call('GET','users',owner)).body.length,list.length)
+ })
  await t.test('avisa duplicados sin bloquear',async()=>{
   const again=await call('POST','archers',admin,archer('  XIOMARA '))
   assert.equal(again.body.possibleDuplicate,true)
