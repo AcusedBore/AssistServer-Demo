@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rate,account,pay,netFee} from '../src/fees.ts'
+import {rate,account,pay,netFee,skipped,toggleSkip} from '../src/fees.ts'
+
+test('un mes se puede dejar sin cobro y volver a cobrar',()=>{
+ const off=toggleSkip({SinCobro:'2027-01'},'2026-12')
+ assert.equal(off,'2026-12,2027-01')
+ assert.equal(skipped({SinCobro:off},'2026-12'),true)
+ assert.equal(skipped({SinCobro:off},'2026-11'),false)
+ assert.equal(toggleSkip({SinCobro:off},'2026-12'),'2027-01')
+ assert.equal(skipped({},'2026-12'),false)
+})
 
 test('la beca descuenta de la mensualidad',()=>{
  assert.equal(netFee({Mensualidad:'1200',BecaDescuento:'50'}),'600')
