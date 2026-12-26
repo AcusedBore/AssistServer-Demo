@@ -21,6 +21,12 @@ const archer=z.object({
  primary:z.number().int().min(0).max(19)
 }).strict()
 const active=z.object({active:z.boolean()}).strict()
+const grants=z.object({version:z.number().int().min(0),items:z.array(z.object({
+ name:z.string().trim().min(1).max(80),exempt:z.boolean(),active:z.boolean()
+}).strict()).max(100).refine(items=>{
+ const names=items.map(x=>x.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase())
+ return !names.includes('sin beca')&&new Set(names).size===names.length
+})}).strict()
 const edited=account.extend({password:password.optional()})
 const cells=z.array(z.string().max(2000)).max(100)
 const table=z.object({headers:cells,rows:z.array(cells).max(20000),
@@ -193,6 +199,15 @@ export function handler(store:Store,options:Options){
    return {created:chosen.length,duplicates:good.length-chosen.length,errors:items.length-good.length}
   }],
   ['GET','roster',200,async({req})=>store.roster((await inside(req,'roster','read')).academy)],
+  ['GET','grants',200,async({req})=>store.grants((await inside(req,'grants','read')).academy.id)],
+  ['PUT','grants',200,async({req})=>{
+   const {user,academy}=await inside(req,'grants','write')
+   const input=parse(grants,await json(req))
+   const previous=await store.grants(academy.id)
+   if(previous.items.some((old:{name:string})=>!input.items.some(item=>item.name===old.name)))
+    throw new HttpError(400,'Desactiva las becas que ya no uses para conservar su historial.')
+   return store.saveGrants(user,academy.id,input.items,input.version)
+  }],
   ['GET','archers',200,async({req})=>store.archers((await inside(req,'archers','read')).academy)],
   ['POST','archers',201,async({req})=>{
    const {academy}=await inside(req,'archers','write')

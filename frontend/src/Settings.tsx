@@ -1,4 +1,5 @@
 import Categories from './Categories'
+import Grants from './AcademyGrants'
 import {useState} from 'react'
 import {academy,academyKey,type Place} from './academy'
 import {currentRole} from './Actions'
@@ -59,5 +60,6 @@ export default function Settings(){
    </div>)}
   </section>
   <Categories/>
+  <Grants/>
  </main>
 }

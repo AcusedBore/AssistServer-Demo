@@ -6,6 +6,7 @@ import {loadArchers,uploadLocal} from './archers/remote'
 import {read} from './archers/model'
 import {base} from './scope'
 import {isDemo,seed,purge} from './demoData'
+import {loadGrants} from './grants'
 
 const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador'}
 const idle=30*60*1000
@@ -43,6 +44,7 @@ export default function Session({children}:{children:ReactNode}){
   if(!scoped(next))return
   if(next.academy)try{
    await loadArchers(next.role==='coach')
+   if(next.role!=='coach')await loadGrants()
    if(next.role!=='coach')await uploadLocal()
    if(isDemo(next.academy.name))seed(base,read())
   }catch(error){tell((error as Error).message);return set(null)}
@@ -53,7 +55,7 @@ export default function Session({children}:{children:ReactNode}){
  // Al cambiar de sección se vuelve a leer, para ver lo que capturaron otros.
  useEffect(()=>{
   if(!me?.academy)return
-  const sync=()=>{loadArchers(me.role==='coach').then(()=>window.dispatchEvent(new Event('storage'))).catch((error:ApiError)=>{if(error.status===401)location.reload()})}
+  const sync=()=>{Promise.all([loadArchers(me.role==='coach'),me.role==='coach'?Promise.resolve():loadGrants()]).then(()=>window.dispatchEvent(new Event('storage'))).catch((error:ApiError)=>{if(error.status===401)location.reload()})}
   window.addEventListener('hashchange',sync)
   return ()=>window.removeEventListener('hashchange',sync)
  },[me])

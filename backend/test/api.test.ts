@@ -49,6 +49,28 @@ test('API',async t=>{
  assert.equal(made.status,201)
  const id=made.body.id
 
+ await t.test('solo el dueño configura las becas de su academia',async()=>{
+  const initial=(await call('GET','grants',owner)).body
+  const next={version:initial.version,items:[...initial.items,{name:'Talento local',exempt:true,active:true}]}
+  assert.equal((await call('PUT','grants',undefined,next)).status,401)
+  for(const cookie of [admin,coach,root])assert.equal((await call('PUT','grants',cookie,next)).status,403)
+  assert.equal((await call('GET','grants',coach)).status,403)
+  assert.equal((await call('PUT','grants',owner,{...next,academyId:academies[1]})).status,400)
+  const saved=await call('PUT','grants',owner,next)
+  assert.equal(saved.status,200)
+  assert.deepEqual((await call('GET','grants',admin)).body.items,next.items)
+  assert.deepEqual((await call('GET','grants',other)).body.items,initial.items)
+  assert.equal((await call('PUT','grants',owner,next)).status,409)
+  const version=saved.body.version
+  assert.equal((await call('PUT','grants',owner,{version,items:[]})).status,400)
+  for(const name of ['  ','sin béca','Medallista']){
+   assert.equal((await call('PUT','grants',owner,{version,items:[...next.items,{name,exempt:false,active:true}]})).status,400)
+  }
+  const changed={version,items:next.items.map(x=>x.name==='Talento local'?{...x,exempt:false,active:false}:x)}
+  assert.equal((await call('PUT','grants',owner,changed)).status,200)
+  assert.deepEqual((await call('GET','grants',owner)).body.items,changed.items)
+ })
+
  await t.test('el panel da cifras solo al superadministrador',async()=>{
   assert.equal((await call('GET','dashboard',owner)).status,403)
   const {body}=await call('GET','dashboard',root)

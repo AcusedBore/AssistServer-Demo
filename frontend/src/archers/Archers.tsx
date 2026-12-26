@@ -8,7 +8,8 @@ import { Plus, ChevronRight, X } from 'lucide-react'
 import { modes, age, read, kit, gearFields, type Archer, type Fields } from './model'
 import './archers.css'
 import {saveArchers} from './remote'
-import {grants,netFee} from '../fees'
+import {netFee} from '../fees'
+import {grants,grantOptions,isExempt} from '../grants'
 
 const full=(x:Fields)=>x.Nombre+' '+x.Apellidos
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
@@ -64,7 +65,7 @@ export default function Archers(){
 }
 
 export function newArcher():Archer{
- return {id:crypto.randomUUID(),info:{Perfil:'Regular',...(canBill()?{Mensualidad:'1200',Beca:grants[0]}:{})},kits:[kit()],primary:0}
+ return {id:crypto.randomUUID(),info:{Perfil:'Regular',...(canBill()?{Mensualidad:'1200',Beca:'Sin beca'}:{})},kits:[kit()],primary:0}
 }
 
 export function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,save:(a:Archer)=>void,families:string[]}){
@@ -76,7 +77,8 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
  const x=a.info,k=a.kits[idx],today=new Date(),year=today.getFullYear()
  const minor=x.Nacimiento&&age(x.Nacimiento,today)<18
  const billing=canBill()
- const granted=!!x.Beca&&x.Beca!==grants[0]
+ const granted=!!x.Beca&&x.Beca!=='Sin beca'
+ const free=billing&&isExempt(grants().items,x.Beca)
  useEffect(()=>{dialog.current?.showModal()},[])
  function update(){touch(true);set({...a})}
  function cancel(){if(!dirty||confirm('¿Descartar los cambios sin guardar?'))close()}
@@ -97,6 +99,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
   const result=structuredClone(a)
   if(!minor)for(const key in result.info)if(/^(Padre|Madre) · /.test(key))delete result.info[key]
   if(!granted)delete result.info.BecaDescuento
+  else if(free)result.info.BecaDescuento='100'
   result.kits.forEach((item,i)=>{
     const old=initial.kits[originals.current.indexOf(a.kits[i])]
     if(old&&(old.mode!==item.mode||old.name!==item.name||JSON.stringify(old.data)!==JSON.stringify(item.data))&&initial.info.Nombre){
@@ -130,15 +133,15 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
     {billing&&<details><summary>Inscripción, mensualidad y becas</summary>
      <div className="inputs">
       {field('Inscripción (MXN)','number','Inscripción')}
-      <label>Beca<select value={x.Beca||grants[0]} onChange={e=>{
+      <label>Beca<select value={x.Beca||'Sin beca'} onChange={e=>{
        x.Beca=e.target.value
-       x.BecaDescuento=grants.slice(1,4).includes(x.Beca)?'100':'0'
-       if(x.Beca===grants[0]&&!Number(x.Mensualidad))x.Mensualidad='1200'
+       x.BecaDescuento=isExempt(grants().items,x.Beca)?'100':'0'
+       if(!Number(x.Mensualidad))x.Mensualidad='1200'
        update()
-      }}>{[...new Set([...grants,x.Beca||grants[0]])].map(g=><option key={g}>{g}</option>)}</select></label>
-      {granted&&field('Descuento de la beca (%)','number','BecaDescuento',x,false,100)}
-      {field('Mensualidad (MXN)','number','Mensualidad',x,true)}
-      {granted&&Number(x.BecaDescuento)>0&&<p role="status">Con beca paga ${netFee(x)||0} MXN</p>}
+      }}>{grantOptions(grants().items,x.Beca).map(g=><option key={g}>{g}</option>)}</select></label>
+      {granted&&!free&&field('Descuento de la beca (%)','number','BecaDescuento',x,false,100)}
+      {field(granted?'Mensualidad sin beca (MXN)':'Mensualidad (MXN)','number','Mensualidad',x,true)}
+      {free?<p role="status">Mensualidad exenta · $0 MXN</p>:granted&&Number(x.BecaDescuento)>0&&<p role="status">Con beca paga ${netFee(x)||0} MXN</p>}
       {field('Días por semana','number','Semana',x,false,7)}{field('Días al mes','number','Mes',x,false,31)}
       {field('Grupo familiar','text','Familia')}<datalist id="families">{families.map(n=><option key={n} value={n}/>)}</datalist>
      </div>

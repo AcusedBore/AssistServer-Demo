@@ -4,6 +4,7 @@ import {HttpError} from './errors.js'
 import {type Db,asAcademy} from './db.js'
 import {aad,blindIndex,derive,newKey,normalize,open,seal,unwrapKey,wrapKey,hashPassword,verifyPassword} from './crypto.js'
 import type {Role} from './permissions.js'
+import {defaultGrants,type Grant} from './grants.js'
 
 export type Academy={id:string,schema:string,name:string,active:boolean,key:Buffer,version:number}
 export type User={id:string,role:Role,name:string,academyId:string|null,acting:string|null}
@@ -183,6 +184,18 @@ export class Store{
  }
 
  // Arqueros
+ async grants(id:string){
+  const [row]=await this.db.query('SELECT grants,grants_version FROM central.academies WHERE id=$1',[id])
+  if(!row)throw new HttpError(404,'Not Found')
+  return {items:row.grants??defaultGrants,version:row.grants_version}
+ }
+ async saveGrants(user:User,id:string,items:Grant[],version:number){
+  if(user.role!=='owner'||user.academyId!==id)throw new HttpError(403,'Solo el dueño puede modificar las becas de su academia')
+  const rows=await this.db.query('UPDATE central.academies SET grants=$2::jsonb,grants_version=grants_version+1 WHERE id=$1 AND grants_version=$3 RETURNING grants_version',[id,JSON.stringify(items),version])
+  if(!rows.length)throw new HttpError(409,'Las becas cambiaron. Recarga antes de guardar.')
+  await this.audit(user,id,'becas modificadas')
+  return {items,version:rows[0].grants_version}
+ }
  private context(a:Academy,id:string){return aad(a.id,'archers','data',id)}
  private decode(a:Academy,r:any){
   const data:ArcherData=JSON.parse(open(a.key,r.data,this.context(a,r.id)))

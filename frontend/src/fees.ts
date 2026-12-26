@@ -2,8 +2,6 @@
 export type Payment={id:string,month:string,date:string,amount:number,method:string,rate:number,partial?:boolean}
 export type Status='Pendiente'|'Abonada'|'Pagada'|'Exenta'|'Sin cuota'
 
-export const grants=['Sin beca','Medallista','Alto rendimiento','Discapacidad','Alto rendimiento con pago']
-
 // La mensualidad que de verdad se cobra, ya con el descuento de la beca.
 export function netFee(info:Record<string,string>){
  const fee=info.Mensualidad,off=Math.min(100,Math.max(0,Number(info.BecaDescuento)||0))
