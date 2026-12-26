@@ -136,6 +136,18 @@ test('API',async t=>{
   assert.equal((await call('GET','me',again.set!.split(';')[0])).status,401)
   assert.equal((await call('GET','users',owner)).body.length,list.length)
  })
+ await t.test('una academia puede tener varios Dueños',async()=>{
+  const boss=await login('root@prueba.test')
+  assert.equal((await call('POST','context',boss,{academyId:academies[0]})).status,200)
+  const made=await call('POST','users',boss,{name:'Socio',email:'socio@prueba.test',password:secret,role:'owner'})
+  assert.equal(made.status,201)
+  const second=await login('socio@prueba.test')
+  const owners=(await call('GET','users',second)).body.filter((u:any)=>u.role==='owner')
+  assert.equal(owners.length,2)
+  // Un Dueño no puede eliminar a otro; el Superadministrador sí.
+  assert.equal((await call('DELETE','users/'+made.body.id,owner)).status,403)
+  assert.equal((await call('DELETE','users/'+made.body.id,boss)).status,200)
+ })
  await t.test('avisa duplicados sin bloquear',async()=>{
   const again=await call('POST','archers',admin,archer('  XIOMARA '))
   assert.equal(again.body.possibleDuplicate,true)
