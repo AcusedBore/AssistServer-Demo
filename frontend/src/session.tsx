@@ -1,5 +1,5 @@
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
-import {api,ApiError,type Me} from './api'
+import {api,ApiError,profile,type Me} from './api'
 import {setRole} from './Actions'
 import Dashboard from './Dashboard'
 import {loadArchers,uploadLocal} from './archers/remote'
@@ -29,7 +29,7 @@ async function leave(){
 }
 export async function enter(academyId:string|null){
  try{
-  const me=await api<Me>('context','POST',{academyId})
+  const me=await profile('context','POST',{academyId})
   location.hash=''
   scoped(me)
  }catch(error){alert((error as Error).message)}
@@ -58,7 +58,7 @@ export default function Session({children}:{children:ReactNode}){
   return ()=>window.removeEventListener('hashchange',sync)
  },[me])
  useEffect(()=>{
-  api<Me>('me').then(accept).catch((error:ApiError)=>{set(null);if(error.status!==401)tell(error.message)})
+  profile('me').then(accept).catch((error:ApiError)=>{set(null);if(error.status!==401)tell(error.message)})
  },[])
  useEffect(()=>{
   if(!me)return
@@ -70,7 +70,7 @@ export default function Session({children}:{children:ReactNode}){
    if(Date.now()-last>=idle)return void leave()
    if(last<=sent)return
    sent=Date.now()
-   api('me').catch((error:ApiError)=>{if(error.status===401)location.reload()})
+   profile('me').catch((error:ApiError)=>{if(error.status===401)location.reload()})
   },60000)
   return ()=>{clearInterval(timer);events.forEach(e=>window.removeEventListener(e,act))}
  },[me])
@@ -95,7 +95,7 @@ export function Account(){
  </div>
 }
 
-function Login({done,problem}:{done:(me:Me)=>void,problem:string}){
+function Login({done,problem}:{done:(me:Me)=>Promise<void>,problem:string}){
  const [message,tell]=useState(problem)
  const [busy,wait]=useState(false)
  return <main className="mx-auto mt-16 max-w-sm px-4">
@@ -106,7 +106,7 @@ function Login({done,problem}:{done:(me:Me)=>void,problem:string}){
     e.preventDefault()
     const data=Object.fromEntries(new FormData(e.currentTarget))
     wait(true);tell('')
-    try{done(await api<Me>('login','POST',data))}
+    try{await done(await profile('login','POST',data))}
     catch(error){tell((error as Error).message)}
     finally{wait(false)}
    }}>
