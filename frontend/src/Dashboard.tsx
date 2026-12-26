@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react'
 import {api} from './api'
 import {Account,enter} from './session'
+import './houses.css'
 
 type Academy={id:string,name:string,active:boolean,createdAt:string,archers:number,users:number,lastLogin:string|null}
 type Data={academies:Academy[],roles:{owner:number,admin:number,coach:number},categories:{name:string,total:number}[]}
@@ -16,16 +17,16 @@ const sample=():Data=>{
 }
 const day=(iso:string|null)=>iso?new Date(iso).toLocaleDateString('es-MX',{dateStyle:'medium'}):'Nunca'
 
-function Bars({title,items,unit}:{title:string,items:{name:string,total:number}[],unit:string}){
+function Bars({house,title,items,unit}:{house:string,title:string,items:{name:string,total:number}[],unit:string}){
  const limit=Math.max(1,...items.map(i=>i.total))
- return <section>
+ return <section className={house}>
   <h2 className="mb-3">{title}</h2>
   {!items.some(i=>i.total)?<p className="text-slate-500">Todavía no hay datos.</p>:
    <ul className="flex flex-col gap-0.5">{items.map((i,n)=>
     <li key={n} className="flex items-center gap-3 rounded px-1 py-1 text-sm hover:bg-slate-100" title={i.name+': '+i.total+' '+unit}>
      <span className="w-32 shrink-0 truncate text-slate-600">{i.name}</span>
      <span className="flex flex-1 items-center gap-2">
-      <span className="h-4 rounded-r bg-brand-500" style={{width:`calc((100% - 3rem) * ${i.total/limit})`}}/>
+      <span className="bar h-4 rounded-r" style={{width:`calc((100% - 3rem) * ${i.total/limit})`}}/>
       <span className="tabular-nums">{i.total}</span>
      </span>
     </li>)}
@@ -75,27 +76,28 @@ export default function Dashboard(){
   }catch(error){tell((error as Error).message)}
  }
 
- return <main className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
-  <div className="flex flex-wrap items-center gap-3">
+ return <main className="houses"><div>
+  <div className="top">
    <h1>Panel general</h1>
-   <button className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm" aria-pressed={!!demo} onClick={()=>{tell('');edit(undefined);erase(undefined);setDemo(demo?undefined:sample())}}>
+   <button className="demo" aria-pressed={!!demo} onClick={()=>{tell('');edit(undefined);erase(undefined);setDemo(demo?undefined:sample())}}>
     {demo?'Volver a mis datos':'Ver con datos de muestra'}</button>
    <Account/>
   </div>
   {demo&&<p className="rounded-lg bg-violet-100 px-4 py-2 text-sm text-violet-900">Demostración: estos datos son inventados. Puedes modificarlos; nada se guarda.</p>}
   <p role="status">{message}</p>
   {!data?<p>Cargando cifras…</p>:<>
-   <div className="tiles">
-    {([['Academias activas',data.academies.filter(a=>a.active).length,'de '+data.academies.length+' registradas'],
-      ['Arqueros activos',sum('archers'),'registrados'],['Cuentas de academia',sum('users'),'sin contar la tuya']] as const).map(([label,value,note])=>
-     <section key={label}><span className="text-slate-600">{label}</span><p className="text-4xl font-semibold">{value}</p><small>{note}</small></section>)}
+   <div className="pennants">
+    {([['gryffindor','Academias activas',data.academies.filter(a=>a.active).length,'de '+data.academies.length+' registradas'],
+      ['slytherin','Arqueros activos',sum('archers'),'registrados'],['ravenclaw','Cuentas de academia',sum('users'),'sin contar la tuya'],
+      ['hufflepuff','Dadas de baja',data.academies.filter(a=>!a.active).length,'sin acceso']] as const).map(([house,label,value,note])=>
+     <div key={label} className={'pennant '+house}><span>{label}</span><strong>{value}</strong><small>{note}</small></div>)}
    </div>
    <div className="charts">
-    <Bars title="Arqueros por academia" unit="arqueros" items={data.academies.map(a=>({name:a.name,total:a.archers})).sort((a,b)=>b.total-a.total)}/>
-    <Bars title="Arqueros por categoría" unit="arqueros" items={data.categories.filter(c=>c.name!=='Sin categoría'||c.total)}/>
-    <Bars title="Cuentas por perfil" unit="cuentas" items={[{name:'Dueños',total:data.roles.owner},{name:'Administradores',total:data.roles.admin},{name:'Entrenadores',total:data.roles.coach}]}/>
+    <Bars house="gryffindor" title="Arqueros por academia" unit="arqueros" items={data.academies.map(a=>({name:a.name,total:a.archers})).sort((a,b)=>b.total-a.total)}/>
+    <Bars house="ravenclaw" title="Arqueros por categoría" unit="arqueros" items={data.categories.filter(c=>c.name!=='Sin categoría'||c.total)}/>
+    <Bars house="slytherin" title="Cuentas por perfil" unit="cuentas" items={[{name:'Dueños',total:data.roles.owner},{name:'Administradores',total:data.roles.admin},{name:'Entrenadores',total:data.roles.coach}]}/>
    </div>
-   <section>
+   <section className="hufflepuff">
     <h2 className="mb-3">Academias</h2>
     <form className="mb-3 flex flex-wrap gap-3" onSubmit={async e=>{
      e.preventDefault()
@@ -106,7 +108,7 @@ export default function Dashboard(){
      catch(error){tell((error as Error).message)}
     }}>
      <input className="flex-1 rounded-lg border border-slate-300 p-2" name="name" aria-label="Nombre de la academia" placeholder="Nombre de la nueva academia" maxLength={100} required/>
-     <button className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white">Dar de alta</button>
+     <button className="create">Dar de alta</button>
     </form>
     <div className="overflow-x-auto">
      <table className="w-full text-left text-sm">
@@ -145,5 +147,5 @@ export default function Dashboard(){
     {!data.academies.length&&<p className="text-slate-500">Todavía no hay academias.</p>}
    </section>
   </>}
- </main>
+ </div></main>
 }
