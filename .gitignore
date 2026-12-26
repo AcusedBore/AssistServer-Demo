@@ -7,3 +7,7 @@ coverage/
 *.local
 *.log
 *.tsbuildinfo
+
+# Se genera con npm run funcion
+supabase/functions/api/index.js
+supabase/.temp/

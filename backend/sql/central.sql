@@ -41,6 +41,12 @@ CREATE TABLE IF NOT EXISTS central.academy_scripts(version int PRIMARY KEY, sql 
 
 ALTER TABLE central.accounts ADD COLUMN IF NOT EXISTS last_login timestamptz;
 
+CREATE TABLE IF NOT EXISTS central.login_attempts(email_index bytea NOT NULL, at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, DELETE ON central.login_attempts TO arcm_api;
+ALTER TABLE central.login_attempts ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS api ON central.login_attempts;
+CREATE POLICY api ON central.login_attempts TO arcm_api USING (true) WITH CHECK (true);
+
 GRANT USAGE ON SCHEMA central TO arcm_api;
 GRANT SELECT, UPDATE ON central.academies TO arcm_api;
 GRANT SELECT, INSERT, UPDATE ON central.accounts TO arcm_api;

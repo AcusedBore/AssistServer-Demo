@@ -1,6 +1,6 @@
 # ARCM · API de academias
 
-NestJS sobre Postgres (Supabase). Cada academia tiene su propio esquema y rol, y los datos personales se cifran con AES-256-GCM.
+API sobre Postgres (Supabase). En tu computadora corre con Node; en internet, como función de Supabase. Cada academia tiene su propio esquema y rol, y los datos personales se cifran con AES-256-GCM.
 
 Los comandos se ejecutan dentro de `backend`.
 
@@ -23,6 +23,16 @@ En otra terminal, `cd frontend` y `npm run dev`. Las cuentas de práctica están
 6. `npm start`
 
 **Respalda `ARCM_MASTER_KEY`.** Sin ella los datos cifrados no se pueden recuperar.
+
+## Publicar (sin servidor propio)
+
+La página va en Vercel (**Root Directory** `frontend`) y la API en Supabase. `frontend/vercel.json` reenvía `/api` a la función.
+
+1. `npx supabase login`
+2. `npm run secretos -- https://tu-pagina.vercel.app gaonlsnofecimghyiqjm` (lee `.env`; no sube la cuenta de administrador)
+3. `npm run publicar`
+
+Después de cambiar el código de la API, repite el paso 3. Si cambias `sql/central.sql`, ejecuta antes `npm run setup`.
 
 ## Estado
 

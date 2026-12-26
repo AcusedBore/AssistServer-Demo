@@ -1,5 +1,6 @@
 import {createHash,createHmac,randomBytes,randomUUID} from 'node:crypto'
-import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common'
+import {Buffer} from 'node:buffer'
+import {HttpError} from './errors.js'
 import {type Db,asAcademy} from './db.js'
 import {aad,blindIndex,derive,newKey,normalize,open,seal,unwrapKey,wrapKey,hashPassword,verifyPassword} from './crypto.js'
 import type {Role} from './permissions.js'
@@ -37,7 +38,7 @@ export class Store{
     VALUES($1,$2,$3,$4,$5,$6,$7)`,[id,academyId,role,seal(this.platform,1,name,this.account('name_enc',id)),
     seal(this.platform,1,address,this.account('email_enc',id)),this.emailIndex(address),await hashPassword(password)])
   }catch(error){
-   if(duplicate(error))throw new ConflictException(role==='owner'?'El correo ya existe o la academia ya tiene Dueño':'El correo ya existe')
+   if(duplicate(error))throw new HttpError(409,role==='owner'?'El correo ya existe o la academia ya tiene Dueño':'El correo ya existe')
    throw error
   }
   return {id,name,role}
@@ -48,6 +49,14 @@ export class Store{
   return rows.map(r=>({id:r.id,role:r.role,active:r.active,
    name:open(this.platform,r.name_enc,this.account('name_enc',r.id)),
    email:open(this.platform,r.email_enc,this.account('email_enc',r.id))}))
+ }
+ // Máximo por correo y en total por minuto. Vive en la base porque la función puede tener varias copias.
+ async loginAllowed(email:string,limit:number){
+  const index=this.emailIndex(email)
+  await this.db.query("DELETE FROM central.login_attempts WHERE at<=now()-interval '1 minute'")
+  await this.db.query('INSERT INTO central.login_attempts(email_index) VALUES($1)',[index])
+  const [r]=await this.db.query('SELECT count(*) FILTER (WHERE email_index=$1)::int AS mine,count(*)::int AS total FROM central.login_attempts',[index])
+  return r.mine<=limit&&r.total<=100
  }
  async login(email:string,password:string){
   const [row]=await this.db.query(`SELECT a.id,a.password_hash FROM central.accounts a
@@ -98,22 +107,22 @@ export class Store{
  }
  async setAcademyActive(user:User,id:string,active:boolean){
   const rows=await this.db.query('UPDATE central.academies SET active=$2 WHERE id=$1 RETURNING id',[id,active])
-  if(!rows.length)throw new NotFoundException()
+  if(!rows.length)throw new HttpError(404,'Not Found')
   if(!active)await this.db.query('DELETE FROM central.sessions WHERE account_id IN (SELECT id FROM central.accounts WHERE academy_id=$1)',[id])
   await this.audit(user,id,active?'reactivación':'desactivación')
  }
  // El prefijo marca los datos de prueba que se pueden borrar: no se pone ni se quita al renombrar.
  async renameAcademy(user:User,id:string,name:string){
   const academy=await this.academy(id)
-  if(!academy)throw new NotFoundException()
+  if(!academy)throw new HttpError(404,'Not Found')
   if(name.startsWith('PRUEBA · ')!==academy.name.startsWith('PRUEBA · '))
-   throw new BadRequestException('«PRUEBA · » está reservado para las academias de prueba: consérvalo en ellas y no lo uses en las demás')
+   throw new HttpError(400,'«PRUEBA · » está reservado para las academias de prueba: consérvalo en ellas y no lo uses en las demás')
   await this.db.query('UPDATE central.academies SET name_enc=$2 WHERE id=$1',
    [id,seal(academy.key,academy.version,name,aad(id,'academies','name_enc',id))])
   await this.audit(user,id,'cambio de nombre')
  }
  async enter(user:User,token:string,id:string|null){
-  if(id&&!await this.academy(id))throw new NotFoundException()
+  if(id&&!await this.academy(id))throw new HttpError(404,'Not Found')
   await this.db.query('UPDATE central.sessions SET acting_academy=$2 WHERE token_hash=$1',[sha(token),id])
   const target=id??user.acting
   if(target)await this.audit(user,target,id?'entrada':'salida')
@@ -159,7 +168,7 @@ export class Store{
    await q.query('INSERT INTO archers(id,data,dup_index) VALUES($1,$2,$3)',
     [id,seal(a.key,a.version,JSON.stringify(data),this.context(a,id)),index])
    return same.length>0
-  }).catch(error=>{throw duplicate(error)?new ConflictException('Ese arquero ya está registrado'):error})
+  }).catch(error=>{throw duplicate(error)?new HttpError(409,'Ese arquero ya está registrado'):error})
   return {id,possibleDuplicate}
  }
  // Duplicados contra la base y dentro del propio archivo.
@@ -190,7 +199,7 @@ export class Store{
 
  private async change(a:Academy,sql:string,params:unknown[]){
   const rows=await asAcademy(this.db,a.schema,q=>q.query(sql+' RETURNING id',params))
-  if(!rows.length)throw new NotFoundException()
+  if(!rows.length)throw new HttpError(404,'Not Found')
   return {ok:true}
  }
  updateArcher(a:Academy,id:string,data:ArcherData){
