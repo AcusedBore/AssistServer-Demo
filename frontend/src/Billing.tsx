@@ -1,6 +1,8 @@
 import {ask} from './popup'
 import {academy} from './academy'
-import {useState} from 'react'
+import {Fragment,useState} from 'react'
+import {billingType} from './billingTypes'
+import './billingTypes.css'
 import {read,type Archer} from './archers/model'
 import {saveArchers} from './archers/remote'
 import {dateKey} from './attendance'
@@ -22,6 +24,7 @@ export default function Billing({families}:{families:boolean}){
  const [date,when]=useState(today)
  const [query,search]=useState('')
  const [filter,select]=useState('')
+ const [typeFilter,setTypeFilter]=useState('')
  const [editing,edit]=useState<string|null>(null)
  const [title,rename]=useState('')
  const [ids,pick]=useState<string[]>([])
@@ -67,7 +70,7 @@ export default function Billing({families}:{families:boolean}){
  }
  const rows=all.map(a=>{
   const history=payments.filter(p=>p.id===a.id&&p.month===month)
-  return {a,history,...monthlyAccount(a.info,month,date,history)}
+  return {a,history,type:billingType(a.info,month),...monthlyAccount(a.info,month,date,history)}
  }).filter(x=>!x.a.inactive||x.history.length||x.skip||x.extraTotal)
  const total=(list:number[])=>list.reduce((s,n)=>s+n,0)
  const collected=total(rows.map(x=>x.paid)),owed=total(rows.map(x=>x.due))
@@ -83,7 +86,10 @@ export default function Billing({families}:{families:boolean}){
  const top=Math.max(1,...history.map(h=>h.sum))
  const debtors=rows.filter(x=>x.due).sort((a,b)=>b.due-a.due).slice(0,5)
  const matches=(s:string)=>norm(s).includes(norm(query))
- const shown=rows.filter(x=>(!filter||filter===x.status)&&matches(name(x.a)+' '+(x.a.info.Familia||'')))
+ const types=[...new Map(rows.map(x=>[x.type.id,x.type])).values()].sort((a,b)=>a.order-b.order||a.label.localeCompare(b.label,'es'))
+ const typeCount=(id:string)=>rows.filter(x=>x.type.id===id).length
+ const shown=rows.filter(x=>(!typeFilter||typeFilter===x.type.id)&&(!filter||filter===x.status)&&matches(name(x.a)+' '+(x.a.info.Familia||'')))
+  .sort((a,b)=>types.findIndex(t=>t.id===a.type.id)-types.findIndex(t=>t.id===b.type.id)||name(a.a).localeCompare(name(b.a),'es'))
  const visible=groups.filter(g=>matches(g)||all.some(a=>a.info.Familia===g&&matches(name(a))))
  async function excuse(x:typeof rows[number]){
   const question=x.skip?'¿Volver a cobrar la mensualidad de '+month+' a '+name(x.a)+'?'
@@ -139,6 +145,17 @@ export default function Billing({families}:{families:boolean}){
   </div>
   <small>{academy().name} · Importes en MXN</small>
   {message&&<p role="status" className="my-3 font-medium">{message}</p>}
+  {!families&&<section className="billing-types" aria-label="Tipos de alumnos">
+   <div className="heading"><div><p className="eyebrow">Tu academia de un vistazo</p><h2>Tipos de alumnos</h2></div><span>{rows.length} alumnos en este periodo</span></div>
+   <p className="mt-2 text-sm text-slate-600">Selecciona un grupo para ver su lista. Cada alumno aparece una sola vez; las becas exentas conservan su nombre.</p>
+   <div className="billing-type-grid">
+    <button type="button" className="billing-type-card total" aria-pressed={!typeFilter} onClick={()=>setTypeFilter('')}><span className="type-name">Todos los alumnos</span><strong className="type-count">{rows.length}</strong><small>Vista completa de la academia</small></button>
+    {types.map(t=><button type="button" key={t.id} className="billing-type-card" aria-pressed={typeFilter===t.id} onClick={()=>setTypeFilter(typeFilter===t.id?'':t.id)}>
+     <span className={'billing-type-dot '+t.tone}/><strong className="type-count">{typeCount(t.id)}</strong><span className="type-name">{t.label}</span><small>{t.description}</small>
+    </button>)}
+   </div>
+   <small className="mt-3">La exención es de la mensualidad. Las horas extra pueden quedar pendientes incluso en alumnos exentos.</small>
+  </section>}
   {families&&editing!==null?<section>
    <h2>{editing?'Editar familia':'Nueva familia'}</h2>
    <input aria-label="Nombre de familia" placeholder="Nombre de familia" value={title} onChange={e=>rename(e.target.value)}/>
@@ -171,7 +188,7 @@ export default function Billing({families}:{families:boolean}){
       </button>)}</div>
      </section>
      <section><h2>Quién debe más</h2>
-      {debtors.map(x=><button type="button" key={x.a.id} className="flex w-full justify-between gap-3 border-t border-slate-100 py-2 text-left" onClick={()=>{search(name(x.a));select('')}}><span>{name(x.a)}</span><strong className="text-rose-700">{money(x.due)}</strong></button>)}
+      {debtors.map(x=><button type="button" key={x.a.id} className="flex w-full justify-between gap-3 border-t border-slate-100 py-2 text-left" onClick={()=>{search(name(x.a));select('');setTypeFilter('')}}><span>{name(x.a)}</span><strong className="text-rose-700">{money(x.due)}</strong></button>)}
       {!debtors.length&&<p className="empty">Nadie debe este mes.</p>}
      </section>
      <section><h2>Cómo pagaron</h2>
@@ -198,11 +215,15 @@ export default function Billing({families}:{families:boolean}){
      {members.some(x=>x.status==='Sin cuota')&&<small> · Faltan cuotas por definir</small>}
     </section>
    }):<section>
-    <h2>Arqueros</h2>
-    {shown.slice(0,100).map(x=><div className="border-t border-slate-200 py-4" key={x.a.id}>
+    <div className="heading"><h2>{types.find(t=>t.id===typeFilter)?.label||'Arqueros por tipo de mensualidad'}</h2><span>{shown.length} coincidencias</span></div>
+    {(typeFilter||query||filter)&&<button type="button" className="soft mt-3" onClick={()=>{setTypeFilter('');search('');select('')}}>Ver todos los alumnos</button>}
+    {shown.slice(0,100).map((x,index)=><Fragment key={x.a.id}>
+     {(index===0||shown[index-1].type.id!==x.type.id)&&<div className={'billing-group-title '+x.type.tone}><div><h3>{x.type.label}</h3><small>{x.type.description}</small></div><strong>{shown.filter(row=>row.type.id===x.type.id).length}</strong></div>}
+     <div className="border-t border-slate-200 py-4">
      <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-56 flex-1">
        <strong>{name(x.a)}</strong> <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-medium '+tones[x.status]}>{x.status}</span>
+       <div className="mt-2"><span className={'billing-type-badge '+x.type.tone}>{x.type.label}</span>{x.type.exempt&&x.type.tone!=='exempt'&&<span className="billing-type-badge exempt">Mensualidad exenta</span>}</div>
        <p className="text-sm text-slate-500">{x.a.info.Familia||'Individual'}{x.a.info.Beca&&x.a.info.Beca!=='Sin beca'?' · '+x.a.info.Beca:''}{x.paid?' · pagó '+money(x.paid):''}{x.monthlyDue&&x.rate?' · incluye '+x.rate+'% de recargo':''}{x.fixed!==undefined&&!x.skip?' · monto ajustado':''}</p>
       </div>
       {x.skip&&finance&&<button className="soft" onClick={()=>excuse(x)}>Volver a cobrar mensualidad</button>}
@@ -251,7 +272,7 @@ export default function Billing({families}:{families:boolean}){
        if(await ask('¿Anular '+money(p.amount)+' de '+name(x.a)+' del '+p.date+'?'))write(key,payments.filter(q=>q!==p),'Movimiento anulado.')
       }}>Anular</button>}
      </div>)}
-    </div>)}
+    </div></Fragment>)}
     {shown.length>100&&<small>Se muestran 100 de {shown.length}. Usa el buscador para encontrar a los demás.</small>}
    </section>}
    {!(families?visible:shown).length&&<section>{query||filter?'Sin coincidencias.':families?'Todavía no hay familias. Selecciona Nueva familia para agrupar arqueros.':'No hay arqueros para este periodo.'}</section>}
