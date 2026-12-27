@@ -5,10 +5,15 @@ import {academy,academyKey,type Place} from './academy'
 import {currentRole} from './Actions'
 import {rights} from './records'
 import {commit} from './cloud'
+import {academyFees,academyDistances,distanceRows,type DistanceRow} from './academyParameters'
+import './settings.css'
 export const manage=()=>rights(currentRole()).toggle
 export default function Settings(){
  const [saved,set]=useState(academy)
  const [info,update]=useState(saved)
+ const [distances,setDistances]=useState(()=>distanceRows(saved.distances).map(row=>({...row,id:crypto.randomUUID()})))
+ function changeDistance(id:string,patch:Partial<DistanceRow>){setDistances(distances.map(row=>row.id===id?{...row,...patch}:row))}
+ const owner=rights(currentRole()).finance
  const [draft,edit]=useState<Place>()
  const [message,tell]=useState('')
  const places=saved.places
@@ -20,6 +25,7 @@ export default function Settings(){
   }).then(()=>{
    if(next.places===places)update(next)
    set(next);edit(undefined);tell('Cambios guardados.')
+   setDistances(distanceRows(next.distances).map(row=>({...row,id:crypto.randomUUID()})))
    window.dispatchEvent(new Event('academy'))
   }).catch((error:Error)=>tell('No se pudo guardar. '+error.message))
  }
@@ -34,15 +40,54 @@ export default function Settings(){
  }
  return <main className="directory">
   <h1>Configuración de academia</h1>
+  {message&&<p role="status" className="my-3 text-blue-800">{message}</p>}
   <section><h2>Información general</h2>
-   <form onSubmit={e=>{e.preventDefault();if(info.name.trim())save({...info,name:info.name.trim(),places})}}>
-    <div className="grid gap-4 sm:grid-cols-2 my-4">
+   <form onSubmit={e=>{
+    e.preventDefault()
+    try{
+     const fees=rights(currentRole()).finance?academyFees(info.monthlyFee,info.registrationFee):{monthlyFee:saved.monthlyFee,registrationFee:saved.registrationFee}
+     if(info.name.trim())save({...info,...fees,name:info.name.trim(),places,distances:saved.distances})
+    }catch(error){tell((error as Error).message)}
+   }}>
+    <div className="settings-general-fields">
      {([['name','Nombre de la academia','text'],['address','Dirección','text'],['phone','Teléfono','tel'],['email','Correo','email']] as const).map(([k,label,type])=>
       <label key={k}>{label}<input className="block w-full" required={k==='name'} type={type} maxLength={k==='name'?100:160} disabled={k==='name'} title={k==='name'?'El nombre lo cambia el Superadministrador desde el panel general':undefined} value={info[k]} onChange={e=>update({...info,[k]:e.target.value})}/></label>)}
+     <label>Mensualidad predeterminada (MXN)<input className="block w-full" disabled={!owner} type="number" min="0" max="1000000" step="0.01" required value={info.monthlyFee} onChange={e=>update({...info,monthlyFee:e.target.value})}/></label>
+     <label>Inscripción predeterminada (MXN)<input className="block w-full" disabled={!owner} type="number" min="0" max="1000000" step="0.01" required value={info.registrationFee} onChange={e=>update({...info,registrationFee:e.target.value})}/></label>
     </div>
+    <small className="mb-4">Estos importes se proponen al registrar nuevos alumnos. No cambian las cuotas, inscripciones ni pagos ya guardados.</small>
     <button className="primary" disabled={!!draft||!info.name.trim()}>Guardar información</button>
    </form>
   </section>
+  <div className={'settings-training-grid'+(!owner?' single':'')}>
+  <Categories/>
+  <section>
+   <h2>Distancias de tiro</h2>
+   <small>Configura las distancias disponibles en controles y competencias.</small>
+   <form onSubmit={e=>{
+    e.preventDefault()
+    if(!rights(currentRole()).finance)return
+    try{save({...saved,distances:academyDistances(distances)})}
+    catch(error){tell((error as Error).message)}
+   }}>
+    <fieldset disabled={!owner} className="my-4">
+     <div className="distance-row distance-row-head" aria-hidden="true"><span>Nombre opcional</span><span>Distancia</span><span>Unidad</span><span/></div>
+     {distances.map((row,index)=><div key={row.id}>
+      <div className="distance-row">
+       <input maxLength={30} aria-label={'Nombre de distancia '+(index+1)} placeholder="Ej. Cortas" value={row.label} onChange={e=>changeDistance(row.id,{label:e.target.value})}/>
+       <input type="number" min="0.01" max="1000" step="0.01" required={!row.legacy||row.label!==row.legacy} aria-label={'Cantidad de distancia '+(index+1)} placeholder="18" value={row.value} onChange={e=>changeDistance(row.id,{value:e.target.value})}/>
+       <select aria-label={'Unidad de distancia '+(index+1)} value={row.unit} onChange={e=>changeDistance(row.id,{unit:e.target.value as 'm'|'yd'})}><option value="m">Metros</option><option value="yd">Yardas</option></select>
+       {owner&&<button type="button" className="soft" disabled={distances.length===1} aria-label={'Quitar distancia '+(index+1)} title="Quitar distancia" onClick={()=>setDistances(distances.filter(x=>x.id!==row.id))}>×</button>}
+      </div>
+      {row.legacy&&!row.value&&<small className="mb-2">Distancia anterior sin medida: puedes conservarla o asignarle una cantidad.</small>}
+     </div>)}
+     {owner&&<footer><button type="button" className="soft" disabled={distances.length>=50} onClick={()=>setDistances([...distances,{id:crypto.randomUUID(),label:'',value:'',unit:'m'}])}>+ Agregar distancia</button><button className="primary">Guardar distancias</button></footer>}
+     <small>Ejemplo: 18 metros o 40 yardas. Puedes agregar un nombre como “Cortas”. Quitar una distancia no altera los eventos ya guardados.</small>
+    </fieldset>
+    {!owner&&<small>El dueño y el superadministrador pueden modificar estos valores.</small>}
+   </form>
+  </section>
+  </div>
   <section>
    <div className="heading"><h2>Lugares de entrenamiento</h2>
     {!draft&&<button className="primary" onClick={()=>{tell('');edit({id:'',name:'',address:'',active:true})}}>+ Agregar lugar</button>}</div>
@@ -53,7 +98,6 @@ export default function Settings(){
     <button className="primary">Guardar lugar</button>
     <button className="soft" type="button" onClick={()=>{edit(undefined);tell('')}}>Cancelar</button>
    </form>}
-   <p role="status" className="my-3 text-blue-800">{message}</p>
    {places.map(p=><div className="flex items-center flex-wrap gap-3 border-t border-slate-200 py-4" key={p.id}>
     <div className="flex-1 break-words"><strong>{p.name}</strong><p>{p.address}</p></div>
     <span className={p.active?'text-emerald-700':'text-slate-500'}>{p.active?'Activo':'Inactivo'}</span>
@@ -61,7 +105,6 @@ export default function Settings(){
      <button className="soft" onClick={()=>change({...p,active:!p.active})}>{p.active?'Desactivar':'Activar'}</button></>}
    </div>)}
   </section>
-  <Categories/>
   <Grants/>
  </main>
 }

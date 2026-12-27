@@ -1,14 +1,18 @@
 import {ask,fail} from '../popup'
 import {academy} from '../academy'
 import {Actions,canVisit} from '../Actions'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import {categories} from '../Categories'
+import {byDivision,eventYear,sportsDivision,withDivisionDistance} from './divisions'
 import { Plus } from 'lucide-react'
 import { read, modes, type Archer } from '../archers/model'
 import { readCoaches } from '../Coaches'
 import { dateKey } from '../attendance'
 import { commit } from '../cloud'
-import { applyScores, distances, key, meets, scored, valid, type Meet, type Result } from './model'
+import { applyScores, key, meets, scored, valid, type Meet, type Result } from './model'
 import Evaluations from './Evaluations'
+import EventResults from './ResultsOverview'
+import {minimumMark} from './eventResults'
 import './sports.css'
 
 const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
@@ -17,11 +21,13 @@ export default function Sports({page}:{page:string}){
  const [,refresh]=useState(0)
  const [capture,openScores]=useState<Meet>()
  const [draft,edit]=useState<Meet>()
+ const [view,showResults]=useState<string>()
  const [note,tell]=useState('')
- const list=read().sort((a,b)=>name(a).localeCompare(name(b),'es'))
+ const list=[...read()].sort((a,b)=>name(a).localeCompare(name(b),'es'))
  const kind=page==='controles'?'Control':'Competencia'
  const manage=canVisit('arqueros')
  const data=meets()
+ const viewed=data.find(e=>e.id===view)
  if(page==='evaluaciones')return <Evaluations list={list} data={data}/>
  const items=data.filter(e=>e.kind===kind).sort((a,b)=>(b.day+b.time).localeCompare(a.day+a.time))
  function save(item:Meet){
@@ -35,7 +41,7 @@ export default function Sports({page}:{page:string}){
    .catch((error:Error)=>fail('No se pudo guardar. '+error.message))
  }
  return <main className="directory sports" id={page}>
-  {capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:draft?<Editor initial={draft} list={list.filter(a=>!a.inactive||draft.rows.some(r=>r.id===a.id))} save={save} close={()=>edit(undefined)}/>:<>
+  {view?(viewed?<EventResults event={viewed} people={list} close={()=>showResults(undefined)}/>:<section>El evento ya no está disponible. <button type="button" className="soft" onClick={()=>showResults(undefined)}>Volver</button></section>):capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:draft?<Editor initial={draft} list={list.filter(a=>!a.inactive||draft.rows.some(r=>r.id===a.id))} save={save} close={()=>edit(undefined)}/>:<>
    <div className="heading"><h1>{kind==='Control'?'Controles':'Competencias'}</h1>
     {manage&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',day:dateKey(new Date()),kind,site:academy().places.find(p=>p.active)?.name||'',time:'',coach:'',rows:[]})}>
      <Plus size={18}/>{kind==='Control'?'Nuevo control':'Nueva competencia'}</button>}
@@ -46,7 +52,7 @@ export default function Sports({page}:{page:string}){
     {items.map(e=><div key={e.id} className="person flex-wrap">
       <span><strong>{e.title}</strong><small>{e.day.split('-').reverse().join('/')} {e.time} · {e.site}</small>
        <small>{e.rows.length} convocados · {e.rows.filter(scored).length} resultados</small></span>
-      <div className="flex flex-wrap gap-2"><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button>{manage&&<><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></>}</div></div>)}
+      <div className="flex flex-wrap gap-2"><button className="soft" onClick={()=>showResults(e.id)}>Ver resultados</button><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button>{manage&&<><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></>}</div></div>)}
     {!items.length&&<p className="empty">Sin registros por ahora.</p>}
    </section>
    <a className="soft mt-4" href="#evaluaciones">Ver evaluaciones →</a>
@@ -56,12 +62,14 @@ export default function Sports({page}:{page:string}){
 
 function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Meet)=>void,close:()=>void}){
  const [e,set]=useState(initial)
- const [distance,select]=useState('30 m')
+ const distances=academy().distances
+ const [distance,select]=useState(()=>distances.includes('30 m')?'30 m':distances[0])
+ const [divisionDistances,setDivisionDistances]=useState(new Map<string,string>())
  const [q,search]=useState('')
  const coaches=readCoaches().filter(c=>!c.inactive||c.id===initial.coach)
  const patch=(values:Partial<Meet>)=>set({...e,...values})
  const rows=new Map(e.rows.map(r=>[r.id,r]))
- const fresh=(a:Archer):Result=>({id:a.id,mode:a.kits[a.primary]?.mode||a.info.Modalidad||modes[0],distance,score:'',max:'360',place:''})
+ const fresh=(a:Archer):Result=>({id:a.id,mode:a.kits[a.primary]?.mode||a.info.Modalidad||modes[0],distance:divisionDistances.get(year+':'+division(a))??distance,score:'',max:'360',place:''})
  function change(id:string,values:Partial<Result>){
    patch({rows:e.rows.map(r=>r.id===id?{...r,...values}:r)})
  }
@@ -71,10 +79,14 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    patch({rows:r?e.rows.filter(x=>x.id!==a.id):[...e.rows,fresh(a)]})
  }
  const title=e.kind==='Control'?'control':'competencia'
- const filtered=list.filter(a=>name(a).toLowerCase().includes(q.toLowerCase().trim()))
+ const ranges=categories(),year=eventYear(e.day)
+ const division=(a:Archer)=>sportsDivision(a.info,year,ranges)
+ const ordered=byDivision(list,year,ranges)
+ const filtered=ordered.filter(a=>name(a).toLowerCase().includes(q.toLowerCase().trim()))
  return <form onSubmit={async ev=>{
    ev.preventDefault()
    if(!e.title.trim()||!e.site.trim())return void fail('Completa nombre y sede.')
+   if(e.minimum?.trim()&&minimumMark(e.minimum)===undefined)return void fail('La marca mínima debe ser una cantidad entera de puntos, mayor o igual a cero.')
    if(e.rows.some(r=>!valid(r)))return void fail('Revisa los puntajes y sus máximos.')
    if(initial.title&&JSON.stringify(initial)!==JSON.stringify(e)&&!await ask('¿Guardar los cambios del evento, la convocatoria y los resultados?'))return
    save({...e,title:e.title.trim(),site:e.site.trim()})
@@ -85,6 +97,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    <label>Fecha<input required type="date" value={e.day} onChange={v=>patch({day:v.target.value})}/></label>
    <label>Hora<input type="time" value={e.time} onChange={v=>patch({time:v.target.value})}/></label>
    <label>Sede<input required value={e.site} onChange={v=>patch({site:v.target.value})}/></label>
+   <label>Marca mínima (puntos, opcional)<input type="number" min="0" step="1" value={e.minimum??''} onChange={v=>patch({minimum:v.target.value})}/><small>Referencia para entrenadores. No bloquea arqueros ni resultados.</small></label>
    <label>Entrenador<select value={e.coach} onChange={v=>patch({coach:v.target.value})}>
     <option value="">Sin asignar</option>{coaches.map(c=><option key={c.id} value={c.id}>{c.info.Nombre} {c.info.Apellidos}</option>)}
    </select></label>
@@ -92,28 +105,47 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
   <section>
    <h2>Convocados</h2>
    <div className="filters">
-    <button className="soft" type="button" disabled={!list.length} onClick={()=>patch({rows:list.map(a=>rows.get(a.id)??fresh(a))})}>Convocar a todos</button>
+    <button className="soft" type="button" disabled={!list.length} onClick={()=>patch({rows:ordered.map(a=>rows.get(a.id)??fresh(a))})}>Convocar a todos</button>
     <select aria-label="Distancia común" value={distance} onChange={v=>select(v.target.value)}>{options(distances)}</select>
     <button type="button" className="soft" disabled={!rows.size} onClick={async()=>{
      if(!e.rows.some(scored)||await ask('¿Cambiar la distancia también en los resultados capturados?'))patch({rows:e.rows.map(r=>({...r,distance}))})
     }}>Aplicar distancia a todos</button>
    </div>
    <small>Deja los puntos vacíos si aún no ha tirado. Ajusta el máximo según la prueba.</small>
+   <small>Orden por división de edad en {year}; nombres en orden alfabético dentro de cada división.</small>
    <div className="filters"><input aria-label="Buscar arquero" type="search" placeholder="Buscar arquero" value={q} onChange={v=>search(v.target.value)}/></div>
    {!list.length&&<small>Registra arqueros en Academia para convocarlos. Puedes guardar la fecha primero.</small>}
    {!filtered.length&&!!list.length&&<small>Sin coincidencias.</small>}
-   {filtered.map(a=>{
+   {filtered.map((a,index)=>{
     const r=rows.get(a.id)
-    return <div key={a.id} className="border-t border-slate-200 py-4">
+    const group=division(a),groupKey=year+':'+group
+    const groupIds=new Set(list.filter(p=>division(p)===group).map(p=>p.id))
+    const selected=e.rows.filter(row=>groupIds.has(row.id))
+    const groupDistance=divisionDistances.get(groupKey)??distance
+    return <Fragment key={a.id}>
+     {(index===0||division(filtered[index-1])!==group)&&<div className="mt-5 rounded-lg bg-blue-50 px-4 py-3 text-blue-900">
+      <h3 className="font-semibold">{group} <span className="text-sm font-normal">· {filtered.filter(x=>division(x)===group).length} alumnos visibles · {selected.length} convocados · {year}</span></h3>
+      <div className="filters mt-3">
+       <label>Distancia para {group}<select className="ml-2" aria-label={'Distancia para '+group} value={groupDistance} onChange={ev=>setDivisionDistances(new Map(divisionDistances).set(groupKey,ev.target.value))}>{options(distances)}</select></label>
+       <button type="button" className="soft" disabled={!selected.length} onClick={async()=>{
+        const changed=selected.filter(row=>row.distance!==groupDistance)
+        if(!changed.length)return
+        if(changed.some(row=>scored(row)||row.place)&&!await ask('¿Aplicar '+groupDistance+' a los '+selected.length+' convocados de '+group+'? Hay resultados capturados; se conservarán sus puntos y lugares.'))return
+        patch({rows:withDivisionDistance(e.rows,list,year,ranges,group,groupDistance)})
+       }}>Aplicar a convocados de {group}</button>
+      </div>
+      <small>Se aplica a todos los convocados de esta división, incluso si están ocultos por la búsqueda, y a quienes convoques después. Guarda el evento para conservar los cambios.</small>
+     </div>}
+     <div className="border-t border-slate-200 py-4">
      <label className="flex items-center gap-3 font-medium"><input type="checkbox" className="size-5" checked={!!r} onChange={()=>toggle(a)}/>{name(a)}</label>
      {r&&<div className="meetFields mt-3">
       <label>Modalidad<select value={r.mode} onChange={v=>change(a.id,{mode:v.target.value})}>{options(modes)}</select></label>
-      <label>Distancia<select value={r.distance} onChange={v=>change(a.id,{distance:v.target.value})}>{options(distances)}</select></label>
+      <label>Distancia<select value={r.distance} onChange={v=>change(a.id,{distance:v.target.value})}>{options([...new Set([...distances,r.distance])])}</select></label>
       <label>Puntos<input type="number" min="0" max={r.max} value={r.score} onChange={v=>change(a.id,{score:v.target.value})}/></label>
       <label>Máximo<input type="number" required min="1" value={r.max} onChange={v=>change(a.id,{max:v.target.value})}/></label>
       {e.kind==='Competencia'&&<label>Lugar obtenido<input type="number" min="1" value={r.place} onChange={v=>change(a.id,{place:v.target.value})}/></label>}
      </div>}
-    </div>
+    </div></Fragment>
    })}
   </section>
   <footer className="sticky bottom-0 justify-end bg-white p-3">
@@ -127,8 +159,13 @@ function Scores({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  const [changes,setChanges]=useState(new Map<string,Pick<Result,'score'|'place'>>())
  const [query,search]=useState('')
  const names=new Map(list.map(a=>[a.id,name(a)]))
+ const ranges=categories(),year=eventYear(initial.day)
+ const people=new Map(list.map(a=>[a.id,a]))
+ const ordered=byDivision(list,year,ranges),order=new Map(ordered.map((a,i)=>[a.id,i]))
+ const division=(r:Result)=>sportsDivision(people.get(r.id)?.info??{},year,ranges)
  const event=applyScores(initial,changes)
  const shown=event.rows.filter(r=>(names.get(r.id)??'').toLowerCase().includes(query.toLowerCase().trim()))
+  .sort((a,b)=>(order.get(a.id)??list.length)-(order.get(b.id)??list.length))
  function change(r:Result,field:'score'|'place',value:string){
   setChanges(new Map(changes).set(r.id,{score:r.score,place:r.place,[field]:value}))
  }
@@ -147,11 +184,15 @@ function Scores({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    <small>{initial.day.split('-').reverse().join('/')} · {initial.site} · {initial.rows.length} convocados</small>
    <div className="filters"><input type="search" placeholder="Buscar entre convocados" aria-label="Buscar arquero" value={query} onChange={ev=>search(ev.target.value)}/></div>
    <small>Deja los puntos en blanco si el resultado está pendiente.</small>
-   {shown.map(r=><div key={r.id} className="meetFields items-center border-b border-slate-200 py-4">
+   {minimumMark(initial.minimum)!==undefined&&<small>Marca mínima de referencia: {initial.minimum} puntos. Puedes guardar resultados por debajo de ella.</small>}
+   <small>Convocados por división de edad en {year}.</small>
+   {shown.map((r,index)=><Fragment key={r.id}>
+    {(index===0||division(shown[index-1])!==division(r))&&<h3 className="mt-5 rounded-lg bg-blue-50 px-4 py-3 font-semibold text-blue-900">{division(r)} <span className="text-sm font-normal">· {shown.filter(x=>division(x)===division(r)).length} alumnos · {year}</span></h3>}
+    <div className="meetFields items-center border-b border-slate-200 py-4">
     <div><strong>{names.get(r.id)||'Sin ficha'}</strong><small>{r.mode} · {r.distance}</small></div>
     <label>Puntos de {r.max}<input type="number" min="0" max={r.max} value={r.score} onChange={ev=>change(r,'score',ev.target.value)}/></label>
     {initial.kind==='Competencia'&&<label>Lugar obtenido<input type="number" min="1" value={r.place} onChange={ev=>change(r,'place',ev.target.value)}/></label>}
-   </div>)}
+   </div></Fragment>)}
    {!shown.length&&<p className="empty">Sin coincidencias.</p>}
   </section>
   <footer className="sticky bottom-0 justify-end bg-white p-3">

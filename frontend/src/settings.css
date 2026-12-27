@@ -1,0 +1,21 @@
+.settings-general-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.settings-general-fields input{margin-top:5px}
+.settings-training-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.settings-training-grid.single{grid-template-columns:1fr}
+.settings-training-grid section{padding:20px}
+.settings-training-grid h2{font-size:18px}
+.settings-training-grid small{font-size:13px;line-height:1.5}
+.category-row{display:grid;grid-template-columns:minmax(75px,1fr) auto auto;align-items:center;gap:8px;margin:10px 0}
+.category-row label{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
+.directory .category-row input{min-width:0;width:100%;font-size:14px;padding:8px}
+.directory .category-row .soft{padding:8px 10px;font-size:13px}
+.directory .age-categories footer{gap:8px;margin-bottom:0}
+.directory .age-categories footer button{font-size:13px;padding:9px 11px}
+.age-categories form{margin-top:16px}
+.distance-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 86px 30px;gap:7px;align-items:center;margin:10px 0}
+.distance-row-head{font-size:12px;color:#51677b;margin-bottom:0}
+.directory .distance-row :is(input,select){min-width:0;width:100%;font-size:13px;padding:8px 5px}
+.directory .distance-row .soft{min-width:0;padding:5px;font-size:20px;line-height:1.2}
+.settings-training-grid footer{gap:8px}.settings-training-grid footer button{font-size:13px!important;padding:9px 11px!important}
+@media(max-width:760px){.settings-training-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.settings-general-fields{grid-template-columns:1fr}.settings-training-grid section{padding:16px}.category-row{gap:5px}.category-row label{gap:3px}}

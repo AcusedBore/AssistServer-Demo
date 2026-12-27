@@ -2,9 +2,11 @@ import {categories,category as division} from '../Categories'
 import {useState} from 'react'
 import {Target} from 'lucide-react'
 import {modes, type Archer} from '../archers/model'
-import {distances,results,type Meet} from './model'
+import {results,type Meet} from './model'
+import {academy} from '../academy'
 
 export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
+ const distances=[...new Set([...academy().distances,...data.flatMap(e=>e.rows.map(r=>r.distance))])]
  const [id,pick]=useState('')
  const [kind,type]=useState('')
  const [distance,range]=useState('')

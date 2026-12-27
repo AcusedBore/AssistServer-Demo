@@ -159,6 +159,30 @@ test('API',async t=>{
   assert.equal((await call('PUT','docs',owner,{changes:[{key:'payments.v1',version:fromAnotherAccount.version,value:before.value}]})).status,200)
   assert.equal((await call('PUT','archers/'+id,owner,archer('Xiomara'))).status,200)
  })
+ await t.test('la mensualidad y distancias de academia se guardan sin rutas o tablas nuevas',async()=>{
+  const docs=(await call('GET','docs',owner)).body
+  const before=docs.find((d:any)=>d.key==='settings.v1')
+  const settings={...before.value,monthlyFee:'850.5',registrationFee:'300',distances:['11 m','28 m','Cortas']}
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'settings.v1',version:before.version,value:settings}]})).status,200)
+  const fromOtherAccount=(await call('GET','docs',admin)).body.find((d:any)=>d.key==='settings.v1')
+  assert.deepEqual(fromOtherAccount.value,settings)
+  assert.equal((await call('GET','docs',other)).body.some((d:any)=>d.key==='settings.v1'),false)
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'settings.v1',version:fromOtherAccount.version,value:before.value}]})).status,200)
+ })
+ await t.test('la marca mínima se guarda y permite capturar resultados inferiores',async()=>{
+  const before=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1')
+  const event={id:'reference-control',kind:'Control',title:'Control de referencia',day:'2026-12-27',time:'17:00',site:'ARCUM',coach:'',minimum:'300',rows:[{id,mode:'Barebow',distance:'18 m',score:'100',max:'360',place:''}]}
+  const made=await call('PUT','docs',owner,{changes:[{key:'meets.v1',version:before.version,value:[event]}]})
+  assert.equal(made.status,200)
+  const fromCoach=(await call('GET','docs',coach)).body.find((d:any)=>d.key==='meets.v1')
+  assert.equal(fromCoach.value[0].minimum,'300')
+  const changed={...event,rows:[{...event.rows[0],score:'0'}]}
+  assert.equal((await call('PUT','docs',coach,{changes:[{key:'meets.v1',version:fromCoach.version,value:[changed]}]})).status,200)
+  const saved=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1')
+  assert.equal(saved.value[0].rows[0].score,'0')
+  assert.equal(saved.value[0].minimum,'300')
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'meets.v1',version:saved.version,value:before.value}]})).status,200)
+ })
  await t.test('editar y eliminar usuarios respeta los perfiles',async()=>{
   const list=(await call('GET','users',owner)).body
   const find=(role:string)=>list.find((u:any)=>u.role===role)

@@ -11,6 +11,7 @@ import './archers.css'
 import {saveArchers} from './remote'
 import {netFee} from '../fees'
 import {grants,grantOptions,isExempt} from '../grants'
+import {academy} from '../academy'
 
 const full=(x:Fields)=>x.Nombre+' '+x.Apellidos
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
@@ -66,7 +67,7 @@ export default function Archers(){
 }
 
 export function newArcher():Archer{
- return {id:crypto.randomUUID(),info:{Perfil:'Regular',...(canBill()?{Mensualidad:'1200',Beca:'Sin beca'}:{})},kits:[kit()],primary:0}
+ return {id:crypto.randomUUID(),info:{Perfil:'Regular',...(canBill()?{Mensualidad:academy().monthlyFee,Inscripción:academy().registrationFee,Beca:'Sin beca'}:{})},kits:[kit()],primary:0}
 }
 
 export function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,save:(a:Archer)=>void,families:string[]}){
@@ -137,7 +138,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
       <label>Beca<select value={x.Beca||'Sin beca'} onChange={e=>{
        x.Beca=e.target.value
        x.BecaDescuento=isExempt(grants().items,x.Beca)?'100':'0'
-       if(!Number(x.Mensualidad))x.Mensualidad='1200'
+       if(!Number(x.Mensualidad))x.Mensualidad=academy().monthlyFee
        update()
       }}>{grantOptions(grants().items,x.Beca).map(g=><option key={g}>{g}</option>)}</select></label>
       {granted&&!free&&field('Descuento de la beca (%)','number','BecaDescuento',x,false,100)}
