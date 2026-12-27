@@ -31,6 +31,12 @@ export class Store{
   return {status:'ok'}
  }
 
+ // Escribe un registro nuevo y borra los anteriores: siempre queda solo el último.
+ async heartbeat(){
+  await this.db.query('WITH nuevo AS (INSERT INTO central.heartbeat DEFAULT VALUES RETURNING id) DELETE FROM central.heartbeat WHERE id < (SELECT id FROM nuevo)')
+  return {status:'ok'}
+ }
+
  // Cuentas y sesiones
  async addAccount(academyId:string|null,role:Role,name:string,email:string,password:string){
   const id=randomUUID(),address=email.trim().toLowerCase()

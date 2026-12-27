@@ -246,6 +246,17 @@ test('API',async t=>{
   // El mismo correo queda libre.
   assert.equal((await call('POST','login',undefined,{email:'borrar@prueba.test',password:secret})).status,401)
  })
+ await t.test('el latido escribe en la base y borra el anterior',async()=>{
+  const rows=async()=>(await db.query('SELECT id FROM central.heartbeat')).map((r:any)=>Number(r.id))
+  const first=await call('GET','latido')
+  assert.equal(first.status,200);assert.deepEqual(first.body,{status:'ok'})
+  const before=await rows()
+  assert.equal(before.length,1)
+  assert.equal((await call('GET','latido')).status,200)
+  const after=await rows()
+  assert.equal(after.length,1)
+  assert.ok(after[0]>before[0])
+ })
  await t.test('limita los intentos de inicio de sesión',async()=>{
   const statuses=[]
   for(let i=0;i<13;i++)statuses.push((await call('POST','login',undefined,{email:'no@prueba.test',password:'x'})).status)
