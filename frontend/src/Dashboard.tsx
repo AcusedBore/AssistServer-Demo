@@ -1,3 +1,4 @@
+import {ask} from './popup'
 import {useEffect,useState} from 'react'
 import {api} from './api'
 import {Account,enter} from './session'
@@ -51,7 +52,7 @@ export default function Dashboard(){
   await load()
  }
  async function toggle(a:Academy){
-  if(!confirm(a.active?'¿Dar de baja '+a.name+'? Sus usuarios no podrán entrar. No se borra nada y puedes reactivarla.':'¿Reactivar '+a.name+'?'))return
+  if(!await ask(a.active?'¿Dar de baja '+a.name+'? Sus usuarios no podrán entrar. No se borra nada y puedes reactivarla.':'¿Reactivar '+a.name+'?'))return
   if(demo)return setDemo({...demo,academies:demo.academies.map(x=>x.id===a.id?{...x,active:!x.active}:x)})
   try{await api('academies/'+a.id+'/active','PATCH',{active:!a.active});await load()}
   catch(error){tell((error as Error).message)}

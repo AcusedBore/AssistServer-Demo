@@ -1,3 +1,4 @@
+import {ask} from './popup'
 import {academy} from './academy'
 import {useState} from 'react'
 import {read,type Archer} from './archers/model'
@@ -49,11 +50,11 @@ export default function Billing({families}:{families:boolean}){
   edit(group);rename(group);notice('')
   pick(group?all.filter(a=>a.info.Familia===group).map(a=>a.id):[])
  }
- function save(remove=false){
+ async function save(remove=false){
   const group=remove?'':title.trim()
   if(!remove&&(!group||!ids.length||groups.some(g=>g!==editing&&norm(g)===norm(group))))
    return notice('Escribe un nombre único y selecciona al menos un integrante.')
-  if(remove&&!confirm('¿Desagrupar a los integrantes de '+editing+'? Se conservarán sus fichas y pagos.'))return
+  if(remove&&!await ask('¿Desagrupar a los integrantes de '+editing+'? Se conservarán sus fichas y pagos.'))return
   const changed=all.flatMap(a=>{
    const next=ids.includes(a.id)&&!remove?group:editing&&a.info.Familia===editing?'':undefined
    return next===undefined||next===(a.info.Familia??'')?[]:[{...a,info:{...a.info,Familia:next}}]
@@ -82,10 +83,10 @@ export default function Billing({families}:{families:boolean}){
  const matches=(s:string)=>norm(s).includes(norm(query))
  const shown=rows.filter(x=>(!filter||filter===x.status)&&matches(name(x.a)+' '+(x.a.info.Familia||'')))
  const visible=groups.filter(g=>matches(g)||all.some(a=>a.info.Familia===g&&matches(name(a))))
- function excuse(x:typeof rows[number]){
+ async function excuse(x:typeof rows[number]){
   const question=x.skip?'¿Volver a cobrar '+month+' a '+name(x.a)+'?'
    :'¿No cobrar '+month+' a '+name(x.a)+'? Quedará sin deuda ni recargo ese mes.'+(x.paid?' Lo que ya pagó se conserva.':'')
-  if(!canBill()||!confirm(question))return
+  if(!canBill()||!await ask(question))return
   saveArchers([{...x.a,info:{...x.a.info,SinCobro:toggleSkip(x.a.info,month)}}],all)
    .then(()=>{setPartial(null);notice(x.skip?'Se volverá a cobrar '+month+'.':'No se cobrará '+month+' a '+name(x.a)+'.');refresh(n=>n+1)})
    .catch((error:Error)=>notice(error.message))
@@ -106,12 +107,12 @@ export default function Billing({families}:{families:boolean}){
    .then(()=>{setAdjust(null);notice(amount===undefined?'Se restauró la cuota normal de '+month+'.':'Monto de '+month+' actualizado para '+name(x.a)+'.');refresh(n=>n+1)})
    .catch((error:Error)=>notice(error.message))
  }
- function record(x:typeof rows[number],amount:number,method:string){
+ async function record(x:typeof rows[number],amount:number,method:string){
   if(!method)return notice('Elige cómo pagó.')
   const movement=pay(x.a.id,month,date,method,netFee(x.a.info),x.history,amount,x.fixed)
   if(!movement)return notice('Escribe una cantidad mayor a cero y que no pase de '+money(x.due)+'.')
   const what=movement.partial?'abono':'pago'
-  if(confirm('¿Registrar '+what+' de '+money(amount)+' de '+name(x.a)+' para '+month+'? '+date+' · '+method))
+  if(await ask('¿Registrar '+what+' de '+money(amount)+' de '+name(x.a)+' para '+month+'? '+date+' · '+method))
    write(key,[...payments,movement],(movement.partial?'Abono':'Pago')+' registrado para '+name(x.a)+(movement.partial?'. Falta '+money(x.due-amount)+'.':'. Mes liquidado.'))
  }
  const tones={Pagada:'bg-emerald-100 text-emerald-800',Abonada:'bg-amber-100 text-amber-900',Pendiente:'bg-rose-100 text-rose-800',Exenta:'bg-slate-100 text-slate-700','No se cobra':'bg-sky-100 text-sky-800','Sin cuota':'bg-slate-100 text-slate-700'}
@@ -216,9 +217,9 @@ export default function Billing({families}:{families:boolean}){
      </form>}
      {x.history.map((p,i)=><div key={i} className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-600">
       <span>{p.date} · {p.method} · {p.partial?'Abono':'Pago'} <strong className="text-emerald-700">{money(p.amount)}</strong></span>
-      {finance&&<button className="text-red-700" onClick={()=>{
+      {finance&&<button className="text-red-700" onClick={async()=>{
        if(p.partial&&x.history.some(q=>!q.partial))return notice('Para anular este abono, anula primero el pago que liquidó el mes.')
-       if(confirm('¿Anular '+money(p.amount)+' de '+name(x.a)+' del '+p.date+'?'))write(key,payments.filter(q=>q!==p),'Movimiento anulado.')
+       if(await ask('¿Anular '+money(p.amount)+' de '+name(x.a)+' del '+p.date+'?'))write(key,payments.filter(q=>q!==p),'Movimiento anulado.')
       }}>Anular</button>}
      </div>)}
     </div>)}

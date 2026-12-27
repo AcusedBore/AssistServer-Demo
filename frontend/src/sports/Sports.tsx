@@ -1,3 +1,4 @@
+import {ask,fail} from '../popup'
 import {academy} from '../academy'
 import {Actions,canVisit} from '../Actions'
 import { useState } from 'react'
@@ -31,7 +32,7 @@ export default function Sports({page}:{page:string}){
    if(JSON.stringify(current.find(m=>m.id===item.id))!==JSON.stringify(capture??(draft?.title?draft:undefined)))throw Error('Hay cambios en otro equipo o pestaña. Actualiza la lista antes de guardar.')
    return [[key,JSON.stringify([item,...current.filter(e=>e.id!==item.id)])]]
   }).then(()=>{openScores(undefined);edit(undefined);tell(item.title+' · Guardado')})
-   .catch((error:Error)=>alert('No se pudo guardar. '+error.message))
+   .catch((error:Error)=>fail('No se pudo guardar. '+error.message))
  }
  return <main className="directory sports" id={page}>
   {capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:draft?<Editor initial={draft} list={list.filter(a=>!a.inactive||draft.rows.some(r=>r.id===a.id))} save={save} close={()=>edit(undefined)}/>:<>
@@ -64,18 +65,18 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  function change(id:string,values:Partial<Result>){
    patch({rows:e.rows.map(r=>r.id===id?{...r,...values}:r)})
  }
- function toggle(a:Archer){
+ async function toggle(a:Archer){
    const r=rows.get(a.id)
-   if(r&&(scored(r)||r.place)&&!confirm('¿Quitar a '+name(a)+' y su resultado al guardar?'))return
+   if(r&&(scored(r)||r.place)&&!await ask('¿Quitar a '+name(a)+' y su resultado al guardar?'))return
    patch({rows:r?e.rows.filter(x=>x.id!==a.id):[...e.rows,fresh(a)]})
  }
  const title=e.kind==='Control'?'control':'competencia'
  const filtered=list.filter(a=>name(a).toLowerCase().includes(q.toLowerCase().trim()))
- return <form onSubmit={ev=>{
+ return <form onSubmit={async ev=>{
    ev.preventDefault()
-   if(!e.title.trim()||!e.site.trim())return alert('Completa nombre y sede.')
-   if(e.rows.some(r=>!valid(r)))return alert('Revisa los puntajes y sus máximos.')
-   if(initial.title&&JSON.stringify(initial)!==JSON.stringify(e)&&!confirm('¿Guardar los cambios del evento, la convocatoria y los resultados?'))return
+   if(!e.title.trim()||!e.site.trim())return void fail('Completa nombre y sede.')
+   if(e.rows.some(r=>!valid(r)))return void fail('Revisa los puntajes y sus máximos.')
+   if(initial.title&&JSON.stringify(initial)!==JSON.stringify(e)&&!await ask('¿Guardar los cambios del evento, la convocatoria y los resultados?'))return
    save({...e,title:e.title.trim(),site:e.site.trim()})
  }}>
   <h1>{initial.title?'Editar':e.kind==='Control'?'Nuevo':'Nueva'} {title}</h1>
@@ -93,8 +94,8 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    <div className="filters">
     <button className="soft" type="button" disabled={!list.length} onClick={()=>patch({rows:list.map(a=>rows.get(a.id)??fresh(a))})}>Convocar a todos</button>
     <select aria-label="Distancia común" value={distance} onChange={v=>select(v.target.value)}>{options(distances)}</select>
-    <button type="button" className="soft" disabled={!rows.size} onClick={()=>{
-     if(!e.rows.some(scored)||confirm('¿Cambiar la distancia también en los resultados capturados?'))patch({rows:e.rows.map(r=>({...r,distance}))})
+    <button type="button" className="soft" disabled={!rows.size} onClick={async()=>{
+     if(!e.rows.some(scored)||await ask('¿Cambiar la distancia también en los resultados capturados?'))patch({rows:e.rows.map(r=>({...r,distance}))})
     }}>Aplicar distancia a todos</button>
    </div>
    <small>Deja los puntos vacíos si aún no ha tirado. Ajusta el máximo según la prueba.</small>
@@ -116,7 +117,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    })}
   </section>
   <footer className="sticky bottom-0 justify-end bg-white p-3">
-   <button type="button" className="soft" onClick={()=>{if(e===initial||confirm('¿Descartar los cambios?'))close()}}>Cancelar</button>
+   <button type="button" className="soft" onClick={async()=>{if(e===initial||await ask('¿Descartar los cambios?'))close()}}>Cancelar</button>
    <button className="primary">Guardar {title}</button>
   </footer>
  </form>
@@ -131,13 +132,13 @@ function Scores({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  function change(r:Result,field:'score'|'place',value:string){
   setChanges(new Map(changes).set(r.id,{score:r.score,place:r.place,[field]:value}))
  }
- return <form onSubmit={ev=>{
+ return <form onSubmit={async ev=>{
   ev.preventDefault()
   if(event.rows.some(r=>!valid(r)||(r.place&&(!Number.isSafeInteger(+r.place)||+r.place<1)))){
-    search('');alert('Revisa los puntos y lugares de los convocados.');return
+    search('');fail('Revisa los puntos y lugares de los convocados.');return
   }
   if(initial.rows.some((r,i)=>(r.score!==''&&r.score!==event.rows[i].score)||(r.place&&r.place!==event.rows[i].place))
-    &&!confirm('Vas a cambiar resultados guardados. ¿Continuar?'))return
+    &&!await ask('Vas a cambiar resultados guardados. ¿Continuar?'))return
   save(event)
  }}>
   <h1>Capturar resultados</h1>
@@ -154,7 +155,7 @@ function Scores({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    {!shown.length&&<p className="empty">Sin coincidencias.</p>}
   </section>
   <footer className="sticky bottom-0 justify-end bg-white p-3">
-   <button type="button" className="soft" onClick={()=>{if(!changes.size||confirm('¿Descartar los resultados sin guardar?'))close()}}>Cancelar</button>
+   <button type="button" className="soft" onClick={async()=>{if(!changes.size||await ask('¿Descartar los resultados sin guardar?'))close()}}>Cancelar</button>
    <button className="primary">Guardar resultados</button>
   </footer>
  </form>

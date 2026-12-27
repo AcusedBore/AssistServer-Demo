@@ -1,3 +1,4 @@
+import {ask,fail} from './popup'
 import {academy} from './academy'
 import {base} from './scope.ts'
 import {commit} from './cloud'
@@ -42,7 +43,7 @@ export default function Coaches(){
       setInactive(!!item.inactive);search('')
       tell(name(item)+' · Ficha guardada')
       edit(undefined)
-    }).catch((error:Error)=>alert('No se pudo guardar. '+error.message))
+    }).catch((error:Error)=>fail('No se pudo guardar. '+error.message))
   }
   return <main className="directory" id="entrenadores">
     <div className="heading"><h1>Entrenadores</h1>
@@ -66,7 +67,7 @@ function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info
   const [birth,setBirth]=useState(initial.info.Nacimiento||'')
   const dirty=useRef(false)
   useEffect(()=>{dialog.current?.showModal()},[])
-  function cancel(){if(!dirty.current||confirm('¿Descartar los cambios sin guardar?'))close()}
+  async function cancel(){if(!dirty.current||await ask('¿Descartar los cambios sin guardar?'))close()}
   function input(label:string,type='text',required=false){
     return <label>{label}{required?' *':''}<input type={type} name={label} defaultValue={initial.info[label]}
       required={required} pattern={required?'.*\\S.*':undefined}/></label>
@@ -76,7 +77,7 @@ function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info
       e.preventDefault()
       const info:Fields={}
       new FormData(e.currentTarget).forEach((v,k)=>info[k]=String(v).trim())
-      if(!info.Nombre||!info.Apellidos)return alert('Completa nombre y apellidos.')
+      if(!info.Nombre||!info.Apellidos)return void fail('Completa nombre y apellidos.')
       save(info)
     }}>
       <div className="heading top"><h2 id="coach-title">{initial.info.Nombre?'Editar entrenador':'Agregar entrenador'}</h2>

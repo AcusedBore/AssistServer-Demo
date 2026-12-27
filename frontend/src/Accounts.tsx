@@ -1,3 +1,4 @@
+import {ask} from './popup'
 import {useEffect,useState} from 'react'
 import {api} from './api'
 import {currentRole} from './Actions'
@@ -13,7 +14,7 @@ export default function Accounts(){
  useEffect(()=>{load()},[])
  const assignable=currentRole()==='Superadministrador'?['owner','admin','coach']:['admin','coach']
  async function remove(u:User){
-  if(!confirm('¿Eliminar la cuenta de '+u.name+' ('+u.email+')? Ya no podrá entrar y no se puede deshacer.'))return
+  if(!await ask('¿Eliminar la cuenta de '+u.name+' ('+u.email+')? Ya no podrá entrar y no se puede deshacer.'))return
   try{await api('users/'+u.id,'DELETE');tell('Cuenta eliminada.');load()}
   catch(error){tell((error as Error).message)}
  }
