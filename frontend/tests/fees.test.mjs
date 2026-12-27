@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rate,account,pay,netFee,skipped,toggleSkip,monthAmount,setMonthAmount} from '../src/fees.ts'
+import {rate,account,pay,netFee,skipped,toggleSkip,monthAmount,setMonthAmount,extraHours,extraAmount,setExtraHours,monthlyAccount,payMonth} from '../src/fees.ts'
 
 test('el monto puesto a mano se cobra sin recargo y resta lo ya pagado',()=>{
  const info={Cuotas:setMonthAmount({},'2026-12','800')}
@@ -58,4 +58,61 @@ test('los pagos anteriores siguen contando como liquidados aunque suba la cuota'
 test('exenta y sin cuota no deben nada',()=>{
  assert.deepEqual([account('0',month,'2026-12-25',[]).status,account(undefined,month,'2026-12-25',[]).status],['Exenta','Sin cuota'])
  assert.equal(account('',month,'2026-12-25',[]).due,0)
+})
+
+test('horas extra por mes: guarda horas fraccionadas y conserva otros datos',()=>{
+ const info=setExtraHours({Mensualidad:'1200',Cuotas:'2027-01:900'},month,1.5,175.5)
+ const restored=JSON.parse(JSON.stringify(info))
+ assert.deepEqual(extraHours(restored,month),{hours:1.5,price:175.5})
+ assert.equal(extraAmount(extraHours(restored,month)),26325)
+ assert.deepEqual(extraHours(restored,'2027-01'),{hours:0,price:0})
+ assert.equal(restored.Cuotas,'2027-01:900')
+ assert.equal(setExtraHours(restored,month,0,0).Mensualidad,'1200')
+ assert.deepEqual(extraHours(setExtraHours(restored,month,0,0),month),{hours:0,price:0})
+})
+
+test('las horas extra no llevan recargo ni beca y no cambian la cuota de otro mes',()=>{
+ const info=setExtraHours({Mensualidad:'1000',BecaDescuento:'50'},month,2,100)
+ const bill=monthlyAccount(info,month,'2026-12-20',[])
+ assert.deepEqual([bill.monthlyDue,bill.extraDue,bill.due],[75000,20000,95000])
+ assert.equal(monthlyAccount(info,'2027-01','2027-01-03',[]).due,50000)
+ const fixed={...info,Cuotas:setMonthAmount(info,month,'800')}
+ assert.equal(monthlyAccount(fixed,month,'2026-12-20',[]).due,100000)
+ for(const special of [{...info,BecaDescuento:'100'},{...info,SinCobro:month}]){
+  assert.equal(monthlyAccount(special,month,'2026-12-20',[]).due,20000)
+ }
+})
+
+test('abonar y liquidar cubren mensualidad primero y horas extra después',()=>{
+ const info=setExtraHours({Mensualidad:'1000'},month,2,100)
+ const first=payMonth('a',info,month,'2026-12-03','Efectivo',[],110000)
+ assert.equal(first.length,2)
+ assert.deepEqual(first.map(p=>[p.kind,p.amount,p.partial]),[[undefined,100000,false],['extra',10000,true]])
+ const bill=monthlyAccount(info,month,'2026-12-20',first)
+ assert.deepEqual([bill.paid,bill.due,bill.status],[110000,10000,'Abonada'])
+ const last=payMonth('a',info,month,'2026-12-20','Transferencia',first,10000)
+ assert.equal(last[0].kind,'extra')
+ assert.equal(last[0].rate,0)
+ assert.equal(monthlyAccount(info,month,'2026-12-20',[...first,...last]).status,'Pagada')
+ for(const bad of [0,-1,10001,1.5,NaN])assert.equal(payMonth('a',info,month,'2026-12-20','Efectivo',first,bad),null)
+})
+
+test('agregar horas después de liquidar no altera pagos anteriores ni da el cargo por pagado',()=>{
+ const old={id:'a',month,date:'2026-12-02',amount:100000,method:'Efectivo',rate:0}
+ const info=setExtraHours({Mensualidad:'1000'},month,3,150)
+ assert.equal(monthlyAccount(info,month,'2026-12-20',[old]).due,45000)
+ const extra=payMonth('a',info,month,'2026-12-20','Efectivo',[old],45000)
+ assert.equal(monthlyAccount(info,month,'2026-12-20',[old,...extra]).status,'Pagada')
+ const increased=setExtraHours(info,month,4,150,45000)
+ assert.equal(monthlyAccount(increased,month,'2026-12-20',[old,...extra]).due,15000)
+ assert.equal(old.amount,100000)
+ assert.throws(()=>setExtraHours(info,month,2,150,45000),/menor/)
+ assert.throws(()=>setExtraHours(info,month,0,0,45000),/menor/)
+})
+
+test('rechaza horas y tarifas inválidas antes de guardar',()=>{
+ for(const [hours,price] of [[-1,100],[NaN,100],[Infinity,100],[745,100],[1,-1],[1,NaN],[1,0],[1,1000001]])
+  assert.throws(()=>setExtraHours({},month,hours,price))
+ assert.throws(()=>setExtraHours({},'2026-13',1,100))
+ assert.throws(()=>extraHours({'HorasExtra · 2026-12':'{}'},month))
 })
