@@ -1,3 +1,4 @@
+import {ask,fail} from '../popup'
 import {categories,category as division} from '../Categories'
 import {currentRole} from '../Actions'
 import {rights} from '../records'
@@ -36,7 +37,7 @@ export default function Archers(){
  async function save(a:Archer){
   let duplicated=false
   try{duplicated=await saveArchers([a],list)}
-  catch(error){return alert((error as Error).message)}
+  catch(error){return void fail((error as Error).message)}
   setInactive(!!a.inactive);setList(read());edit(undefined);search('');filterBy('');setMode('');setMessage(full(a.info)+' · Guardado'+(duplicated?' · Revisa: ya había otro arquero con el mismo nombre y fecha de nacimiento':''))
  }
  const families=!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]
@@ -81,7 +82,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
  const free=billing&&isExempt(grants().items,x.Beca)
  useEffect(()=>{dialog.current?.showModal()},[])
  function update(){touch(true);set({...a})}
- function cancel(){if(!dirty||confirm('¿Descartar los cambios sin guardar?'))close()}
+ async function cancel(){if(!dirty||await ask('¿Descartar los cambios sin guardar?'))close()}
  function field(label:string,options:string[]|string='text',key=label,obj=x,required=false,max?:number|string){
   const props={required,value:obj[key]||'',onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>)=>{
     obj[key]=e.target.value;update()
@@ -94,7 +95,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
  }
  function submit(){
   x.Nombre=x.Nombre.trim();x.Apellidos=x.Apellidos.trim()
-  if(!x.Nombre||!x.Apellidos)return alert('Escribe nombre y apellidos.')
+  if(!x.Nombre||!x.Apellidos)return void fail('Escribe nombre y apellidos.')
   if(billing&&x.Familia)x.Familia=families.find(n=>normalize(n)===normalize(x.Familia))||x.Familia.trim()
   const result=structuredClone(a)
   if(!minor)for(const key in result.info)if(/^(Padre|Madre) · /.test(key))delete result.info[key]
@@ -158,8 +159,8 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
     <details><summary>Equipo</summary>
      <div className="filters">{a.kits.map((item,i)=><button type="button" key={i} className={idx===i?'primary':'soft'} onClick={()=>choose(i)}>{i===a.primary?'★ ':''}{item.mode} · {i+1}</button>)}
      <button type="button" className="soft" onClick={()=>{choose(a.kits.length);a.kits.push(kit(k?.mode||x.Modalidad||modes[0]));update()}}>+ Agregar equipo</button></div>
-     {k?<><button type="button" className="soft" onClick={()=>{
-       if(!confirm('¿Quitar este equipo y su historial al guardar la ficha? Los resultados se conservarán.'))return
+     {k?<><button type="button" className="soft" onClick={async()=>{
+       if(!await ask('¿Quitar este equipo y su historial al guardar la ficha? Los resultados se conservarán.'))return
        x.Modalidad=a.kits[a.primary].mode
        a.kits.splice(idx,1)
        if(idx===a.primary)a.primary=0

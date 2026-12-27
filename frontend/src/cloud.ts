@@ -1,3 +1,4 @@
+import {fail} from './popup'
 // La base de datos manda; el navegador solo guarda una copia para que las pantallas lean.
 import {api,ApiError,type Me} from './api'
 import {base} from './scope'
@@ -64,7 +65,7 @@ export function connect(role:Me['role'],demo:boolean){
   // Lo que no se pudo subir queda apartado y se reintenta al volver a entrar.
   localStorage.setItem(done,JSON.stringify([...new Set([...before,...keys().filter(k=>k.startsWith(stash)).map(k=>k.slice(stash.length))])]))
   await load()
-  if(failed)alert('Parte de lo guardado en este navegador no se pudo subir a la base. Se conserva aquí y se intentará de nuevo al volver a entrar.')
+  if(failed)fail('Parte de lo guardado en este navegador no se pudo subir a la base. Se conserva aquí y se intentará de nuevo al volver a entrar.')
  })
 }
 

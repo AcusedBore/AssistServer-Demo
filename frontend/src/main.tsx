@@ -1,3 +1,4 @@
+import PopupHost from './PopupHost'
 import {canVisit} from './Actions'
 import Session from './session'
 import Accounts from './Accounts'
@@ -93,4 +94,4 @@ function App(){
  if(hash==='#cumpleanos')return <Birthdays/>
  return hash==='#arqueros'?<Archers/>:<Dashboard/>
 }
-createRoot(document.getElementById('root')!).render(<Session><AppLayout><App/></AppLayout></Session>)
+createRoot(document.getElementById('root')!).render(<><Session><AppLayout><App/></AppLayout></Session><PopupHost/></>)

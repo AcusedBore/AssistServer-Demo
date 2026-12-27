@@ -1,3 +1,4 @@
+import {fail} from './popup'
 import {meets} from './sports/model'
 import {useState,useEffect} from 'react'
 import {Actions,Status,currentRole,canVisit} from './Actions'
@@ -46,7 +47,7 @@ export default function Registry({users}:{users:boolean}){
    e.preventDefault()
    const values=new FormData(e.currentTarget)
    const item={...draft,...Object.fromEntries(values),title:String(values.get('title')).trim()}
-   if(!item.title)return alert('Escribe un nombre.')
+   if(!item.title)return void fail('Escribe un nombre.')
    commit(()=>{
     const data=records<RecordItem>(group)
     if(JSON.stringify(data.find(x=>x.id===draft.id))!==JSON.stringify(draft.title?draft:undefined))throw Error('El registro cambió. Recarga la lista.')
@@ -54,7 +55,7 @@ export default function Registry({users}:{users:boolean}){
    }).then(()=>{
     if(!users)search(item.day<dateKey(now)?item.title:'')
     set(!!item.inactive);edit(undefined)
-   }).catch((error:Error)=>alert('No se pudo guardar. '+error.message))
+   }).catch((error:Error)=>fail('No se pudo guardar. '+error.message))
   }}>
    <label>Nombre <input required name="title" defaultValue={draft.title}/></label>
    {users?<label>Rol <select name="role" defaultValue={draft.role}>{assignable.map(r=><option key={r}>{r}</option>)}</select></label>:

@@ -1,3 +1,4 @@
+import {ask,fail} from './popup'
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
 import {api,ApiError,profile,type Me} from './api'
 import {setRole} from './Actions'
@@ -34,7 +35,7 @@ export async function enter(academyId:string|null){
   const me=await profile('context','POST',{academyId})
   location.hash=''
   scoped(me)
- }catch(error){alert((error as Error).message)}
+ }catch(error){fail((error as Error).message)}
 }
 
 export default function Session({children}:{children:ReactNode}){
@@ -96,7 +97,7 @@ export function Account(){
  if(!me)return null
  return <div className="ml-auto flex items-center gap-3 text-xs text-slate-600">
   <span>{me.name} · {labels[me.role]}</span>
-  <button className="font-medium text-blue-800" onClick={()=>{if(confirm('¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()}}>Cerrar sesión</button>
+  <button className="font-medium text-blue-800" onClick={async()=>{if(await ask('¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()}}>Cerrar sesión</button>
  </div>
 }
 

@@ -1,3 +1,4 @@
+import {fail} from './popup'
 import {canVisit} from './Actions'
 import {category as division} from './Categories'
 import {academy,labels} from './academy'
@@ -29,7 +30,7 @@ export default function Roll(){
    link.download='ARCM-asistencia-'+range+'.pdf'
    document.body.append(link);link.click();link.remove()
    setTimeout(()=>URL.revokeObjectURL(link.href),60000)
-  }catch{alert('No se pudo generar el PDF. Revisa la asistencia del periodo e inténtalo otra vez.')}
+  }catch{fail('No se pudo generar el PDF. Revisa la asistencia del periodo e inténtalo otra vez.')}
   finally{setBusy(false)}
  }
  const [query,search]=useState('')
@@ -58,7 +59,7 @@ export default function Roll(){
   // Si otro equipo marcó al mismo tiempo, se vuelve a aplicar sobre su lista.
   commit(()=>[[keyFor(day),JSON.stringify(change(visitsOn(day),{archerId:a.id,field:where},present))]],true)
    .then(()=>tell(present?name(a)+': asistencia en '+placeName(where)+', '+when+'.':'Se quitó la asistencia de '+name(a)+'.'))
-   .catch((error:Error)=>alert('No se pudo guardar la asistencia. '+error.message))
+   .catch((error:Error)=>fail('No se pudo guardar la asistencia. '+error.message))
  }
  function row(a:Archer){
   const at=here.get(a.id)
@@ -73,7 +74,7 @@ export default function Roll(){
   try{
    await saveArchers([a],read())
    edit(undefined);search(name(a));tell('Arquero agregado. Pulsa Registrar si asistió.')
-  }catch(error){alert((error as Error).message)}
+  }catch(error){fail((error as Error).message)}
  }
  return <main className="directory" id="asistencia">
   <div className="heading"><h1>Asistencia</h1>

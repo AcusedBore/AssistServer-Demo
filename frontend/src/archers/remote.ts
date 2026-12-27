@@ -1,3 +1,4 @@
+import {ask,fail} from '../popup'
 import {api} from '../api'
 import {base} from '../scope.ts'
 import {read,setArchers,type Archer} from './model'
@@ -34,7 +35,7 @@ export const removeArcher=(id:string)=>api('archers/'+id,'DELETE')
 export async function uploadLocal(){
  let list:Archer[]
  try{list=JSON.parse(localStorage.getItem(local)??'[]')}catch{return}
- if(!list.length||!confirm('Hay '+list.length+' arqueros guardados solo en este navegador. ¿Subirlos a la base de tu academia?'))return
+ if(!list.length||!await ask('Hay '+list.length+' arqueros guardados solo en este navegador. ¿Subirlos a la base de tu academia?'))return
  const known=new Set(read().map(a=>a.id))
  const failed:Archer[]=[]
  for(const a of list.filter(a=>!known.has(a.id))){
@@ -43,7 +44,7 @@ export async function uploadLocal(){
    if(a.inactive)await setArcherActive(a.id,false)
   }catch{failed.push(a)}
  }
- if(failed.length){localStorage.setItem(local,JSON.stringify(failed));alert(failed.length+' fichas no se pudieron subir; se conservan en este navegador.')}
+ if(failed.length){localStorage.setItem(local,JSON.stringify(failed));fail(failed.length+' fichas no se pudieron subir; se conservan en este navegador.')}
  else localStorage.removeItem(local)
  await loadArchers(false)
 }
