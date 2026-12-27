@@ -141,6 +141,24 @@ test('API',async t=>{
   // El Dueño sí anula.
   assert.equal((await put(owner,['payments.v1',2,[]])).status,200)
  })
+ await t.test('horas extra y sus pagos se conservan con las rutas existentes',async()=>{
+  const info={...archer('Xiomara').info,'HorasExtra · 2026-12':JSON.stringify({hours:1.5,price:200})}
+  assert.equal((await call('PUT','archers/'+id,owner,{...archer('Xiomara'),info})).status,200)
+  const saved=(await call('GET','archers',admin)).body.find((a:any)=>a.id===id)
+  assert.deepEqual(JSON.parse(saved.info['HorasExtra · 2026-12']),{hours:1.5,price:200})
+  assert.equal(saved.info['HorasExtra · 2027-01'],undefined)
+  assert.deepEqual((await call('GET','archers',other)).body,[])
+  const docs=(await call('GET','docs',owner)).body
+  const before=docs.find((d:any)=>d.key==='payments.v1')
+  const payment={id,month:'2026-12',date:'2026-12-26',amount:30000,method:'Efectivo',rate:0,kind:'extra',partial:false}
+  const result=await call('PUT','docs',admin,{changes:[{key:'payments.v1',version:before.version,value:[...before.value,payment]}]})
+  assert.equal(result.status,200)
+  const fromAnotherAccount=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='payments.v1')
+  assert.deepEqual(fromAnotherAccount.value.at(-1),payment)
+  assert.equal((await call('GET','docs',coach)).body.some((d:any)=>d.key==='payments.v1'),false)
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'payments.v1',version:fromAnotherAccount.version,value:before.value}]})).status,200)
+  assert.equal((await call('PUT','archers/'+id,owner,archer('Xiomara'))).status,200)
+ })
  await t.test('editar y eliminar usuarios respeta los perfiles',async()=>{
   const list=(await call('GET','users',owner)).body
   const find=(role:string)=>list.find((u:any)=>u.role===role)

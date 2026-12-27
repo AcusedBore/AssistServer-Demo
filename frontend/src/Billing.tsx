@@ -8,7 +8,7 @@ import {base,rights} from './records'
 import {commit} from './cloud'
 import {currentRole} from './Actions'
 import {canBill} from './archers/Archers'
-import {account,monthAmount,netFee,pay,setMonthAmount,skipped,toggleSkip,type Payment} from './fees'
+import {monthlyAccount,payMonth,setExtraHours,setMonthAmount,toggleSkip,type Payment} from './fees'
 
 const key=base+'payments.v1'
 const money=(n:number)=>(n/100).toLocaleString('es-MX',{style:'currency',currency:'MXN'})
@@ -18,7 +18,7 @@ const ways=['Efectivo','Transferencia','Tarjeta','Otro']
 export default function Billing({families}:{families:boolean}){
  const today=dateKey(new Date())
  const {finance}=rights(currentRole())
- const [month,period]=useState(today.slice(0,7))
+ const [month,setMonth]=useState(today.slice(0,7))
  const [date,when]=useState(today)
  const [query,search]=useState('')
  const [filter,select]=useState('')
@@ -27,7 +27,10 @@ export default function Billing({families}:{families:boolean}){
  const [ids,pick]=useState<string[]>([])
  const [partial,setPartial]=useState<{id:string,all:boolean,text:string,method:string}|null>(null)
  const [message,notice]=useState('')
- const [adjust,setAdjust]=useState<{id:string,total:string,owed:string}|null>(null)
+ const [adjust,setAdjust]=useState<{id:string,total:string}|null>(null)
+ const [extra,setExtra]=useState<{id:string,hours:string,price:string}|null>(null)
+ const [saving,setSaving]=useState(false)
+ function period(value:string){if(saving)return;setMonth(value);setAdjust(null);setExtra(null);setPartial(null);notice('')}
  const [,refresh]=useState(0)
  const all=read()
  const groups=[...new Set(all.map(a=>a.info.Familia).filter(Boolean))].sort()
@@ -64,9 +67,8 @@ export default function Billing({families}:{families:boolean}){
  }
  const rows=all.map(a=>{
   const history=payments.filter(p=>p.id===a.id&&p.month===month)
-  const fixed=monthAmount(a.info,month),bill=account(netFee(a.info),month,date,history,fixed),skip=skipped(a.info,month)&&bill.status!=='Pagada'
-  return {a,history,skip,fixed,...bill,...(skip?{due:0,status:'No se cobra' as const}:{})}
- }).filter(x=>!x.a.inactive||x.history.length||x.skip)
+  return {a,history,...monthlyAccount(a.info,month,date,history)}
+ }).filter(x=>!x.a.inactive||x.history.length||x.skip||x.extraTotal)
  const total=(list:number[])=>list.reduce((s,n)=>s+n,0)
  const collected=total(rows.map(x=>x.paid)),owed=total(rows.map(x=>x.due))
  const progress=collected+owed?Math.round(100*collected/(collected+owed)):0
@@ -84,8 +86,8 @@ export default function Billing({families}:{families:boolean}){
  const shown=rows.filter(x=>(!filter||filter===x.status)&&matches(name(x.a)+' '+(x.a.info.Familia||'')))
  const visible=groups.filter(g=>matches(g)||all.some(a=>a.info.Familia===g&&matches(name(a))))
  async function excuse(x:typeof rows[number]){
-  const question=x.skip?'¿Volver a cobrar '+month+' a '+name(x.a)+'?'
-   :'¿No cobrar '+month+' a '+name(x.a)+'? Quedará sin deuda ni recargo ese mes.'+(x.paid?' Lo que ya pagó se conserva.':'')
+  const question=x.skip?'¿Volver a cobrar la mensualidad de '+month+' a '+name(x.a)+'?'
+   :'¿No cobrar la mensualidad de '+month+' a '+name(x.a)+'? Las horas extra se conservan y se cobran aparte.'+(x.paid?' Lo que ya pagó se conserva.':'')
   if(!canBill()||!await ask(question))return
   saveArchers([{...x.a,info:{...x.a.info,SinCobro:toggleSkip(x.a.info,month)}}],all)
    .then(()=>{setPartial(null);notice(x.skip?'Se volverá a cobrar '+month+'.':'No se cobrará '+month+' a '+name(x.a)+'.');refresh(n=>n+1)})
@@ -93,27 +95,42 @@ export default function Billing({families}:{families:boolean}){
  }
  // Abonar y Liquidar abren el mismo formulario, que pregunta cómo pagó.
  function charge(id:string,all:boolean){
-  notice('');setAdjust(null)
+  notice('');setAdjust(null);setExtra(null)
   setPartial(partial?.id===id&&partial.all===all?null:{id,all,text:'',method:''})
  }
  function startAdjust(x:typeof rows[number]){
-  notice('');setPartial(null)
-  setAdjust(adjust?.id===x.a.id?null:{id:x.a.id,total:((x.paid+x.due)/100).toString(),owed:(x.due/100).toString()})
+  notice('');setPartial(null);setExtra(null)
+  setAdjust(adjust?.id===x.a.id?null:{id:x.a.id,total:((x.monthlyPaid+x.monthlyDue)/100).toString()})
  }
- // La cuota del mes y lo que debe van ligados: debe = cuota − lo ya pagado.
+ // El saldo se calcula a partir del monto del mes y los pagos registrados.
  function saveAmount(x:typeof rows[number],amount?:string){
-  if(!canBill())return
+  if(!rights(currentRole()).finance||saving)return
+  if(amount!==undefined&&(!Number.isFinite(Number(amount))||Number(amount)<x.monthlyPaid/100))return notice('El monto no puede ser menor a la mensualidad ya pagada.')
+  setSaving(true)
   saveArchers([{...x.a,info:{...x.a.info,Cuotas:setMonthAmount(x.a.info,month,amount)}}],all)
    .then(()=>{setAdjust(null);notice(amount===undefined?'Se restauró la cuota normal de '+month+'.':'Monto de '+month+' actualizado para '+name(x.a)+'.');refresh(n=>n+1)})
-   .catch((error:Error)=>notice(error.message))
+   .catch((error:Error)=>notice(error.message)).finally(()=>setSaving(false))
+ }
+ function startExtra(x:typeof rows[number]){
+  notice('');setPartial(null);setAdjust(null)
+  setExtra(extra?.id===x.a.id?null:{id:x.a.id,hours:String(x.extra.hours),price:String(x.extra.price)})
+ }
+ async function saveExtra(x:typeof rows[number]){
+  if(!rights(currentRole()).finance||!extra||saving)return
+  try{
+   const info=setExtraHours(x.a.info,month,Number(extra.hours),Number(extra.price),x.extraPaid)
+   setSaving(true)
+   await saveArchers([{...x.a,info}],all)
+   setExtra(null);notice('Horas extra de '+month+' guardadas para '+name(x.a)+'.');refresh(n=>n+1)
+  }catch(error){notice('No se guardó. '+(error as Error).message)}finally{setSaving(false)}
  }
  async function record(x:typeof rows[number],amount:number,method:string){
   if(!method)return notice('Elige cómo pagó.')
-  const movement=pay(x.a.id,month,date,method,netFee(x.a.info),x.history,amount,x.fixed)
-  if(!movement)return notice('Escribe una cantidad mayor a cero y que no pase de '+money(x.due)+'.')
-  const what=movement.partial?'abono':'pago'
+  const movements=payMonth(x.a.id,x.a.info,month,date,method,x.history,amount)
+  if(!movements)return notice('Escribe una cantidad mayor a cero y que no pase de '+money(x.due)+'.')
+  const isPartial=amount<x.due,what=isPartial?'abono':'pago'
   if(await ask('¿Registrar '+what+' de '+money(amount)+' de '+name(x.a)+' para '+month+'? '+date+' · '+method))
-   write(key,[...payments,movement],(movement.partial?'Abono':'Pago')+' registrado para '+name(x.a)+(movement.partial?'. Falta '+money(x.due-amount)+'.':'. Mes liquidado.'))
+   write(key,[...payments,...movements],(isPartial?'Abono':'Pago')+' registrado para '+name(x.a)+(isPartial?'. Falta '+money(x.due-amount)+'.':'. Mes liquidado.'))
  }
  const tones={Pagada:'bg-emerald-100 text-emerald-800',Abonada:'bg-amber-100 text-amber-900',Pendiente:'bg-rose-100 text-rose-800',Exenta:'bg-slate-100 text-slate-700','No se cobra':'bg-sky-100 text-sky-800','Sin cuota':'bg-slate-100 text-slate-700'}
  return <main className="directory">
@@ -165,7 +182,7 @@ export default function Billing({families}:{families:boolean}){
    </>}
    <section>
     <div className="filters">
-     <label>Periodo <input type="month" value={month} onChange={e=>{if(e.target.value)period(e.target.value)}}/></label>
+     <label>Periodo <input type="month" disabled={saving} value={month} onChange={e=>{if(e.target.value)period(e.target.value)}}/></label>
      <label>Fecha de pago <input type="date" max={today} value={date} onChange={e=>when(e.target.value&&e.target.value<=today?e.target.value:today)}/></label>
     </div>
     <small>Recargo según fecha de pago · 1–5 sin recargo · 6–10 +20% · 11–15 +30% · desde el 16 +50%</small>
@@ -186,25 +203,37 @@ export default function Billing({families}:{families:boolean}){
      <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-56 flex-1">
        <strong>{name(x.a)}</strong> <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-medium '+tones[x.status]}>{x.status}</span>
-       <p className="text-sm text-slate-500">{x.a.info.Familia||'Individual'}{x.a.info.Beca&&x.a.info.Beca!=='Sin beca'?' · '+x.a.info.Beca:''}{x.paid?' · pagó '+money(x.paid):''}{x.due&&x.rate?' · incluye '+x.rate+'% de recargo':''}{x.fixed!==undefined&&!x.skip?' · monto ajustado':''}</p>
+       <p className="text-sm text-slate-500">{x.a.info.Familia||'Individual'}{x.a.info.Beca&&x.a.info.Beca!=='Sin beca'?' · '+x.a.info.Beca:''}{x.paid?' · pagó '+money(x.paid):''}{x.monthlyDue&&x.rate?' · incluye '+x.rate+'% de recargo':''}{x.fixed!==undefined&&!x.skip?' · monto ajustado':''}</p>
       </div>
-      {x.skip?finance&&<button className="soft" onClick={()=>excuse(x)}>Volver a cobrar</button>:x.due?<div className="flex flex-wrap items-center gap-3">
+      {x.skip&&finance&&<button className="soft" onClick={()=>excuse(x)}>Volver a cobrar mensualidad</button>}
+      {x.due?<div className="flex flex-wrap items-center gap-3">
        <strong className="text-rose-700">Debe {money(x.due)}</strong>
        <button className="soft" aria-expanded={partial?.id===x.a.id&&!partial.all} onClick={()=>charge(x.a.id,false)}>Abonar</button>
        <button className="primary" aria-expanded={partial?.id===x.a.id&&partial.all} onClick={()=>charge(x.a.id,true)}>Liquidar</button>
-       {finance&&<button className="text-slate-600 underline" onClick={()=>excuse(x)}>No cobrar este mes</button>}
+       {finance&&!x.skip&&<button className="text-slate-600 underline" onClick={()=>excuse(x)}>No cobrar mensualidad este mes</button>}
       </div>:x.status==='Sin cuota'?<a href="#arqueros" className="soft">Definir en Arqueros</a>:null}
       {finance&&!x.skip&&<button className="soft" aria-expanded={adjust?.id===x.a.id} onClick={()=>startAdjust(x)}>Editar monto</button>}
+      {finance&&<button className="soft" disabled={saving} aria-expanded={extra?.id===x.a.id} onClick={()=>startExtra(x)}>Horas extra</button>}
      </div>
+     {(x.extraTotal>0||x.extra.hours>0)&&<p className="mt-2 text-sm text-slate-600">Horas extra de {month}: {x.extra.hours} h × {money(Math.round(x.extra.price*100))} = {money(x.extraTotal)} · pagado {money(x.extraPaid)} · pendiente {money(x.extraDue)}</p>}
+     {x.skip&&x.extraDue>0&&<small>No se cobra la mensualidad; las horas extra se pagan por separado.</small>}
+     {extra?.id===x.a.id&&<form className="filters" onSubmit={e=>{e.preventDefault();void saveExtra(x)}}>
+      <fieldset disabled={saving} className="filters"><legend>Horas extra de {month}</legend>
+       <label>Total de horas del mes <input autoFocus required type="number" min="0" max="744" step="0.01" value={extra.hours} onChange={e=>setExtra({...extra,hours:e.target.value})}/></label>
+       <label>Precio por hora (MXN) <input required type="number" min={Number(extra.hours)>0?'0.01':'0'} max="1000000" step="0.01" value={extra.price} onChange={e=>setExtra({...extra,price:e.target.value})}/></label>
+       <p>Total: {money(Math.round(Number(extra.hours)*Math.round(Number(extra.price)*100))||0)}</p>
+       <button className="primary">{saving?'Guardando…':'Guardar horas extra'}</button>
+       <button type="button" className="soft" onClick={()=>setExtra(null)}>Cancelar</button>
+       <small>Actualiza el total de horas de este mes. No lleva recargo ni descuento de beca. Los abonos cubren primero la mensualidad y después las horas extra. Para retirar el cargo, indica 0 horas; no puede quedar por debajo de lo ya pagado.</small>
+      </fieldset>
+     </form>}
      {adjust?.id===x.a.id&&!x.skip&&<form className="filters" onSubmit={e=>{e.preventDefault();saveAmount(x,String(Math.round(Number(adjust.total)*100)/100))}}>
-      <label>A cobrar en {month} <input autoFocus required type="number" min={x.paid/100} step="0.01" value={adjust.total}
-       onChange={e=>setAdjust({id:x.a.id,total:e.target.value,owed:e.target.value===''?'':String(Math.max(0,Math.round(Number(e.target.value)*100)-x.paid)/100)})}/></label>
-      <label>Debe <input required type="number" min="0" step="0.01" value={adjust.owed}
-       onChange={e=>setAdjust({id:x.a.id,owed:e.target.value,total:e.target.value===''?'':String((Math.round(Number(e.target.value)*100)+x.paid)/100)})}/></label>
-      <button className="primary">Guardar monto</button>
+      <label>Mensualidad a cobrar en {month} <input autoFocus required disabled={saving} type="number" min={x.monthlyPaid/100} step="0.01" value={adjust.total}
+       onChange={e=>setAdjust({id:x.a.id,total:e.target.value})}/></label>
+      <button className="primary" disabled={saving}>Guardar monto</button>
       {x.fixed!==undefined&&<button type="button" className="soft" onClick={()=>saveAmount(x)}>Volver a la cuota normal</button>}
       <button type="button" className="soft" onClick={()=>setAdjust(null)}>Cancelar</button>
-      <small>El monto que escribas se cobra tal cual, sin recargo.{x.paid?' Ya pagó '+money(x.paid)+'.':''}</small>
+      <small>El monto que escribas se cobra tal cual, sin recargo. Las horas extra se calculan aparte.{x.monthlyPaid?' Ya pagó '+money(x.monthlyPaid)+' de mensualidad.':''}</small>
      </form>}
      {partial?.id===x.a.id&&!!x.due&&<form key={partial.all?'all':'part'} className="filters" onSubmit={e=>{e.preventDefault();record(x,partial.all?x.due:Math.round(Number(partial.text)*100),partial.method)}}>
       {!partial.all&&<label>Cantidad del abono <input autoFocus required type="number" min="0.01" step="0.01" max={x.due/100} value={partial.text} onChange={e=>setPartial({...partial,text:e.target.value})}/></label>}
@@ -216,9 +245,9 @@ export default function Billing({families}:{families:boolean}){
       {!partial.all&&<small>{Number(partial.text)>0&&Number(partial.text)*100<=x.due?'Quedaría debiendo '+money(x.due-Math.round(Number(partial.text)*100)):'Máximo '+money(x.due)}</small>}
      </form>}
      {x.history.map((p,i)=><div key={i} className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-600">
-      <span>{p.date} · {p.method} · {p.partial?'Abono':'Pago'} <strong className="text-emerald-700">{money(p.amount)}</strong></span>
+      <span>{p.date} · {p.method} · {p.partial?'Abono':'Pago'}{p.kind==='extra'?' de horas extra':''} <strong className="text-emerald-700">{money(p.amount)}</strong></span>
       {finance&&<button className="text-red-700" onClick={async()=>{
-       if(p.partial&&x.history.some(q=>!q.partial))return notice('Para anular este abono, anula primero el pago que liquidó el mes.')
+       if(p.partial&&x.history.some(q=>q.kind===p.kind&&!q.partial))return notice('Para anular este abono, anula primero el pago que liquidó ese concepto.')
        if(await ask('¿Anular '+money(p.amount)+' de '+name(x.a)+' del '+p.date+'?'))write(key,payments.filter(q=>q!==p),'Movimiento anulado.')
       }}>Anular</button>}
      </div>)}
