@@ -50,6 +50,16 @@ ALTER TABLE central.login_attempts ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS api ON central.login_attempts;
 CREATE POLICY api ON central.login_attempts TO arcm_api USING (true) WITH CHECK (true);
 
+-- Latido: una escritura y un borrado al día para que Supabase no pause el proyecto por falta de uso.
+CREATE TABLE IF NOT EXISTS central.heartbeat(
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ at timestamptz NOT NULL DEFAULT now()
+);
+GRANT SELECT, INSERT, DELETE ON central.heartbeat TO arcm_api;
+ALTER TABLE central.heartbeat ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS api ON central.heartbeat;
+CREATE POLICY api ON central.heartbeat TO arcm_api USING (true) WITH CHECK (true);
+
 GRANT USAGE ON SCHEMA central TO arcm_api;
 GRANT SELECT, UPDATE ON central.academies TO arcm_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON central.accounts TO arcm_api;

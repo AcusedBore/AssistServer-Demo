@@ -121,6 +121,7 @@ export function handler(store:Store,options:Options){
    return store.saveDocs(academy,changes,(key,before,after)=>checkDoc(user.role,key,before,after))
   }],
   ['GET','health',200,()=>store.health()],
+  ['GET','latido',200,()=>store.heartbeat()],
   ['POST','login',200,async({req,headers})=>{
    const input=parse(credentials,await json(req))
    if(!await store.loginAllowed(input.email,options.loginLimit??8))throw new HttpError(429,'Demasiados intentos. Espera un minuto.')

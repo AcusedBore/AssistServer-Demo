@@ -48,3 +48,7 @@ Etapa 1: sesión, perfiles, academias, cuentas y arqueros en la API. Las pantall
 
 `npm run demo` crea tres academias ficticias (nombres que empiezan con "PRUEBA · ").
 `npm run demo:borrar` las elimina por completo, con su esquema y su rol.
+
+## Latido
+
+`GET /api/latido` escribe un registro en `central.heartbeat` y borra el anterior. El workflow `.github/workflows/latido.yml` lo llama una vez al día para que el proyecto gratuito de Supabase no se pause por falta de uso. Requiere `npm run setup` (crea la tabla) y publicar la función. GitHub apaga los horarios tras 60 días sin cambios en el repositorio; se reactivan en la pestaña Actions.
