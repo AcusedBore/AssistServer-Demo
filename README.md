@@ -55,3 +55,14 @@ La configuración del repositorio contempla el frontend en Vercel y la API y Pos
 El inicio de sesión de una academia carga arqueros, becas y registros sincronizados. Requiere una API compatible, incluidas las rutas `/api/grants` y `/api/docs`, y las migraciones correspondientes. Publicar solo el frontend cuando faltan esas rutas o tablas puede impedir el acceso.
 
 Consulta [la guía del backend](backend/README.md) para preparar la base y publicar. Los documentos de diseño y planes anteriores están en `docs/superpowers/`; describen etapas del trabajo y pueden no reflejar todas las funciones actuales.
+
+## Comprobaciones automáticas
+
+El workflow [CI](.github/workflows/ci.yml) ejecuta dos comprobaciones en cada pull request dirigido a `main` y en cada actualización de `main`:
+
+- **Backend:** instala dependencias y ejecuta `npm test`, que compila y prueba con Postgres en memoria.
+- **Frontend:** instala dependencias, ejecuta las pruebas y compila la aplicación.
+
+Ambas usan Node.js 24 en entornos temporales de GitHub Actions. Este workflow no ejecuta comandos de despliegue ni de preparación de Supabase, y no usa credenciales de producción.
+
+Para impedir que se integre un PR con comprobaciones fallidas, un administrador debe configurar una regla para `main` en **Settings > Rules > Rulesets** (o protección de ramas), exigir pull requests y marcar **Backend** y **Frontend** como comprobaciones obligatorias después de que aparezcan en una primera ejecución. El archivo de workflow por sí solo no activa esa protección.
