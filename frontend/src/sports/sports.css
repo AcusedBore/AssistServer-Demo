@@ -6,3 +6,5 @@
 .sports th{background:#f3f6fb;font-weight:500}
 .sports button:disabled{opacity:.5;cursor:default}
 .sports .filters select{min-width:0}
+.sports tr.below-minimum td{background:#fff1f2;color:#881337;border-bottom-color:#fecdd3}
+.sports tr.below-minimum td:first-child{border-left:4px solid #e11d48}
