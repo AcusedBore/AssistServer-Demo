@@ -2,6 +2,7 @@ import type { Meet } from './sports/model'
 import type { Visit } from './attendance'
 
 import {base} from './scope.ts'
+import {store} from './memory.ts'
 export {base}
 export const roles=['Superadministrador','Dueño','Administrador','Entrenador']
 export const rights=(role:string)=>({
@@ -18,7 +19,7 @@ export function canVisitPage(role:string,page:string){
 export type Group='archers'|'coaches'|'meets'|'events'|'users'
 export const storeKey=(group:Group)=>base+group+'.v1'
 export type Entry={id:string,inactive?:boolean}
-export function records<T extends Entry>(group:Group,db:Storage=localStorage):T[]{
+export function records<T extends Entry>(group:Group,db:Storage=store):T[]{
  const items=JSON.parse(db.getItem(storeKey(group))??'[]')
  if(!Array.isArray(items))throw Error()
  return items

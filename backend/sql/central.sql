@@ -20,8 +20,11 @@ CREATE TABLE IF NOT EXISTS central.accounts(
  email_index bytea NOT NULL UNIQUE,
  password_hash text NOT NULL,
  active boolean NOT NULL DEFAULT true,
- CHECK ((role='superadmin' AND academy_id IS NULL) OR (role IN ('owner','admin','coach') AND academy_id IS NOT NULL))
+ CHECK ((role='superadmin' AND academy_id IS NULL) OR (role IN ('owner','admin','coach','viewer') AND academy_id IS NOT NULL))
 );
+-- Las bases anteriores no admitían el perfil Consulta (viewer).
+ALTER TABLE central.accounts DROP CONSTRAINT IF EXISTS accounts_check;
+ALTER TABLE central.accounts ADD CONSTRAINT accounts_check CHECK ((role='superadmin' AND academy_id IS NULL) OR (role IN ('owner','admin','coach','viewer') AND academy_id IS NOT NULL));
 -- Una academia puede tener varios Dueños; las bases anteriores traían este límite.
 DROP INDEX IF EXISTS central.one_owner;
 CREATE TABLE IF NOT EXISTS central.sessions(

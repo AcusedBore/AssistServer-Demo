@@ -56,3 +56,15 @@ test('aislamiento entre academias',async t=>{
   await asServer()
  })
 })
+
+test('una base anterior acepta el perfil de consulta al actualizarse',async()=>{
+ const {db,asAdmin}=await memory()
+ const add=(n:number)=>db.query("INSERT INTO central.accounts(id,academy_id,role,name_enc,email_enc,email_index,password_hash) SELECT $1,id,'viewer',$2,$2,$3,'x' FROM central.academies",[randomUUID(),bytes,Buffer.from([n])])
+ await db.query(create,[randomUUID(),bytes,bytes])
+ await asAdmin()
+ await db.exec(`ALTER TABLE central.accounts DROP CONSTRAINT accounts_check;
+  ALTER TABLE central.accounts ADD CONSTRAINT accounts_check CHECK ((role='superadmin' AND academy_id IS NULL) OR (role IN ('owner','admin','coach') AND academy_id IS NOT NULL))`)
+ await assert.rejects(add(1),/accounts_check/)
+ await migrate(db)
+ await add(2)
+})

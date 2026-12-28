@@ -1,10 +1,11 @@
 import {base} from '../scope.ts'
+import {store} from '../memory.ts'
 export type Kind='Control'|'Competencia'
 export type Result={id:string,mode:string,distance:string,score:string,max:string,place:string}
 export type Meet={id:string,kind:Kind,title:string,day:string,time:string,site:string,coach:string,rows:Result[],minimum?:string}
 export const key=base+'meets.v1'
 export function meets():Meet[]{
- const data=JSON.parse(localStorage.getItem(key)??'[]')
+ const data=JSON.parse(store.getItem(key)??'[]')
  if(!Array.isArray(data))throw Error()
  return data
 }

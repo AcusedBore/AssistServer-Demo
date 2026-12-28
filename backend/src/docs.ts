@@ -5,6 +5,7 @@ import type {Role} from './permissions.js'
 const owners:Role[]=['superadmin','owner']
 const managers:Role[]=['superadmin','owner','admin']
 const everyone:Role[]=[...managers,'coach']
+// El perfil Consulta lee todos los registros y no escribe ninguno.
 
 const rules:[RegExp,Role[],Role[]][]=[
  [/^payments\.v1$/,managers,managers],
@@ -15,7 +16,7 @@ const rules:[RegExp,Role[],Role[]][]=[
  [/^categories\.v1$/,everyone,owners]
 ]
 const rule=(key:string)=>rules.find(([match])=>match.test(key))
-export const canReadDoc=(role:Role,key:string)=>!!rule(key)?.[1].includes(role)
+export const canReadDoc=(role:Role,key:string)=>!!rule(key)&&(role==='viewer'||rule(key)![1].includes(role))
 
 // El listado de entrenadores se comparte para asignar eventos; sus datos médicos no.
 export function visibleDoc(role:Role,key:string,value:unknown){
