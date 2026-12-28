@@ -15,6 +15,7 @@ import {setMedicalPrivacyReady} from './medical'
 import {resetDataAccess} from './sessionData'
 import OfflineCapture from './offline/OfflineCapture'
 import SyncBar from './offline/SyncBar'
+import ConnectionNotice from './offline/ConnectionNotice'
 
 const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador',viewer:'Consulta'}
 const idle=30*60*1000
@@ -102,7 +103,7 @@ export default function Session({children}:{children:ReactNode}){
    else connected(false)
   })}
   const lost=()=>connected(false)
-  const timer=setInterval(check,20000)
+  const timer=setInterval(check,8000)
   window.addEventListener('online',check);window.addEventListener('offline',lost)
   check()
   return ()=>{clearInterval(timer);window.removeEventListener('online',check);window.removeEventListener('offline',lost)}
@@ -126,7 +127,10 @@ export default function Session({children}:{children:ReactNode}){
   const waiting=(await pending(user).catch(()=>[])).length
   if(await ask(waiting?'Tienes '+waiting+' capturas por subir. Se quedan cifradas en este equipo hasta que vuelvas a entrar con esta cuenta. ¿Cerrar sesión?':'¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()
  }
- if(offline)return <OfflineCapture who={offline} online={online} back={()=>{go(undefined);if(!me)start()}} logout={()=>quit(offline.id)}/>
+ if(offline){
+  const back=()=>{go(undefined);if(!me)start()}
+  return <><ConnectionNotice online={online} announce={!me} back={back}/><OfflineCapture who={offline} online={online} back={back} logout={()=>quit(offline.id)}/></>
+ }
  if(me===undefined)return <main className="p-6">{problem?<><h1>No se pudo comprobar la sesión</h1><p role="alert">{problem}</p><button className="mt-4 underline" onClick={()=>void start()}>Reintentar</button></>:<p>Cargando…</p>}</main>
  if(!me)return <Login key={problem} done={accept} problem={problem}/>
  if(!me.academy)return <Current.Provider value={me}>{me.role==='superadmin'?<Dashboard/>:<p className="p-6">Tu cuenta no tiene academia.</p>}</Current.Provider>
@@ -135,7 +139,7 @@ export default function Session({children}:{children:ReactNode}){
    Viendo {me.academy.name} como Superadministrador
    <button className="font-semibold underline" onClick={()=>enter(null)}>Salir de la academia</button>
   </div>}
-  {captures(me)&&!isDemo(me.academy.name)&&<SyncBar user={me.id} capture={()=>{connected(navigator.onLine);go({...me,seen:Date.now()})}}/>}
+  {captures(me)&&!isDemo(me.academy.name)&&<SyncBar user={me.id} capture={()=>{connected(false);go({...me,seen:Date.now()})}}/>}
   {children}
  </Current.Provider>
 }
@@ -144,6 +148,7 @@ export function Account(){
  const me=useContext(Current)
  if(!me)return null
  return <div className="ml-auto flex items-center gap-3 text-xs text-slate-600">
+  <span id="page-actions"/>
   <span>{me.name} · {labels[me.role]}</span>
   <button className="font-medium text-blue-800" onClick={async()=>{
    const waiting=me.id?(await pending(me.id).catch(()=>[])).length:0

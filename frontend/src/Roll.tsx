@@ -84,7 +84,7 @@ export default function Roll(){
   <div className="flex flex-col items-start xl:flex-row xl:gap-5">
    <section className="w-full xl:w-2/5">
     <h2><UserCheck/>Registrar asistencia</h2>
-    <div className="my-4 flex flex-wrap gap-3">
+    <div className="pair">
      <label>Cuándo<input className="block" type="date" value={day} max={today} onChange={e=>{
       if(e.target.value&&e.target.validity.valid){date(e.target.value);tell('')}
      }}/></label>
