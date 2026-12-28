@@ -1,4 +1,4 @@
-export type Me={name:string,role:'superadmin'|'owner'|'admin'|'coach',academy:{id:string,name:string}|null}
+export type Me={name:string,role:'superadmin'|'owner'|'admin'|'coach',academy:{id:string,name:string}|null,medicalPrivacy?:boolean}
 export class ApiError extends Error{
  constructor(public status:number,message:string){super(message)}
 }

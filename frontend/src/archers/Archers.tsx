@@ -12,6 +12,8 @@ import {saveArchers} from './remote'
 import {netFee} from '../fees'
 import {grants,grantOptions,isExempt} from '../grants'
 import {academy} from '../academy'
+import MedicalFields from '../MedicalFields'
+import {medicalInfo} from '../medical'
 
 const full=(x:Fields)=>x.Nombre+' '+x.Apellidos
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
@@ -114,7 +116,8 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
       else delete result.info[key]
     }
   }
-  save(result)
+  try{save({...result,info:medicalInfo(result.info)})}
+  catch(error){fail((error as Error).message)}
  }
  return <dialog className="editor" ref={dialog} onCancel={e=>{e.preventDefault();cancel()}}>
   <form autoComplete="off" onSubmit={e=>{e.preventDefault();submit()}}>
@@ -128,6 +131,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
     </div>
     {x.Nacimiento&&<p role="status">{age(x.Nacimiento,today)} años · {year} · {division(x.Nacimiento,year)} · {year+1} · {division(x.Nacimiento,year+1)}</p>}
     <div className="inputs">{field('Celular','tel')}{field('Correo','email')}{field('Domicilio')}{field('Contacto de emergencia')}{field('Teléfono de emergencia','tel')}{field('Observaciones','area')}</div>
+    <MedicalFields info={x} change={(key,value)=>{x[key]=value;update()}}/>
     {minor&&['Padre','Madre'].map(parent=><details key={parent} open={parent==='Padre'}><summary>{parent}</summary><div className="inputs">
      {['Nombre','Apellidos','Celular','Correo','Domicilio',...(billing?['Responsable de mensualidades']:[])].map(l=>field(l,l==='Correo'?'email':l==='Celular'?'tel':l.startsWith('Responsable')?['','Sí','No']:'text',parent+' · '+l))}
      <button type="button" className="soft" onClick={()=>{x['Contacto de emergencia']=[x[parent+' · Nombre'],x[parent+' · Apellidos']].join(' ').trim();x['Teléfono de emergencia']=x[parent+' · Celular']||'';update()}}>Copiar a contacto de emergencia</button>

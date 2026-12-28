@@ -50,6 +50,13 @@ La API filtra los registros según el rol. El administrador puede agregar pagos 
 
 `npm test` compila la API y ejecuta las pruebas con Postgres en memoria. Este README describe el código disponible; no confirma el despliegue, la ejecución de migraciones ni la salud de producción. La migración de cuentas y datos desde la beta anterior requiere una verificación independiente.
 
+## Fichas médicas y seguros
+
+Los datos médicos se guardan en la ficha cifrada del arquero o entrenador. Los perfiles administrativos reciben la ficha completa; el listado de entrenadores compartido con el perfil entrenador omite los campos `Médico · ` y `Seguro · `. El listado reducido de arqueros tampoco incluye esos datos.
+
+Publica la API con este filtro antes de habilitar la captura médica en producción. Los perfiles de sesión devuelven la señal opcional `medicalPrivacy: true`. Si el frontend no la recibe, muestra un aviso en la sección médica y permite seguir usando las demás funciones. No agrega rutas ni consultas obligatorias al inicio de sesión. Después de actualizar la API, recarga la página o inicia sesión de nuevo para habilitar el formulario. No requiere migración SQL.
+
+
 ## Datos de prueba
 
 `npm run demo` crea tres academias ficticias (nombres que empiezan con "PRUEBA · ").
