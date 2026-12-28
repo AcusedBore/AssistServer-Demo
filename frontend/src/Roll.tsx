@@ -11,6 +11,7 @@ import {read,type Archer} from './archers/model'
 import {saveArchers} from './archers/remote'
 import {dateKey,keyFor,summarize,visitsOn,change,tally,type Visit} from './attendance'
 import {commit} from './cloud'
+import PaginatedList from './Pagination'
 
 const clean=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()
 export default function Roll(){
@@ -93,7 +94,7 @@ export default function Roll(){
     </div>
     <label>Quién<input className="block w-full" type="search" placeholder="Busca por nombre o apellidos" value={query} onChange={e=>{search(e.target.value);tell('')}}/></label>
     <p aria-live="polite" className="my-2 text-sm font-medium text-emerald-700">{feedback}</p>
-    {found.slice(0,8).map(row)}
+    <PaginatedList items={found} resetKey={JSON.stringify([day,query])} label="Búsqueda de asistencia">{page=>page.map(row)}</PaginatedList>
     {found.length>8&&<small>Hay {found.length} coincidencias. Escribe más del nombre.</small>}
     {!words.length&&<small>Escribe un nombre para registrar a quien llegó.</small>}
     {!!words.length&&!found.length&&<p>{list.length?'No hay coincidencias.':'Aún no hay arqueros.'}</p>}
@@ -126,9 +127,8 @@ export default function Roll(){
     <button aria-pressed={tab==='yes'} className={tab==='yes'?'primary':'soft'} onClick={()=>show('yes')}>Asistieron ({yes.length})</button>
     <button aria-pressed={tab==='no'} className={tab==='no'?'primary':'soft'} onClick={()=>show('no')}>Faltaron ({no.length})</button>
    </div>
-   <div className="max-h-96 overflow-auto">
-    {listed.slice(0,100).map(row)}
-    {listed.length>100&&<small>Se muestran 100 de {listed.length}. Usa el buscador para encontrar a los demás.</small>}
+   <div>
+    <PaginatedList items={listed} resetKey={JSON.stringify([day,tab])} label="Asistencia">{page=>page.map(row)}</PaginatedList>
     {!listed.length&&<p className="empty">{tab==='yes'?'Nadie registrado este día.':'No falta nadie.'}</p>}
    </div>
   </section>

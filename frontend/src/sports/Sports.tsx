@@ -14,6 +14,7 @@ import Evaluations from './Evaluations'
 import EventResults from './ResultsOverview'
 import {minimumMark} from './eventResults'
 import './sports.css'
+import PaginatedList from '../Pagination'
 
 const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
 const options=(values:string[])=>values.map(x=><option key={x}>{x}</option>)
@@ -49,10 +50,10 @@ export default function Sports({page}:{page:string}){
    <small>Usa Capturar resultados para registrar puntos sin modificar el evento.</small>
    {note&&<p role="status">{note}</p>}
    <section>
-    {items.map(e=><div key={e.id} className="person flex-wrap">
+    <PaginatedList items={items} resetKey={page} label={kind==='Control'?'Controles':'Competencias'}>{visible=>visible.map(e=><div key={e.id} className="person flex-wrap">
       <span><strong>{e.title}</strong><small>{e.day.split('-').reverse().join('/')} {e.time} · {e.site}</small>
        <small>{e.rows.length} convocados · {e.rows.filter(scored).length} resultados</small></span>
-      <div className="flex flex-wrap gap-2"><button className="soft" onClick={()=>showResults(e.id)}>Ver resultados</button><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button>{manage&&<><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></>}</div></div>)}
+      <div className="flex flex-wrap gap-2"><button className="soft" onClick={()=>showResults(e.id)}>Ver resultados</button><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button>{manage&&<><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></>}</div></div>)}</PaginatedList>
     {!items.length&&<p className="empty">Sin registros por ahora.</p>}
    </section>
    <a className="soft mt-4" href="#evaluaciones">Ver evaluaciones →</a>
@@ -116,14 +117,14 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    <div className="filters"><input aria-label="Buscar arquero" type="search" placeholder="Buscar arquero" value={q} onChange={v=>search(v.target.value)}/></div>
    {!list.length&&<small>Registra arqueros en Academia para convocarlos. Puedes guardar la fecha primero.</small>}
    {!filtered.length&&!!list.length&&<small>Sin coincidencias.</small>}
-   {filtered.map((a,index)=>{
+   <PaginatedList items={filtered} resetKey={JSON.stringify([q,year])} label="Convocados">{page=>page.map((a,index)=>{
     const r=rows.get(a.id)
     const group=division(a),groupKey=year+':'+group
     const groupIds=new Set(list.filter(p=>division(p)===group).map(p=>p.id))
     const selected=e.rows.filter(row=>groupIds.has(row.id))
     const groupDistance=divisionDistances.get(groupKey)??distance
     return <Fragment key={a.id}>
-     {(index===0||division(filtered[index-1])!==group)&&<div className="mt-5 rounded-lg bg-blue-50 px-4 py-3 text-blue-900">
+     {(index===0||division(page[index-1])!==group)&&<div className="mt-5 rounded-lg bg-blue-50 px-4 py-3 text-blue-900">
       <h3 className="font-semibold">{group} <span className="text-sm font-normal">· {filtered.filter(x=>division(x)===group).length} alumnos visibles · {selected.length} convocados · {year}</span></h3>
       <div className="filters mt-3">
        <label>Distancia para {group}<select className="ml-2" aria-label={'Distancia para '+group} value={groupDistance} onChange={ev=>setDivisionDistances(new Map(divisionDistances).set(groupKey,ev.target.value))}>{options(distances)}</select></label>
@@ -146,7 +147,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
       {e.kind==='Competencia'&&<label>Lugar obtenido<input type="number" min="1" value={r.place} onChange={v=>change(a.id,{place:v.target.value})}/></label>}
      </div>}
     </div></Fragment>
-   })}
+   })}</PaginatedList>
   </section>
   <footer className="sticky bottom-0 justify-end bg-white p-3">
    <button type="button" className="soft" onClick={async()=>{if(e===initial||await ask('¿Descartar los cambios?'))close()}}>Cancelar</button>
@@ -186,13 +187,13 @@ function Scores({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    <small>Deja los puntos en blanco si el resultado está pendiente.</small>
    {minimumMark(initial.minimum)!==undefined&&<small>Marca mínima de referencia: {initial.minimum} puntos. Puedes guardar resultados por debajo de ella.</small>}
    <small>Convocados por división de edad en {year}.</small>
-   {shown.map((r,index)=><Fragment key={r.id}>
-    {(index===0||division(shown[index-1])!==division(r))&&<h3 className="mt-5 rounded-lg bg-blue-50 px-4 py-3 font-semibold text-blue-900">{division(r)} <span className="text-sm font-normal">· {shown.filter(x=>division(x)===division(r)).length} alumnos · {year}</span></h3>}
+   <PaginatedList items={shown} resetKey={query} label="Captura de resultados">{page=>page.map((r,index)=><Fragment key={r.id}>
+    {(index===0||division(page[index-1])!==division(r))&&<h3 className="mt-5 rounded-lg bg-blue-50 px-4 py-3 font-semibold text-blue-900">{division(r)} <span className="text-sm font-normal">· {shown.filter(x=>division(x)===division(r)).length} alumnos · {year}</span></h3>}
     <div className="meetFields items-center border-b border-slate-200 py-4">
     <div><strong>{names.get(r.id)||'Sin ficha'}</strong><small>{r.mode} · {r.distance}</small></div>
     <label>Puntos de {r.max}<input type="number" min="0" max={r.max} value={r.score} onChange={ev=>change(r,'score',ev.target.value)}/></label>
     {initial.kind==='Competencia'&&<label>Lugar obtenido<input type="number" min="1" value={r.place} onChange={ev=>change(r,'place',ev.target.value)}/></label>}
-   </div></Fragment>)}
+   </div></Fragment>)}</PaginatedList>
    {!shown.length&&<p className="empty">Sin coincidencias.</p>}
   </section>
   <footer className="sticky bottom-0 justify-end bg-white p-3">
