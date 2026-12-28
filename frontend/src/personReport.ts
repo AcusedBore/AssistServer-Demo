@@ -2,7 +2,7 @@ import type {Fields,Kit} from './archers/model.ts'
 
 export type Person={id:string,inactive?:boolean,info:Fields,kits?:Kit[],primary?:number}
 export type PersonReport={name:string,kind:string,sections:{title:string,rows:[string,string][]}[]}
-const billing=new Set(['Inscripción','Mensualidad','Beca','BecaDescuento','Familia','Semana','Mes'])
+const billing=new Set(['Inscripción','Mensualidad','Beca','BecaDescuento','Familia','Semana','Mes','Cuotas','SinCobro'])
 export function personReport(person:Person,kind:'Arquero'|'Entrenador',access:{billing:boolean,medical:boolean},division=''):PersonReport{
  const sections:PersonReport['sections']=[]
  const add=(title:string,rows:[string,string][])=>{if(rows.length)sections.push({title,rows})}
@@ -11,7 +11,7 @@ export function personReport(person:Person,kind:'Arquero'|'Entrenador',access:{b
   if(groups['Información general'].some(([label])=>label===(key==='Nacimiento'?'Fecha de nacimiento':key)))continue
   const value=person.info[key]?.trim()
   if(!value&&!['Nombre','Apellidos','Nacimiento','Género','Celular','Correo','Domicilio'].includes(key))continue
-  if((billing.has(key)||key.endsWith('Responsable de mensualidades'))&&!access.billing)continue
+  if((billing.has(key)||key.startsWith('HorasExtra · ')||key.endsWith('Responsable de mensualidades'))&&!access.billing)continue
   let group='Información general',label=key==='Nacimiento'?'Fecha de nacimiento':key
   if(/^(Médico|Seguro) · /.test(key)){if(!access.medical)continue;group='Ficha médica y seguro'}
   else if(key.startsWith('Padre · ')){group='Padre';label=key.slice(8)}

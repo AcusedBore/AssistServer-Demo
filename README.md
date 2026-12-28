@@ -19,9 +19,11 @@ Este resumen describe lo implementado en el repositorio. No certifica qué versi
 - **Superadministrador:** gestiona academias y cuentas, puede entrar al contexto de una academia y modificar sus becas.
 - **Dueño:** gestiona cuentas de su academia y puede modificar becas y categorías. Una academia puede tener varios dueños; el superadministrador asigna ese rol.
 - **Administrador:** gestiona arqueros y registra pagos y abonos; no puede alterar o quitar pagos anteriores ni modificar becas.
-- **Entrenador:** tiene acceso limitado a asistencia y funciones deportivas; recibe un listado reducido de arqueros, sin contactos ni cuotas.
+- **Entrenador:** consulta las fichas personales, deportivas y médicas de los arqueros, incluidos contactos y seguro, y puede ver eventos y cumpleaños. No puede crear, editar, importar, desactivar ni borrar fichas de arqueros. La API excluye becas, cuotas, pagos y otros campos económicos de su respuesta. Conserva el acceso existente a asistencia y funciones deportivas. Los datos médicos de otros entrenadores permanecen restringidos.
 
 Las comprobaciones de permisos también se realizan en la API. Los detalles están en `backend/src/permissions.ts`, `backend/src/docs.ts` y las rutas de `backend/src/http.ts`.
+
+La consulta de fichas por entrenadores usa la ruta existente `GET /api/archers`, filtrada por rol. Para publicar esta función debe actualizarse la API antes que el frontend; no requiere tablas, migraciones ni rutas nuevas. El listado reducido `GET /api/roster` conserva su formato para clientes anteriores.
 
 ## Desarrollo local
 

@@ -9,7 +9,7 @@ const everyone:Role[]=[...roles]
 const rules={
  academies:{manage:['superadmin']},
  users:{manage:owners},
- archers:{read:managers,write:managers,toggle:managers,remove:owners},
+ archers:{read:everyone,write:managers,toggle:managers,remove:owners},
  roster:{read:everyone},
  billing:{read:managers,write:managers},
  grants:{read:managers,write:owners},

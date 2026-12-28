@@ -1,6 +1,6 @@
 import {ask,fail} from '../popup'
 import {categories,category as division} from '../Categories'
-import {currentRole} from '../Actions'
+import {currentRole,canEditPeople} from '../Actions'
 import {rights} from '../records'
 export const canBill=()=>rights(currentRole()).billing
 import {Actions,Status} from '../Actions'
@@ -21,6 +21,7 @@ import PersonSheet from '../PersonSheet'
 const full=(x:Fields)=>x.Nombre+' '+x.Apellidos
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
 export default function Archers(){
+ const editable=canEditPeople()
  const [list,setList]=useState(read)
  useEffect(()=>{
   const update=()=>setList(read())
@@ -42,6 +43,7 @@ export default function Archers(){
  const visible=list.filter(p=>!!p.inactive===inactive)
  const shown=byDivision(visible.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])===mode)&&(!filter||cat(a)===filter)),target,ranges)
  async function save(a:Archer){
+  if(!editable)return
   let duplicated=false
   try{duplicated=await saveArchers([a],list)}
   catch(error){return void fail((error as Error).message)}
@@ -50,8 +52,9 @@ export default function Archers(){
  const families=!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]
  return <main id="arqueros" className="directory">
   <div className="heading"><h1>Arqueros</h1>
-  <div className="flex flex-wrap gap-2"><a className="soft" href="#importar">Importar Excel</a>
-  <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div></div>
+  {editable&&<div className="flex flex-wrap gap-2"><a className="soft" href="#importar">Importar Excel</a>
+  <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div>}</div>
+  {!editable&&<small>Consulta las fichas personales, deportivas y médicas. Tu perfil no permite modificar arqueros.</small>}
   
   {message&&<p role="status">{message}</p>}
   <section aria-label="Arqueros por categoría">
@@ -80,12 +83,12 @@ export default function Archers(){
     <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div></Fragment>)}</PaginatedList>
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay arqueros. Usa “Agregar arquero” para registrar el primero.'}</p>}
   </section>
-  {editing&&<Editor initial={editing} close={()=>edit(undefined)} save={save} families={families}/>}
-  {viewing&&<PersonSheet person={viewing} kind="Arquero" close={()=>view(undefined)} onEdit={()=>{
+  {editable&&editing&&<Editor initial={editing} close={()=>edit(undefined)} save={save} families={families}/>}
+  {viewing&&<PersonSheet person={viewing} kind="Arquero" close={()=>view(undefined)} onEdit={editable?()=>{
    const current=read().find(a=>a.id===viewing.id)
    if(!current){view(undefined);fail('El arquero ya no está disponible. Actualiza el directorio.');return}
    view(undefined);edit(structuredClone(current))
-  }}/>}
+  }:undefined}/>}
  </main>
 }
 

@@ -1,6 +1,6 @@
 import {ask,fail} from '../popup'
 import {academy} from '../academy'
-import {Actions,canVisit} from '../Actions'
+import {Actions,canEditPeople} from '../Actions'
 import { Fragment, useState } from 'react'
 import {categories} from '../Categories'
 import {byDivision,eventYear,sportsDivision,withDivisionDistance} from './divisions'
@@ -26,7 +26,7 @@ export default function Sports({page}:{page:string}){
  const [note,tell]=useState('')
  const list=[...read()].sort((a,b)=>name(a).localeCompare(name(b),'es'))
  const kind=page==='controles'?'Control':'Competencia'
- const manage=canVisit('arqueros')
+ const manage=canEditPeople()
  const data=meets()
  const viewed=data.find(e=>e.id===view)
  if(page==='evaluaciones')return <Evaluations list={list} data={data}/>

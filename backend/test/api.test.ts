@@ -93,9 +93,20 @@ test('API',async t=>{
   assert.equal((await call('PUT','archers/'+id,other,archer('Otro'))).status,404)
   assert.equal((await call('DELETE','archers/'+id,other)).status,404)
  })
- await t.test('el entrenador no recibe contactos ni cuotas',async()=>{
-  assert.equal((await call('GET','archers',coach)).status,403)
+ await t.test('el entrenador consulta fichas sin cuotas y no puede modificarlas',async()=>{
+  const response=await call('GET','archers',coach)
+  assert.equal(response.status,200)
+  assert.equal(response.body.length,1)
+  assert.equal(response.body[0].id,id)
+  assert.equal(response.body[0].info.Celular,'8331234567')
+  assert.equal(response.body[0].info.Nacimiento,'2012-05-10')
+  assert.equal(response.body[0].info.Mensualidad,undefined)
+  assert.equal(response.body[0].kits[0].mode,'Barebow')
   assert.equal((await call('POST','archers',coach,archer('No'))).status,403)
+  assert.equal((await call('PUT','archers/'+id,coach,archer('No'))).status,403)
+  assert.equal((await call('PATCH','archers/'+id+'/active',coach,{active:false})).status,403)
+  assert.equal((await call('DELETE','archers/'+id,coach)).status,403)
+  assert.equal((await call('GET','archers',owner)).body[0].info.Nombre,'Xiomara')
   const roster=(await call('GET','roster',coach)).body
   assert.deepEqual(Object.keys(roster[0]).sort(),['category','id','inactive','name'])
   assert.equal(roster[0].category,'Sub 15')
@@ -166,6 +177,10 @@ test('API',async t=>{
   assert.equal((await call('PUT','docs',owner,{changes:[{key:'settings.v1',version:before.version,value:settings}]})).status,200)
   const fromOtherAccount=(await call('GET','docs',admin)).body.find((d:any)=>d.key==='settings.v1')
   assert.deepEqual(fromOtherAccount.value,settings)
+  const coachSettings=(await call('GET','docs',coach)).body.find((d:any)=>d.key==='settings.v1').value
+  assert.equal(coachSettings.monthlyFee,undefined)
+  assert.equal(coachSettings.registrationFee,undefined)
+  assert.deepEqual(coachSettings.distances,settings.distances)
   assert.equal((await call('GET','docs',other)).body.some((d:any)=>d.key==='settings.v1'),false)
   assert.equal((await call('PUT','docs',owner,{changes:[{key:'settings.v1',version:fromOtherAccount.version,value:before.value}]})).status,200)
  })
@@ -183,7 +198,7 @@ test('API',async t=>{
   assert.equal(saved.value[0].minimum,'300')
   assert.equal((await call('PUT','docs',owner,{changes:[{key:'meets.v1',version:saved.version,value:before.value}]})).status,200)
  })
- await t.test('las fichas médicas se guardan y no llegan al perfil entrenador',async()=>{
+ await t.test('el entrenador consulta los datos médicos de arqueros, pero no los de otros entrenadores',async()=>{
   assert.equal((await call('GET','me',owner)).body.medicalPrivacy,true)
   const before=(await call('GET','archers',owner)).body.find((a:any)=>a.id===id)
   const medical={'Médico · Tipo de sangre':'O+','Médico · Alergias':'Dato médico ficticio','Seguro · Estado':'Sí','Seguro · Compañía':'Compañía ficticia','Seguro · Número de seguro o póliza':'000-DEMO-42'}
@@ -191,6 +206,10 @@ test('API',async t=>{
   assert.equal((await call('PUT','archers/'+id,owner,body)).status,200)
   const read=(await call('GET','archers',admin)).body.find((a:any)=>a.id===id)
   assert.equal(read.info['Seguro · Número de seguro o póliza'],'000-DEMO-42')
+  const coachView=(await call('GET','archers',coach)).body.find((a:any)=>a.id===id)
+  assert.equal(coachView.info['Médico · Alergias'],'Dato médico ficticio')
+  assert.equal(coachView.info['Seguro · Número de seguro o póliza'],'000-DEMO-42')
+  assert.equal(coachView.info.Mensualidad,undefined)
   const roster=JSON.stringify((await call('GET','roster',coach)).body)
   assert.ok(!roster.includes('Dato médico ficticio')&&!roster.includes('000-DEMO-42'))
   const coaches=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='coaches.v1')
