@@ -46,7 +46,7 @@ export default function SyncBar({user,capture}:{user:string,capture:()=>void}){
     const payment=op.kind==='payment'
     return [<div key={op.id} className="mt-2 flex flex-wrap items-center gap-3 border-t border-sky-200 pt-2">
      <span className="min-w-0 flex-1 break-words">{describe(op,kit)}. <strong>{conflict.reason}</strong></span>
-     {(!payment||!!conflict.due)&&<button className="underline" onClick={()=>resolve(op.id)}>{payment?'Registrar solo '+money(conflict.due!):'Usar la mía'}</button>}
+     {!conflict.locked&&(!payment||!!conflict.due)&&<button className="underline" onClick={()=>resolve(op.id)}>{payment?'Registrar solo '+money(conflict.due!):'Usar la mía'}</button>}
      <button className="underline" onClick={async()=>{if(await ask('¿Descartar esta captura? '+describe(op,kit)))drop(user,op.id)}}>{payment?'Descartar':'Quedarme con la de la base'}</button>
     </div>]
    })}

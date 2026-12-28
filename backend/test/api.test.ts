@@ -196,6 +196,29 @@ test('API',async t=>{
   const saved=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1')
   assert.equal(saved.value[0].rows[0].score,'0')
   assert.equal(saved.value[0].minimum,'300')
+  const update=async(user:string,value:unknown[])=>{
+   const current=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1')
+   return (await call('PUT','docs',user,{changes:[{key:'meets.v1',version:current.version,value}]})).status
+  }
+  const closed={...changed,closed:true}
+  for(const value of [[],[changed,{...event,id:'extra'}],[closed],[{...changed,minimum:'1'}],[{...changed,rows:[]}],
+    [{...changed,rows:[{...changed.rows[0],place:'1'}]}],[{...changed,rows:[{...changed.rows[0],max:'600'}]}]])
+   assert.equal(await update(coach,value),403)
+  assert.equal(await update(coach,[{...changed,rows:[{...changed.rows[0],score:'361'}]}]),400)
+  assert.equal(await update(admin,[closed]),200)
+  assert.equal(await update(coach,[changed]),403)
+  assert.equal(await update(coach,[{...closed,rows:event.rows}]),403)
+  assert.equal(await update(owner,[]),403)
+  assert.equal(await update(admin,[event]),403)
+  const open={...changed,closed:false}
+  assert.equal(await update(owner,[open]),200)
+  const competition={...event,kind:'Competencia'}
+  assert.equal(await update(owner,[competition]),200)
+  const podium={...competition,rows:[{...event.rows[0],place:'2',score:'260'}]}
+  assert.equal(await update(coach,[podium]),200)
+  assert.equal(await update(owner,[{...podium,closed:true}]),200)
+  assert.equal(await update(admin,[{...podium,closed:false}]),200)
+  saved.version=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1').version
   assert.equal((await call('PUT','docs',owner,{changes:[{key:'meets.v1',version:saved.version,value:before.value}]})).status,200)
  })
  await t.test('el entrenador consulta los datos médicos de arqueros, pero no los de otros entrenadores',async()=>{

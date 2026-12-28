@@ -33,6 +33,13 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
  const action=item.inactive?'Reactivar':'Desactivar'
  function open(toggle:boolean){
   try{
+   if(!toggle&&(group==='archers'||group==='coaches')){
+    const events=JSON.parse(store.getItem(storeKey('meets'))??'[]') as import('./sports/model').Meet[]
+    if(events.some(e=>e.closed&&(group==='archers'?e.rows.some(r=>r.id===item.id):e.coach===item.id))){
+     fail('Tiene eventos cerrados. Puedes desactivar su ficha para conservar el historial.')
+     return
+    }
+   }
    const plan=prepare(db,group,item.id,toggle)
    if(plan.original!==JSON.stringify(item))throw Error()
    set({toggle,plan});type('');fire(false);ref.current?.showModal()
