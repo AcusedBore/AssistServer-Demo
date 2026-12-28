@@ -78,8 +78,8 @@ export default function Registry({users}:{users:boolean}){
       <div className="flex flex-wrap items-center gap-4 border-b border-slate-200 py-4">
        <div className="stamp">{date.getDate()}<small>{date.toLocaleDateString('es-MX',{weekday:'short'})}</small></div>
        <div className="flex-1 min-w-36"><strong>{e.title}</strong><small>{e.source?['Evento',e.detail].filter(Boolean).join(' · '):e.detail}</small></div>
-       {e.source?(editable&&<><button className="soft" onClick={()=>edit(e.source!)}>Editar</button>
-        <Actions group="events" item={e.source} label={e.title} done={()=>refresh(n=>n+1)}/></>):
+       {e.source?(editable&&<div className="ml-auto flex items-center gap-3"><button className="soft" onClick={()=>edit(e.source!)}>Editar</button>
+        <Actions group="events" item={e.source} label={e.title} done={()=>refresh(n=>n+1)}/></div>):
         <a className="soft" href={e.kind==='Control'?'#controles':'#competencias'}>{e.kind==='Control'?'Ir a controles':'Ir a competencias'} →</a>}
       </div>
      </div>

@@ -30,13 +30,13 @@ export default function OfflineCapture({who,online,back,logout}:{who:Who,online:
  const save=(op:Op)=>add(who.id,op).catch(()=>fail('No se pudo guardar en este equipo. Revisa que el navegador permita guardar datos.'))
  if(kit===undefined)return <p className="p-6">Cargando…</p>
  return <main className="directory mx-auto max-w-2xl p-4">
-  <div className="heading"><h1>{who.academy?.name}</h1><button className="soft" onClick={logout}>Cerrar sesión</button></div>
-  <p role="status" className={'rounded-lg px-4 py-2 text-sm font-medium '+(online?'bg-emerald-100 text-emerald-900':'bg-amber-100 text-amber-900')}>
+  <div className="heading"><h1 className="min-w-0 flex-1 break-words">{who.academy?.name}</h1><button className="soft" onClick={logout}>Cerrar sesión</button></div>
+  <p aria-live="polite" className={'my-3 rounded-lg px-4 py-3 text-sm font-medium '+(online?'bg-emerald-100 text-emerald-900':'bg-amber-100 text-amber-900')}>
    {online?'Volvió la conexión':'Sin internet'} · {ops.length?ops.length+' por subir':'nada por subir'}
    {online&&<button className="ml-3 underline" onClick={back}>Volver a la aplicación</button>}
   </p>
   {!kit?<p className="empty">Este equipo no tiene la lista guardada. Conéctate a internet una vez para descargarla.</p>:<>
-   <div className="my-3 flex gap-3">{tabs.map(t=><button key={t} aria-pressed={tab===t} className={tab===t?'primary':'soft'} onClick={()=>show(t)}>{t}</button>)}</div>
+   <div className={'my-3 grid gap-2 '+(tabs.length===3?'grid-cols-3':'grid-cols-2')}>{tabs.map(t=><button key={t} aria-pressed={tab===t} className={tab===t?'primary':'soft'} onClick={()=>show(t)}>{t}</button>)}</div>
    {tab==='Asistencia'&&<Attendance kit={kit} ops={ops} save={save}/>}
    {tab==='Resultados'&&<Results kit={kit} ops={ops} save={save}/>}
    {tab==='Pagos'&&<Payments kit={kit} save={save}/>}
@@ -65,7 +65,7 @@ function Attendance({kit,ops,save}:Props){
  const words=clean(query).split(/\s+/).filter(Boolean)
  const list=kit.archers.filter(a=>words.every(w=>clean(a.name).includes(w)))
  return <section>
-  <div className="my-3 flex flex-wrap gap-3">
+  <div className="pair">
    <label>Cuándo<input className={input} type="date" max={today} value={day} onChange={e=>e.target.value&&date(e.target.value)}/></label>
    <label>Dónde<select className={input} value={field} onChange={e=>pick(e.target.value)}>{kit.places.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
   </div>
@@ -73,10 +73,11 @@ function Attendance({kit,ops,save}:Props){
   {list.slice(0,30).map(a=>{
    const op=mine.get(a.id),at=op?(op.present?op.field:null):known.get(a.id)??null
    const mark=(present:boolean)=>save({kind:'attendance',id:crypto.randomUUID(),day,archerId:a.id,field:present?field:at!,present,seen:known.get(a.id)??null})
-   return <div key={a.id} className="flex flex-wrap items-center gap-3 border-t border-slate-100 py-2">
-    <div className="min-w-0 flex-1 break-words">{a.name}<small>{at?'✓ Asistió en '+(kit.places.find(p=>p.id===at)?.name??at):a.category}</small></div>
-    {at!==field&&<button className="primary" onClick={()=>mark(true)}>Registrar</button>}
-    {at&&<button className="soft" onClick={()=>mark(false)}>Quitar</button>}
+   // Columnas fijas: cada botón queda siempre en el mismo lugar.
+   return <div key={a.id} className="row-actions grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-2 border-t border-slate-100 py-2">
+    <div className="break-words">{a.name}<small className="block">{at?'✓ Asistió en '+(kit.places.find(p=>p.id===at)?.name??at):a.category}</small></div>
+    <div>{at&&<button className="soft" onClick={()=>mark(false)}>Quitar</button>}</div>
+    <div>{at!==field&&<button className="primary" onClick={()=>mark(true)}>Registrar</button>}</div>
    </div>
   })}
   {list.length>30&&<small>Se muestran 30 de {list.length}. Escribe el nombre para encontrar a los demás.</small>}
@@ -109,8 +110,8 @@ function Results({kit,ops,save}:Props){
    {kit.meets.map(m=><option key={m.id} value={m.id}>{m.title} · {m.day.split('-').reverse().join('/')}</option>)}
   </select></label>
   {!kit.meets.length&&<p className="empty">No hay controles ni competencias en los 7 días antes o después.</p>}
-  {meet?.rows.map(r=><div key={r.id} className="flex flex-wrap items-center gap-3 border-t border-slate-100 py-2">
-   <div className="min-w-0 flex-1 break-words">{names.get(r.id)??'Arquero inactivo'}<small>{r.mode} · {r.distance}</small></div>
+  {meet?.rows.map(r=><div key={r.id} className="grid grid-cols-2 items-end gap-x-3 gap-y-2 border-t border-slate-100 py-3">
+   <div className="col-span-2 break-words">{names.get(r.id)??'Arquero inactivo'}<small className="block">{r.mode} · {r.distance}</small></div>
    <label>Puntos de {r.max}<input className={input} type="number" min="0" max={r.max} value={draft[r.id]?.score??queued(r.id)?.score??resultOf(id,r.id)?.score??''} onChange={e=>type({...draft,[r.id]:{...draft[r.id],score:e.target.value}})}/></label>
    {meet.kind==='Competencia'&&<label>Lugar<input className={input} type="number" min="1" value={draft[r.id]?.place??queued(r.id)?.place??resultOf(id,r.id)?.place??''} onChange={e=>type({...draft,[r.id]:{...draft[r.id],place:e.target.value}})}/></label>}
   </div>)}
@@ -127,8 +128,8 @@ function Payments({kit,save}:{kit:Kit,save:Props['save']}){
  const [method,choose]=useState('')
  const [note,tell]=useState('')
  return <section>
-  <small>Sin internet no se ve cuánto debe. La cuenta se hace al subir; si no cuadra, se te pregunta.</small>
-  <form className="flex flex-col gap-3" onSubmit={async e=>{
+  <small className="mb-3 block">Sin internet no se ve cuánto debe. La cuenta se hace al subir; si no cuadra, se te pregunta.</small>
+  <form className="grid grid-cols-2 gap-3" onSubmit={async e=>{
    e.preventDefault()
    const cents=Math.round(Number(amount)*100),name=kit.archers.find(a=>a.id===archer)?.name
    if(!name||!(cents>0)||!method||!month)return void fail('Elige arquero, mes, cantidad y forma de pago.')
@@ -136,11 +137,11 @@ function Payments({kit,save}:{kit:Kit,save:Props['save']}){
    await save({kind:'payment',id:crypto.randomUUID(),archerId:archer,month,date:today,method,amount:cents})
    pick('');type('');choose('');tell('Pago anotado en este equipo.')
   }}>
-   <label>Arquero<select className={input} value={archer} onChange={e=>{pick(e.target.value);tell('')}}><option value="">Elige</option>{kit.archers.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-   <label>Mes<input className={input} type="month" value={month} onChange={e=>period(e.target.value)}/></label>
-   <label>Cantidad<input className={input} type="number" min="0.01" step="0.01" value={amount} onChange={e=>type(e.target.value)}/></label>
-   <div className="flex flex-wrap gap-4">{ways.map(w=><label key={w} className="flex items-center gap-2"><input type="radio" name="way" checked={method===w} onChange={()=>choose(w)}/>{w}</label>)}</div>
-   <button className="primary">Anotar pago</button>
+   <label className="col-span-2">Arquero<select className={input} value={archer} onChange={e=>{pick(e.target.value);tell('')}}><option value="">Elige</option>{kit.archers.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+   <label className="col-span-2 sm:col-span-1">Mes<input className={input} type="month" value={month} onChange={e=>period(e.target.value)}/></label>
+   <label className="col-span-2 sm:col-span-1">Cantidad<input className={input} type="number" min="0.01" step="0.01" value={amount} onChange={e=>type(e.target.value)}/></label>
+   <div className="col-span-2 grid grid-cols-2 gap-2">{ways.map(w=><label key={w} className="flex items-center gap-2 rounded-lg border border-slate-200 p-3"><input type="radio" name="way" checked={method===w} onChange={()=>choose(w)}/>{w}</label>)}</div>
+   <button className="primary col-span-2">Anotar pago</button>
   </form>
   {note&&<p role="status">{note}</p>}
  </section>

@@ -25,6 +25,7 @@ import { Cake, CalendarDays, Users } from 'lucide-react'
 import '@fontsource-variable/outfit'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import {createPortal} from 'react-dom'
 import { offset, summarize, dateKey, visitsOn, tally } from './attendance'
 import { events } from './demo'
 import './style.css'
@@ -56,7 +57,7 @@ function Dashboard(){
   return <>
     <main id="inicio">
       <div className="heading"><h1>Inicio</h1><span>{format(date,{dateStyle:'full'})}</span></div>
-      <div className="grid">
+      <div className="dashboard-grid">
         <section id="resumen" className="summary">
           <h2><Users/>Asistencia de hoy</h2>
           <div><b>{yes.length}/{total}</b> asistencias</div>
@@ -88,12 +89,12 @@ function App(){
  useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('storage',update);return ()=>window.removeEventListener('storage',update)},[])
  try{read();readCoaches();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Recarga la página.</p>}
  if(!canVisit(hash.slice(1)))return null
+ const host=document.getElementById('page-actions')
  if(!screen.ready)return <main className="p-6">{screen.problem?<><p role="alert">{screen.problem}</p><button className="mt-3 font-medium text-blue-800" onClick={screen.reload}>Reintentar</button></>:<p>Cargando…</p>}</main>
  return <>
-  <div className="flex items-center justify-end gap-3 px-4 pt-3 text-sm">
-   {screen.problem&&<span role="alert" className="text-red-700">{screen.problem}</span>}
-   <button className="font-medium text-blue-800 disabled:opacity-50" disabled={screen.busy} onClick={screen.reload}>{screen.busy?'Actualizando…':'Actualizar'}</button>
-  </div>
+  {/* El botón va en la barra de arriba para no empujar ni encimar los títulos. */}
+  {host&&createPortal(<button className="font-medium text-blue-800 disabled:opacity-50" disabled={screen.busy} onClick={screen.reload}>{screen.busy?'Actualizando…':'Actualizar'}</button>,host)}
+  {screen.problem&&<p role="alert" className="mb-3 text-sm text-red-700">{screen.problem}</p>}
   <Screen hash={hash}/>
  </>
 }
