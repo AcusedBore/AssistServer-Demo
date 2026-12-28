@@ -13,12 +13,14 @@ export default function PaginatedList<T>({items,resetKey='',label='Registros',di
   set({key:resetKey,page,size})
   if(anchor.current&&anchor.current.getBoundingClientRect().top<0)anchor.current.scrollIntoView({block:'start'})
  }
+ const controls=(position:'arriba'|'abajo')=>items.length>0&&<nav className={'list-pagination'+(position==='arriba'?' pagination-top':'')} aria-label={'Paginación de '+label.toLowerCase()+' ('+position+')'}>
+   <span className="pagination-summary" role={position==='abajo'?'status':undefined}>{current.start}–{current.end} de <strong>{current.total}</strong></span>
+   <label>Por página<select aria-label={'Registros por página: '+label+' ('+position+')'} disabled={disabled} value={current.size} onChange={e=>change(1,Number(e.target.value))}>{pageSizes.map(size=><option key={size} value={size}>{size}</option>)}</select></label>
+   <div className="pagination-navigation"><button type="button" aria-label={'Página anterior: '+label+' ('+position+')'} disabled={disabled||current.page===1} onClick={()=>change(current.page-1)}><ChevronLeft size={16}/><span>Anterior</span></button><span className="pagination-current">{current.page} / {current.pages}</span><button type="button" aria-label={'Página siguiente: '+label+' ('+position+')'} disabled={disabled||current.page===current.pages} onClick={()=>change(current.page+1)}><span>Siguiente</span><ChevronRight size={16}/></button></div>
+  </nav>
  return <div ref={anchor} className="paginated-list">
+  {controls('arriba')}
   {children(items.slice(current.offset,current.end),current.offset)}
-  {items.length>0&&<nav className="list-pagination" aria-label={'Paginación de '+label.toLowerCase()}>
-   <span className="pagination-summary" role="status">{current.start}–{current.end} de <strong>{current.total}</strong></span>
-   <label>Por página<select aria-label={'Registros por página: '+label} disabled={disabled} value={current.size} onChange={e=>change(1,Number(e.target.value))}>{pageSizes.map(size=><option key={size} value={size}>{size}</option>)}</select></label>
-   <div className="pagination-navigation"><button type="button" aria-label={'Página anterior: '+label} disabled={disabled||current.page===1} onClick={()=>change(current.page-1)}><ChevronLeft size={16}/><span>Anterior</span></button><span className="pagination-current">{current.page} / {current.pages}</span><button type="button" aria-label={'Página siguiente: '+label} disabled={disabled||current.page===current.pages} onClick={()=>change(current.page+1)}><span>Siguiente</span><ChevronRight size={16}/></button></div>
-  </nav>}
+  {controls('abajo')}
  </div>
 }
