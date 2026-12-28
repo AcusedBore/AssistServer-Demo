@@ -10,6 +10,7 @@ import { dateKey } from './attendance'
 import './archers/archers.css'
 import MedicalFields from './MedicalFields'
 import {medicalInfo} from './medical'
+import PersonSheet from './PersonSheet'
 
 type Coach = {inactive?:boolean,id:string, info:Fields}
 const key=base+'coaches.v1'
@@ -24,6 +25,7 @@ export function readCoaches():Coach[]{
 
 export default function Coaches(){
   const [draft,edit]=useState<Coach>()
+  const [viewing,view]=useState<Coach>()
   const [query,search]=useState('')
   const [status,tell]=useState('')
   const [,refresh]=useState(0)
@@ -57,10 +59,11 @@ export default function Coaches(){
       <div className="filters"><Status inactive={inactive} set={setInactive}/><input type="search" aria-label="Buscar entrenador" placeholder="Buscar por nombre, celular o correo" value={query} onChange={e=>search(e.target.value)}/></div>
       {shown.map(c=><div className="flex flex-wrap items-center gap-3 border-b border-slate-100" key={c.id}><button style={{flex:"1 1 220px"}} className="person" key={c.id} onClick={()=>edit(c)}>
         <span><strong>{name(c)}</strong><small>{[c.info.Celular,c.info.Correo].filter(Boolean).join(' · ')}</small></span>
-        <ChevronRight size={18}/></button><Actions group="coaches" item={c} label={name(c)} done={()=>{tell("Directorio actualizado");refresh(n=>n+1)}}/></div>)}
+        <ChevronRight size={18}/></button><button type="button" className="soft" aria-label={'Ver ficha de '+name(c)} onClick={()=>view(structuredClone(c))}>Ver ficha</button><Actions group="coaches" item={c} label={name(c)} done={()=>{tell("Directorio actualizado");refresh(n=>n+1)}}/></div>)}
       {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay entrenadores registrados.'}</p>}
     </section>
     {draft&&<CoachForm initial={draft} close={()=>edit(undefined)} save={save}/>}
+    {viewing&&<PersonSheet person={viewing} kind="Entrenador" close={()=>view(undefined)}/>}
   </main>
 }
 

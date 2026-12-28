@@ -14,6 +14,7 @@ import {grants,grantOptions,isExempt} from '../grants'
 import {academy} from '../academy'
 import MedicalFields from '../MedicalFields'
 import {medicalInfo} from '../medical'
+import PersonSheet from '../PersonSheet'
 
 const full=(x:Fields)=>x.Nombre+' '+x.Apellidos
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
@@ -25,6 +26,7 @@ export default function Archers(){
   return ()=>window.removeEventListener('storage',update)
  },[])
  const [editing,edit]=useState<Archer>()
+ const [viewing,view]=useState<Archer>()
  const [query,search]=useState('')
  const ranges=categories()
  const divisions=[...(ranges[0].min||list.some(a=>!a.info.Nacimiento)?['Sin categoría']:[]),...ranges.map(c=>c.name)]
@@ -61,10 +63,11 @@ export default function Archers(){
    {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
    {shown.map(a=><div className="flex flex-wrap items-center gap-3 border-b border-slate-100" key={a.id}><button style={{flex:"1 1 220px"}} className="person" key={a.id} onClick={()=>edit(structuredClone(a))}>
     <span><strong>{full(a.info)}</strong><small>{(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])} · {a.info.Perfil}</small></span>
-    <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div>)}
+    <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><button type="button" className="soft" aria-label={'Ver ficha de '+full(a.info)} onClick={()=>view(structuredClone(a))}>Ver ficha</button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div>)}
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay arqueros. Usa “Agregar arquero” para registrar el primero.'}</p>}
   </section>
   {editing&&<Editor initial={editing} close={()=>edit(undefined)} save={save} families={families}/>}
+  {viewing&&<PersonSheet person={viewing} kind="Arquero" close={()=>view(undefined)}/>}
  </main>
 }
 
