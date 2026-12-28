@@ -12,6 +12,8 @@ import {commit} from './cloud'
 import {currentRole} from './Actions'
 import {canBill} from './archers/Archers'
 import {monthlyAccount,payMonth,setExtraHours,setMonthAmount,toggleSkip,type Payment} from './fees'
+import {UsersRound,UserRound,Plus,Pencil,Search,CalendarDays,CheckCircle2,Clock3} from 'lucide-react'
+import './families.css'
 
 const key=base+'payments.v1'
 const money=(n:number)=>(n/100).toLocaleString('es-MX',{style:'currency',currency:'MXN'})
@@ -140,9 +142,9 @@ export default function Billing({families}:{families:boolean}){
    write(key,[...payments,...movements],(isPartial?'Abono':'Pago')+' registrado para '+name(x.a)+(isPartial?'. Falta '+money(x.due-amount)+'.':'. Mes liquidado.'))
  }
  const tones={Pagada:'bg-emerald-100 text-emerald-800',Abonada:'bg-amber-100 text-amber-900',Pendiente:'bg-rose-100 text-rose-800',Exenta:'bg-slate-100 text-slate-700','No se cobra':'bg-sky-100 text-sky-800','Sin cuota':'bg-slate-100 text-slate-700'}
- return <main className="directory">
+ return <main className={'directory'+(families?' families-directory':'')}>
   <div className="heading"><h1>{families?'Familias':'Mensualidades'}</h1>
-   {families&&editing===null&&<button className="primary" onClick={()=>start('')}>+ Nueva familia</button>}
+   {families&&editing===null&&<button className="primary" onClick={()=>start('')}><Plus size={17}/>Nueva familia</button>}
   </div>
   <small>{academy().name} · Importes en MXN</small>
   {message&&<p role="status" className="my-3 font-medium">{message}</p>}
@@ -161,11 +163,11 @@ export default function Billing({families}:{families:boolean}){
    <h2>{editing?'Editar familia':'Nueva familia'}</h2>
    <input aria-label="Nombre de familia" placeholder="Nombre de familia" value={title} onChange={e=>rename(e.target.value)}/>
    <p className="my-3">Integrantes</p>
-   <PaginatedList items={all} resetKey={String(editing)} label="Integrantes de familia">{page=>page.map(a=><label key={a.id} className="flex items-center gap-3 py-2">
+   <div className="family-member-picker">{all.map(a=><label key={a.id} className="flex items-center gap-3 py-2">
     <input type="checkbox" checked={ids.includes(a.id)} disabled={!!a.info.Familia&&a.info.Familia!==editing}
      onChange={e=>pick(e.target.checked?[...ids,a.id]:ids.filter(id=>id!==a.id))}/>
     {name(a)} {a.inactive?'· Inactivo':''} {a.info.Familia&&a.info.Familia!==editing?'· '+a.info.Familia:''}
-   </label>)}</PaginatedList>
+   </label>)}</div>
    {!all.length&&<a href="#arqueros">Agrega primero un arquero →</a>}
    <footer><button className="primary" onClick={()=>save()}>Guardar familia</button>
     <button className="soft" onClick={()=>{edit(null);notice('')}}>Cancelar</button>
@@ -198,7 +200,15 @@ export default function Billing({families}:{families:boolean}){
      </section>
     </div>
    </>}
-   <section>
+   {families&&<div className="family-overview">
+    <div className="family-overview-intro"><span className="family-overview-icon"><UsersRound size={24}/></span><div><h2>La academia, en familia</h2><p>Consulta a los integrantes y su situación del mes en un solo lugar.</p></div></div>
+    <div className="family-overview-metrics"><div><strong>{groups.length}</strong><span>Familias</span></div><div><strong>{all.filter(a=>a.info.Familia).length}</strong><span>Integrantes</span></div><div><strong>{all.filter(a=>a.info.Familia&&!a.inactive).length}</strong><span>Arqueros activos</span></div></div>
+   </div>}
+   {families?<section className="family-filters">
+    <label className="family-search"><Search size={18}/><input type="search" placeholder="Buscar familia o integrante…" aria-label="Buscar arquero o familia" value={query} onChange={e=>search(e.target.value)}/></label>
+    <label className="family-period"><CalendarDays size={17}/><span>Periodo</span><input type="month" disabled={saving} value={month} onChange={e=>{if(e.target.value)period(e.target.value)}}/></label>
+    <span className="family-matches">{visible.length} {visible.length===1?'familia':'familias'}</span>
+   </section>:<section>
     <div className="filters">
      <label>Periodo <input type="month" disabled={saving} value={month} onChange={e=>{if(e.target.value)period(e.target.value)}}/></label>
      <label>Fecha de pago <input type="date" max={today} value={date} onChange={e=>when(e.target.value&&e.target.value<=today?e.target.value:today)}/></label>
@@ -207,15 +217,20 @@ export default function Billing({families}:{families:boolean}){
     <div className="filters"><input type="search" placeholder="Buscar arquero o familia" aria-label="Buscar arquero o familia" value={query} onChange={e=>search(e.target.value)}/>
      {!families&&<select aria-label="Estado de pago" value={filter} onChange={e=>select(e.target.value)}><option value="">Todos ({rows.length})</option>{(['Pendiente','Abonada','Pagada','Exenta','No se cobra','Sin cuota'] as const).map(s=><option key={s} value={s}>{s} ({count(s)})</option>)}</select>}
     </div>
-   </section>
-   {families?<PaginatedList items={visible} resetKey={JSON.stringify([query,month])} label="Familias">{page=>page.map(g=>{
+   </section>}
+   {families?<PaginatedList items={visible} resetKey={JSON.stringify([query,month])} label="Familias">{page=><div className="family-card-grid">{page.map(g=>{
     const members=rows.filter(x=>x.a.info.Familia===g)
-    return <section key={g}><div className="heading"><h2>{g}</h2><button className="soft" onClick={()=>start(g)}>Editar familia</button></div>
-     <PaginatedList items={members} label={'Integrantes de '+g}>{page=>page.map(x=><p className="py-2" key={x.a.id}>{name(x.a)} · {x.status}{x.paid?' · pagó '+money(x.paid):''}{x.due?' · debe '+money(x.due):''}</p>)}</PaginatedList>
-     {finance&&<strong>Cobrado · {money(total(members.map(x=>x.paid)))} — Pendiente · {money(total(members.map(x=>x.due)))}</strong>}
-     {members.some(x=>x.status==='Sin cuota')&&<small> · Faltan cuotas por definir</small>}
+    const assigned=all.filter(a=>a.info.Familia===g),paid=total(members.map(x=>x.paid)),due=total(members.map(x=>x.due))
+    return <section key={g} className="family-card">
+     <div className="family-card-header"><span className="family-card-icon"><UsersRound size={21}/></span><div><h2>{g}</h2><p>{assigned.length} {assigned.length===1?'integrante':'integrantes'}</p></div><button type="button" className="family-edit" aria-label={'Editar familia '+g} onClick={()=>start(g)}><Pencil size={15}/><span>Editar</span></button></div>
+     <div className="family-card-members">{assigned.map(a=>{
+      const account=members.find(x=>x.a.id===a.id)
+      return <div className="family-member" key={a.id}><span className="family-member-avatar" aria-hidden="true">{a.info.Nombre.trim().slice(0,1)||<UserRound size={16}/>}</span><div className="family-member-info"><strong>{name(a)}</strong><div><span className={'family-member-status '+(account?tones[account.status]:'bg-slate-100 text-slate-500')}>{account?.status||'Inactivo'}</span>{a.inactive&&account&&<span className="family-inactive">Inactivo</span>}</div></div><div className="family-member-amount">{account?.due?<><strong className="family-due">{money(account.due)}</strong><span>Pendiente</span></>:account?.paid?<><strong>{money(account.paid)}</strong><span>Pagado</span></>:null}</div></div>
+     })}</div>
+     {finance&&<div className="family-card-totals"><div><span><CheckCircle2 size={13}/>Cobrado</span><strong>{money(paid)}</strong></div><div><span><Clock3 size={13}/>Pendiente</span><strong className={due?'family-due':undefined}>{money(due)}</strong></div></div>}
+     {members.some(x=>x.status==='Sin cuota')&&<p className="family-card-note">Hay integrantes con cuota pendiente de definir.</p>}
     </section>
-   })}</PaginatedList>:<section>
+   })}</div>}</PaginatedList>:<section>
     <div className="heading"><h2>{types.find(t=>t.id===typeFilter)?.label||'Arqueros por tipo de mensualidad'}</h2><span>{shown.length} coincidencias</span></div>
     {(typeFilter||query||filter)&&<button type="button" className="soft mt-3" onClick={()=>{setTypeFilter('');search('');select('')}}>Ver todos los alumnos</button>}
     <PaginatedList items={shown} resetKey={JSON.stringify([query,filter,typeFilter,month])} disabled={saving} label="Mensualidades">{page=>page.map((x,index)=><Fragment key={x.a.id}>
