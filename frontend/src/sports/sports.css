@@ -8,3 +8,10 @@
 .sports .filters select{min-width:0}
 .sports tr.below-minimum td{background:#fff1f2;color:#881337;border-bottom-color:#fecdd3}
 .sports tr.below-minimum td:first-child{border-left:4px solid #e11d48}
+
+.sports .divisionMinimums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:18px}
+.sports .divisionMinimums fieldset{min-width:0;border:1px solid #cbd5e1;border-radius:12px;padding:8px 16px 16px}
+.sports .divisionMinimums legend{padding:0 6px;font-size:1.1rem;font-weight:700;color:#1e40af}
+.sports .divisionMinimums label{display:block}
+.sports .divisionMinimums label+label{margin-top:14px}
+.sports .divisionMinimums span{display:block;font-size:.875rem;color:#475569;margin:3px 0}

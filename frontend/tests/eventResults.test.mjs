@@ -46,3 +46,13 @@ test('genera PDF válido con varias páginas, acentos y resultados pendientes',a
  const empty=await PDFDocument.load(await eventPdf({...event,rows:[]},[],ranges,'Academia'))
  assert.equal(empty.getPageCount(),1)
 })
+
+for(const kind of ['Control','Competencia'])test(kind+' compara por división y género con respaldo opcional',()=>{
+ const roster=people.map((p,i)=>({...p,info:{...p.info,Género:['Femenino','Masculino','Masculino',''][i]}}))
+ const meet={...event,kind,divisionMinimums:{'Sub 13':{Masculino:'260',Femenino:'249'},'Sub 15':{Masculino:'0'}},
+  rows:event.rows}
+ const report=eventResults(applyScores(meet,new Map()),roster,ranges)
+ assert.deepEqual(report.rows.map(r=>[r.id,r.minimum,r.mark]),[['b',260,'Bajo mínimo'],['a',249,'Cumple'],['c',0,'Pendiente'],['d',250,'Bajo mínimo']])
+ assert.equal(report.groups.length,4)
+ assert.equal(eventResults({...meet,minimum:undefined},roster,ranges).rows.at(-1).mark,'Sin referencia')
+})
