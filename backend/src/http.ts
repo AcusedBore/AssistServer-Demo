@@ -14,7 +14,7 @@ const email=z.string().trim().max(254).email()
 const name=z.string().trim().min(1).max(100)
 export const password=z.string().min(8).max(128)
 const credentials=z.object({email,password:z.string().min(1).max(128)}).strict()
-const account=z.object({name,email,password,role:z.enum(['owner','admin','coach'])}).strict()
+const account=z.object({name,email,password,role:z.enum(['owner','admin','coach','viewer'])}).strict()
 const archer=z.object({
  id:z.string().uuid().optional(),
  info:z.record(z.string().max(60),z.string().max(2000))
@@ -72,6 +72,8 @@ export function handler(store:Store,options:Options){
   const token=tokenOf(req)
   const user=token?await store.session(token):null
   if(!user)throw new HttpError(401,'Unauthorized')
+  // Consulta solo lee: aquí se corta cualquier cambio, en todas las rutas.
+  if(user.role==='viewer'&&req.method!=='GET')throw new HttpError(403,'Tu cuenta es solo de consulta')
   return user
  }
  async function allow(req:Request,area:Area,action:string){
@@ -91,7 +93,7 @@ export function handler(store:Store,options:Options){
  async function profile(user:User){
   const id=user.role==='superadmin'?user.acting:user.academyId
   const academy=id?await store.academy(id):null
-  return {name:user.name,role:user.role,medicalPrivacy:true,academy:academy?{id:academy.id,name:academy.name}:null}
+  return {id:user.id,name:user.name,role:user.role,medicalPrivacy:true,academy:academy?{id:academy.id,name:academy.name}:null}
  }
  async function plan(req:Request){
   const {academy}=await inside(req,'archers','write')
@@ -107,14 +109,17 @@ export function handler(store:Store,options:Options){
  // El Dueño solo lo toca el Superadministrador (o él mismo, sin borrarse).
  function rights(user:User,target:{id:string,role:string}){
   const boss=user.role==='superadmin',self=user.id===target.id
+  if(user.role==='viewer')return {canEdit:false,canDelete:false}
   return {canEdit:boss||target.role!=='owner'||self,canDelete:!self&&(boss||target.role!=='owner')}
  }
 
  // Los registros piden academia igual que lo demás; cada clave decide quién entra.
  const routes:Route[]=[
-  ['GET','docs',200,async({req})=>{
+  ['GET','docs',200,async({req,url})=>{
    const {user,academy}=await inside(req,'roster','read')
-   return (await store.docs(academy)).filter(d=>canReadDoc(user.role,d.key)).map(d=>({...d,value:visibleDoc(user.role,d.key,d.value)}))
+   // Cada pantalla puede pedir solo sus registros: ?keys=payments,meets
+   const keys=url.searchParams.get('keys')?.split(',')
+   return (await store.docs(academy)).filter(d=>canReadDoc(user.role,d.key)&&(!keys||keys.includes(d.key.split('.')[0]))).map(d=>({...d,value:visibleDoc(user.role,d.key,d.value)}))
   }],
   ['PUT','docs',200,async({req})=>{
    const {user,academy}=await inside(req,'roster','read')
@@ -166,7 +171,7 @@ export function handler(store:Store,options:Options){
    return {ok:true}
   }],
   ['GET','users',200,async({req})=>{
-   const {user,academy}=await inside(req,'users','manage')
+   const {user,academy}=await inside(req,'users','read')
    return (await store.users(academy.id)).map(u=>({...u,...rights(user,u)}))
   }],
   ['PUT','users/:id',200,async({req,id})=>{

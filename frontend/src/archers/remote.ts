@@ -37,6 +37,7 @@ export async function uploadLocal(active=()=>true){
  try{list=JSON.parse(localStorage.getItem(local)??'[]')}catch{return}
  if(!list.length||!await ask('Hay '+list.length+' arqueros guardados solo en este navegador. ¿Subirlos a la base de tu academia?'))return
  if(!active())return
+ await loadArchers(false,active)
  const known=new Set(read().map(a=>a.id))
  const failed:Archer[]=[]
  for(const a of list.filter(a=>!known.has(a.id))){

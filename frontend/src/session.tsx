@@ -1,42 +1,25 @@
 import {ask,fail} from './popup'
-import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react'
+import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
 import {api,ApiError,profile,type Me} from './api'
 import {setRole} from './Actions'
 import Dashboard from './Dashboard'
 import {loadArchers,uploadLocal} from './archers/remote'
 import {read} from './archers/model'
 import {base} from './scope'
-import {isDemo,seed,purge} from './demoData'
-import {loadGrants} from './grants'
-import {connect,refresh} from './cloud'
+import {isDemo,seed} from './demoData'
+import {connect} from './cloud'
+import {keepOffline} from './data'
+import {captures,forget,leftOffline,pending,remember,setLeftOffline,sync,who,type Who} from './offline/outbox'
+import {usable} from './offline/kit'
 import {setMedicalPrivacyReady} from './medical'
-import {createDataLoader,emptyDataStates,pageResources,resources,resourceLabels,resetDataAccess,setDataAccess,sessionExpired,type DataStates,type Resource} from './sessionData'
+import {resetDataAccess} from './sessionData'
+import OfflineCapture from './offline/OfflineCapture'
+import SyncBar from './offline/SyncBar'
+import ConnectionNotice from './offline/ConnectionNotice'
 
-const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador'}
+const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador',viewer:'Consulta'}
 const idle=30*60*1000
 const Current=createContext<Me|null>(null)
-const Data=createContext<{states:DataStates,retry:(keys:Resource[])=>void}|null>(null)
-
-export function DataWarnings(){
- const data=useContext(Data)
- if(!data)return null
- const failed=resources.filter(key=>data.states[key].phase==='error')
- if(!failed.length)return null
- return <div role="alert" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
-  <p className="font-semibold">Tu sesión sigue abierta. Algunos datos no se pudieron actualizar.</p>
-  {failed.map(key=><p key={key} className="mt-2">{resourceLabels[key]}: {data.states[key].message}</p>)}
-  <button className="mt-3 font-semibold underline" onClick={()=>data.retry(failed)}>Reintentar</button>
- </div>
-}
-export function SectionDataGuard({page,children}:{page:string,children:ReactNode}){
- const data=useContext(Data)
- if(!data)return null
- const required=pageResources(page),missing=required.filter(key=>!data.states[key].ready)
- const failed=missing.some(key=>data.states[key].phase==='error')
- return <>{missing.length>0&&<p role="status" className="mb-4 rounded-lg bg-slate-100 p-4">{failed?'Esta sección está pausada hasta actualizar sus datos. Puedes usar las demás secciones.':'Cargando datos de esta sección…'}</p>}
-  {required.every(key=>data.states[key].hasData)&&<div inert={missing.length>0} className={missing.length?'opacity-50':undefined}>{children}</div>}
- </>
-}
 
 // Las claves del navegador se calculan al cargar la página, así que cambiar de academia la recarga.
 function scoped(me:Me){
@@ -49,7 +32,9 @@ function scoped(me:Me){
  return false
 }
 async function leave(){
- try{await api('logout','POST')}catch{/* la sesión caduca sola en el servidor */}
+ // Los nombres guardados se borran; lo pendiente espera cifrado a esta misma cuenta.
+ await forget().catch(()=>{})
+ try{await api('logout','POST')}catch{await setLeftOffline(true).catch(()=>{})}
  sessionStorage.clear()
  location.hash=''
  location.reload()
@@ -65,60 +50,64 @@ export async function enter(academyId:string|null){
 export default function Session({children}:{children:ReactNode}){
  const [me,set]=useState<Me|null>()
  const [problem,tell]=useState('')
- const [states,updateStates]=useState(emptyDataStates)
- const loader=useRef<ReturnType<typeof createDataLoader>|null>(null)
- const statesRef=useRef(states)
- const expire=()=>{
-  loader.current?.dispose();resetDataAccess();setMedicalPrivacyReady(false);setRole('')
-  tell('Tu sesión caducó. Inicia sesión de nuevo.');set(null)
- }
+ const [offline,go]=useState<Who>()
+ const [online,connected]=useState(navigator.onLine)
  async function accept(next:Me){
-  loader.current?.dispose();resetDataAccess()
+  resetDataAccess()
   setMedicalPrivacyReady(next.medicalPrivacy===true)
   setRole(labels[next.role])
   if(!scoped(next))return
-  if(next.academy){
-   const initial=emptyDataStates();statesRef.current=initial;updateStates(initial)
-   const demo=isDemo(next.academy.name)
-   let connected=false,uploaded=false,roster:Promise<void>|undefined
-   const active=()=>controller.isActive()
-   const directory=()=>roster??=loadArchers(next.role==='coach',active).then(async()=>{
-    if(!uploaded&&next.role!=='coach'&&active()){await uploadLocal(active);uploaded=true}
-   }).finally(()=>{roster=undefined})
-   const controller=createDataLoader({
-    archers:directory,
-    grants:async()=>{if(next.role!=='coach')await loadGrants(active)},
-    docs:async()=>{
-     if(connected)await refresh(active)
-     else {await connect(next.role,demo,active);connected=true}
-     if(demo){await directory();if(active())seed(base,read())}
-    }
-   },(key,state)=>{
-    setDataAccess(key,state.ready)
-    statesRef.current={...statesRef.current,[key]:state};updateStates(statesRef.current)
-    if(state.ready)window.dispatchEvent(new Event('storage'))
-   },expire)
-   loader.current=controller
-   void controller.load()
-  }
-  if(!next.academy&&next.role==='superadmin')
-   api<{id:string}[]>('academies').then(list=>purge(list.map(a=>a.id))).catch(()=>{})
+  const keeper=captures(next)&&!isDemo(next.academy!.name)?next:null
+  try{
+   await setLeftOffline(false)
+   if(keeper){await remember(keeper);await sync(keeper.id)}
+   else await forget()
+  }catch{/* el navegador no permite guardar: se trabaja solo con internet */}
+  if(next.academy)try{
+   if(next.role!=='coach'&&next.role!=='viewer')await uploadLocal()
+   await connect(next.role,isDemo(next.academy.name))
+   // Las academias de prueba se llenan en memoria con datos ficticios.
+   if(isDemo(next.academy.name)){await loadArchers(next.role==='coach');seed(base,read())}
+   // La lista para capturar sin internet se baja aparte; si falla, la aplicación sigue igual.
+   keepOffline(!!keeper).catch(()=>{})
+  }catch(error){tell((error as Error).message);return set(null)}
   set(next)
  }
- // Al cambiar de sección se vuelve a leer, para ver lo que capturaron otros.
- useEffect(()=>{
-  if(!me?.academy)return
-  const sync=()=>{void loader.current?.load(resources.filter(key=>statesRef.current[key].ready))}
-  // También al volver a la pestaña, para ver lo capturado en otro equipo.
-  window.addEventListener('hashchange',sync);window.addEventListener('focus',sync)
-  return ()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('focus',sync)}
- },[me])
- async function check(){
-  tell('')
-  try{await accept(await profile('me'))}
-  catch(error){if(sessionExpired(error))set(null);else tell((error as Error).message)}
+ // Sin conexión se abre solo la captura, y nada más durante un día desde el último acceso.
+ async function alone(error:ApiError){
+  const saved=await who().catch(()=>undefined)
+  if(saved&&usable(saved,Date.now())){connected(false);go(saved);return}
+  if(saved)await forget()
+  set(null);tell(error.message)
  }
- useEffect(()=>{void check();return ()=>loader.current?.dispose()},[])
+ async function start(){
+  tell('')
+  try{
+   if(await leftOffline().catch(()=>false)){await api('logout','POST');await setLeftOffline(false)}
+   await accept(await profile('me'))
+  }catch(error){
+   const failed=error as ApiError
+   if(!failed.status)return alone(failed)
+   // Si el servidor falla, la sesión sigue: se puede reintentar sin volver a escribir la contraseña.
+   if(failed.status>=500)return tell(failed.message)
+   set(null);if(failed.status!==401)tell(failed.message)
+  }
+ }
+ useEffect(()=>{start()},[])
+ // Capturando sin internet: se revisa si volvió y, si sí, se sube lo pendiente.
+ useEffect(()=>{
+  if(!offline)return
+  const check=()=>{profile('me').then(()=>{connected(true);return sync(offline.id)}).catch((error:ApiError)=>{
+   // Se recarga para que nada de la sesión anterior quede en memoria.
+   if(error.status===401)location.reload()
+   else connected(false)
+  })}
+  const lost=()=>connected(false)
+  const timer=setInterval(check,8000)
+  window.addEventListener('online',check);window.addEventListener('offline',lost)
+  check()
+  return ()=>{clearInterval(timer);window.removeEventListener('online',check);window.removeEventListener('offline',lost)}
+ },[offline])
  useEffect(()=>{
   if(!me)return
   let last=Date.now(),sent=last
@@ -126,14 +115,23 @@ export default function Session({children}:{children:ReactNode}){
   const events=['pointerdown','keydown','scroll'] as const
   events.forEach(e=>window.addEventListener(e,act,{passive:true}))
   const timer=setInterval(()=>{
-   if(Date.now()-last>=idle)return void leave()
+   // Sin internet no se cierra sola: se perdería el acceso a lo capturado.
+   if(Date.now()-last>=idle&&navigator.onLine)return void leave()
    if(last<=sent)return
    sent=Date.now()
-   profile('me').catch((error:ApiError)=>{if(error.status===401)expire()})
+   profile('me').catch((error:ApiError)=>{if(error.status===401)location.reload()})
   },60000)
   return ()=>{clearInterval(timer);events.forEach(e=>window.removeEventListener(e,act))}
  },[me])
- if(me===undefined)return <main className="p-6">{problem?<><h1>No se pudo comprobar la sesión</h1><p role="alert">{problem}</p><button className="mt-4 underline" onClick={()=>void check()}>Reintentar</button></>:<p>Cargando…</p>}</main>
+ async function quit(user:string){
+  const waiting=(await pending(user).catch(()=>[])).length
+  if(await ask(waiting?'Tienes '+waiting+' capturas por subir. Se quedan cifradas en este equipo hasta que vuelvas a entrar con esta cuenta. ¿Cerrar sesión?':'¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()
+ }
+ if(offline){
+  const back=()=>{go(undefined);if(!me)start()}
+  return <><ConnectionNotice online={online} announce={!me} back={back}/><OfflineCapture who={offline} online={online} back={back} logout={()=>quit(offline.id)}/></>
+ }
+ if(me===undefined)return <main className="p-6">{problem?<><h1>No se pudo comprobar la sesión</h1><p role="alert">{problem}</p><button className="mt-4 underline" onClick={()=>void start()}>Reintentar</button></>:<p>Cargando…</p>}</main>
  if(!me)return <Login key={problem} done={accept} problem={problem}/>
  if(!me.academy)return <Current.Provider value={me}>{me.role==='superadmin'?<Dashboard/>:<p className="p-6">Tu cuenta no tiene academia.</p>}</Current.Provider>
  return <Current.Provider value={me}>
@@ -141,7 +139,8 @@ export default function Session({children}:{children:ReactNode}){
    Viendo {me.academy.name} como Superadministrador
    <button className="font-semibold underline" onClick={()=>enter(null)}>Salir de la academia</button>
   </div>}
-  <Data.Provider value={{states,retry:keys=>{void loader.current?.load(keys)}}}>{children}</Data.Provider>
+  {captures(me)&&!isDemo(me.academy.name)&&<SyncBar user={me.id} capture={()=>{connected(false);go({...me,seen:Date.now()})}}/>}
+  {children}
  </Current.Provider>
 }
 
@@ -149,8 +148,12 @@ export function Account(){
  const me=useContext(Current)
  if(!me)return null
  return <div className="ml-auto flex items-center gap-3 text-xs text-slate-600">
+  <span id="page-actions"/>
   <span>{me.name} · {labels[me.role]}</span>
-  <button className="font-medium text-blue-800" onClick={async()=>{if(await ask('¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()}}>Cerrar sesión</button>
+  <button className="font-medium text-blue-800" onClick={async()=>{
+   const waiting=me.id?(await pending(me.id).catch(()=>[])).length:0
+   if(await ask(waiting?'Tienes '+waiting+' capturas por subir. Se quedan cifradas en este equipo hasta que vuelvas a entrar con esta cuenta. ¿Cerrar sesión?':'¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()
+  }}>Cerrar sesión</button>
  </div>
 }
 

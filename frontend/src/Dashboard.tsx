@@ -5,7 +5,7 @@ import {Account,enter} from './session'
 import './houses.css'
 
 type Academy={id:string,name:string,active:boolean,createdAt:string,archers:number,users:number,lastLogin:string|null}
-type Data={academies:Academy[],roles:{owner:number,admin:number,coach:number},categories:{name:string,total:number}[]}
+type Data={academies:Academy[],roles:{owner:number,admin:number,coach:number,viewer?:number},categories:{name:string,total:number}[]}
 
 // Datos inventados para enseñar el panel. Viven solo en memoria y nunca se envían al servidor.
 const sample=():Data=>{
@@ -96,7 +96,7 @@ export default function Dashboard(){
    <div className="charts">
     <Bars house="gryffindor" title="Arqueros por academia" unit="arqueros" items={data.academies.map(a=>({name:a.name,total:a.archers})).sort((a,b)=>b.total-a.total)}/>
     <Bars house="ravenclaw" title="Arqueros por categoría" unit="arqueros" items={data.categories.filter(c=>c.name!=='Sin categoría'||c.total)}/>
-    <Bars house="slytherin" title="Cuentas por perfil" unit="cuentas" items={[{name:'Dueños',total:data.roles.owner},{name:'Administradores',total:data.roles.admin},{name:'Entrenadores',total:data.roles.coach}]}/>
+    <Bars house="slytherin" title="Cuentas por perfil" unit="cuentas" items={[{name:'Dueños',total:data.roles.owner},{name:'Administradores',total:data.roles.admin},{name:'Entrenadores',total:data.roles.coach},{name:'Consulta',total:data.roles.viewer??0}]}/>
    </div>
    <section className="hufflepuff">
     <h2 className="mb-3">Academias</h2>

@@ -1,4 +1,5 @@
-// Llena las academias "PRUEBA · " con lo que aún se guarda en el navegador.
+// Llena las academias "PRUEBA · " con datos ficticios que viven solo en memoria.
+import {store} from './memory.ts'
 type Person={id:string,inactive?:boolean,info:Record<string,string>,kits:{mode:string}[]}
 export const isDemo=(name:string)=>name.startsWith('PRUEBA · ')
 
@@ -67,7 +68,7 @@ export function build(archers:Person[],today:Date){
 }
 
 // Solo escribe las secciones vacías: lo que captures a mano no se pisa.
-export function seed(base:string,archers:Person[],db:Storage=localStorage){
+export function seed(base:string,archers:Person[],db:Storage=store){
  const keys=Array.from({length:db.length},(_,i)=>db.key(i)!)
  const hasAttendance=keys.some(k=>k.startsWith(base+'attendance.'))
  for(const [name,value] of Object.entries(build(archers,new Date()))){
@@ -75,13 +76,4 @@ export function seed(base:string,archers:Person[],db:Storage=localStorage){
   db.setItem(base+name,JSON.stringify(value))
  }
  db.setItem(base+'demo.v1','1')
-}
-
-// Quita del navegador lo de academias de prueba que ya se borraron.
-export function purge(existing:string[],db:Storage=localStorage){
- const keys=Array.from({length:db.length},(_,i)=>db.key(i)!)
- for(const marker of keys.filter(k=>/^assistserver\..+\.demo\.v1$/.test(k))){
-  const prefix=marker.slice(0,-'demo.v1'.length)
-  if(!existing.includes(prefix.split('.')[1]))keys.filter(k=>k.startsWith(prefix)).forEach(k=>db.removeItem(k))
- }
 }

@@ -9,6 +9,7 @@ import {saveArchers} from './archers/remote'
 import {dateKey} from './attendance'
 import {base,rights} from './records'
 import {commit} from './cloud'
+import {store} from './memory'
 import {currentRole} from './Actions'
 import {canBill} from './archers/Archers'
 import {monthlyAccount,payMonth,setExtraHours,setMonthAmount,toggleSkip,type Payment} from './fees'
@@ -40,7 +41,7 @@ export default function Billing({families}:{families:boolean}){
  const [,refresh]=useState(0)
  const all=read()
  const groups=[...new Set(all.map(a=>a.info.Familia).filter(Boolean))].sort()
- const raw=localStorage.getItem(key)
+ const raw=store.getItem(key)
  let payments:Payment[]
  try{
   payments=JSON.parse(raw??'[]')
@@ -50,7 +51,7 @@ export default function Billing({families}:{families:boolean}){
   if(!canBill())return
   notice('Guardando…')
   commit(()=>{
-   if(localStorage.getItem(key)!==raw)throw Error('Los pagos cambiaron. Revisa e inténtalo de nuevo.')
+   if(store.getItem(key)!==raw)throw Error('Los pagos cambiaron. Revisa e inténtalo de nuevo.')
    return [[k,JSON.stringify(value)]]
   }).then(()=>{edit(null);setPartial(null);notice(msg);refresh(n=>n+1)})
    .catch((error:Error)=>notice('No se guardó. '+error.message))

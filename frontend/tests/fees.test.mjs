@@ -116,3 +116,13 @@ test('rechaza horas y tarifas inválidas antes de guardar',()=>{
  assert.throws(()=>setExtraHours({},'2026-13',1,100))
  assert.throws(()=>extraHours({'HorasExtra · 2026-12':'{}'},month))
 })
+
+test('la cuenta del mes junta beca, monto ajustado y meses sin cobro',()=>{
+ const paid=[{id:'a',month:'2026-12',date:'2026-12-02',amount:20000,method:'Efectivo',rate:0,partial:true}]
+ const half=monthlyAccount({Mensualidad:'1200',BecaDescuento:'50'},'2026-12','2026-12-03',paid)
+ assert.deepEqual([half.paid,half.due,half.status,half.skip],[20000,40000,'Abonada',false])
+ const fixed=monthlyAccount({Mensualidad:'1200',Cuotas:'2026-12:500'},'2026-12','2026-12-25',paid)
+ assert.deepEqual([fixed.due,fixed.fixed],[30000,'500'])
+ const off=monthlyAccount({Mensualidad:'1200',SinCobro:'2026-12'},'2026-12','2026-12-03',paid)
+ assert.deepEqual([off.due,off.status,off.skip],[0,'No se cobra',true])
+})
