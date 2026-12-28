@@ -5,6 +5,7 @@ import {Actions,Status,currentRole,canVisit} from './Actions'
 import {records,storeKey,roles,type Entry} from './records'
 import {dateKey} from './attendance'
 import {commit} from './cloud'
+import PaginatedList from './Pagination'
 
 type RecordItem=Entry & {title:string,detail:string,day:string,role:string}
 export function localEvents(date:Date){
@@ -68,9 +69,9 @@ export default function Registry({users}:{users:boolean}){
      <input type="search" aria-label="Buscar eventos" placeholder="Buscar por nombre, tipo, lugar o fecha" value={query} onChange={e=>search(e.target.value)}/>
      {term&&<button className="soft" onClick={()=>search('')}>Limpiar</button>}
     </div>
-    {events.map((e,i)=>{
+    <PaginatedList items={events} resetKey={term} label="Eventos">{page=>page.map((e,i)=>{
      const date=new Date(e.day+'T12:00:00')
-     const heading=!i||events[i-1].day.slice(0,7)!==e.day.slice(0,7)
+     const heading=!i||page[i-1].day.slice(0,7)!==e.day.slice(0,7)
      return <div key={e.kind+e.id}>
       {heading&&<h2 className="mt-5 capitalize">{date.toLocaleDateString('es-MX',{month:'long',year:'numeric'})}</h2>}
       <div className="flex flex-wrap items-center gap-4 border-b border-slate-200 py-4">
@@ -81,17 +82,17 @@ export default function Registry({users}:{users:boolean}){
         <a className="soft" href={e.kind==='Control'?'#controles':'#competencias'}>{e.kind==='Control'?'Ir a controles':'Ir a competencias'} →</a>}
       </div>
      </div>
-    })}
+    })}</PaginatedList>
     {!events.length&&<p className="empty">{term?'Sin coincidencias.':'Sin próximos eventos.'}</p>}
    </>}
    {users&&<Status inactive={inactive} set={set}/>}
-   {items.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 py-4">
+   {users&&<PaginatedList items={items} resetKey={String(inactive)} label="Perfiles">{page=>page.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 py-4">
     <span>{item.title}<small>{users?item.role:item.day} · {item.detail}</small></span>
     {(!users||assignable.includes(item.role))&&<>
      <button className="soft" onClick={()=>edit(item)}>Editar</button>
      <Actions group={group} item={item} label={item.title} done={()=>refresh(n=>n+1)}/>
     </>}
-   </div>)}
+   </div>)}</PaginatedList>}
    {users&&!items.length&&<p className="empty">Sin registros.</p>}
   </section>}
  </main>

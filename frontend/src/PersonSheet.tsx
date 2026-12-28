@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {Download,X,UserRound,HeartPulse,ShieldCheck,UsersRound,Phone,Mail,MapPin,Target,Wallet,ClipboardList,BowArrow,CalendarDays,FileText,LockKeyhole} from 'lucide-react'
+import {Download,X,UserRound,HeartPulse,ShieldCheck,UsersRound,Phone,Mail,MapPin,Target,Wallet,ClipboardList,BowArrow,CalendarDays,FileText,LockKeyhole,Pencil} from 'lucide-react'
 import {academy} from './academy'
 import {personReport,type Person} from './personReport'
 import {currentRole} from './Actions'
@@ -24,7 +24,7 @@ function displayValue(label:string,value:string){
  return value
 }
 
-export default function PersonSheet({person,kind,close}:{person:Person,kind:'Arquero'|'Entrenador',close:()=>void}){
+export default function PersonSheet({person,kind,close,onEdit}:{person:Person,kind:'Arquero'|'Entrenador',close:()=>void,onEdit?:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),[busy,setBusy]=useState(false)
  useEffect(()=>{dialog.current?.showModal()},[])
  const report=personReport(person,kind,{billing:rights(currentRole()).billing,medical:medicalPrivacyReady()&&currentRole()!=='Entrenador'},kind==='Arquero'?category(person.info.Nacimiento,new Date().getFullYear()):'')
@@ -63,6 +63,6 @@ export default function PersonSheet({person,kind,close}:{person:Person,kind:'Arq
     </section>
    })}</div>
   </div>
-  <footer className="sheet-footer"><span><FileText size={16}/> Descarga la ficha completa</span><div><button type="button" className="sheet-secondary" onClick={close}>Cerrar</button><button type="button" className="sheet-download" disabled={busy} onClick={()=>void download()}><Download size={17}/>{busy?'Generando…':'Descargar PDF'}</button></div></footer>
+  <footer className="sheet-footer"><span><FileText size={16}/> Ficha completa</span><div>{onEdit&&rights(currentRole()).toggle?<button type="button" className="sheet-secondary" disabled={busy} onClick={onEdit}><Pencil size={16}/>Editar ficha</button>:<button type="button" className="sheet-secondary" onClick={close}>Cerrar</button>}<button type="button" className="sheet-download" disabled={busy} onClick={()=>void download()}><Download size={17}/>{busy?'Generando…':'Descargar PDF'}</button></div></footer>
  </dialog>
 }

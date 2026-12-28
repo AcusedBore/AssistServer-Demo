@@ -4,7 +4,9 @@ import {currentRole} from '../Actions'
 import {rights} from '../records'
 export const canBill=()=>rights(currentRole()).billing
 import {Actions,Status} from '../Actions'
-import { useRef, useState, useEffect } from 'react'
+import { Fragment,useRef, useState, useEffect } from 'react'
+import PaginatedList from '../Pagination'
+import {byDivision,sportsDivision} from '../sports/divisions'
 import { Plus, ChevronRight, X } from 'lucide-react'
 import { modes, age, read, kit, gearFields, type Archer, type Fields } from './model'
 import './archers.css'
@@ -35,10 +37,10 @@ export default function Archers(){
  const [message,setMessage]=useState('')
  const [next,project]=useState(false)
  const year=new Date().getFullYear(), target=year+Number(next)
- const cat=(a:Archer,y=target)=>division(a.info.Nacimiento,y)
+ const cat=(a:Archer,y=target)=>sportsDivision(a.info,y,ranges)
  const [inactive,setInactive]=useState(false)
  const visible=list.filter(p=>!!p.inactive===inactive)
- const shown=visible.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])===mode)&&(!filter||cat(a)===filter))
+ const shown=byDivision(visible.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])===mode)&&(!filter||cat(a)===filter)),target,ranges)
  async function save(a:Archer){
   let duplicated=false
   try{duplicated=await saveArchers([a],list)}
@@ -61,13 +63,19 @@ export default function Archers(){
     <select aria-label="Año de división" value={target} onChange={e=>project(+e.target.value!==year)}><option>{year}</option><option>{year+1}</option></select>
    </div>
    {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
-   {shown.map(a=><div className="flex flex-wrap items-center gap-3 border-b border-slate-100" key={a.id}><button style={{flex:"1 1 220px"}} className="person" key={a.id} onClick={()=>edit(structuredClone(a))}>
+   <PaginatedList items={shown} resetKey={JSON.stringify([query,mode,filter,target,inactive])} label="Arqueros">{page=>page.map((a,index)=><Fragment key={a.id}>
+    {(index===0||cat(page[index-1])!==cat(a))&&<div className="archer-category-heading"><h3>{cat(a)}</h3><span>{shown.filter(p=>cat(p)===cat(a)).length} alumnos · {target}</span></div>}
+    <div className="flex flex-wrap items-center gap-3 border-b border-slate-100"><button type="button" style={{flex:"1 1 220px"}} className="person" aria-label={'Ver ficha de '+full(a.info)} onClick={()=>view(structuredClone(a))}>
     <span><strong>{full(a.info)}</strong><small>{(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])} · {a.info.Perfil}</small></span>
-    <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><button type="button" className="soft" aria-label={'Ver ficha de '+full(a.info)} onClick={()=>view(structuredClone(a))}>Ver ficha</button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div>)}
+    <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div></Fragment>)}</PaginatedList>
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay arqueros. Usa “Agregar arquero” para registrar el primero.'}</p>}
   </section>
   {editing&&<Editor initial={editing} close={()=>edit(undefined)} save={save} families={families}/>}
-  {viewing&&<PersonSheet person={viewing} kind="Arquero" close={()=>view(undefined)}/>}
+  {viewing&&<PersonSheet person={viewing} kind="Arquero" close={()=>view(undefined)} onEdit={()=>{
+   const current=read().find(a=>a.id===viewing.id)
+   if(!current){view(undefined);fail('El arquero ya no está disponible. Actualiza el directorio.');return}
+   view(undefined);edit(structuredClone(current))
+  }}/>}
  </main>
 }
 

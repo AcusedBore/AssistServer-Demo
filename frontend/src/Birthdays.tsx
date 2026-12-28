@@ -2,6 +2,7 @@ import {useState} from 'react'
 import {Cake} from 'lucide-react'
 import {read} from './archers/model'
 import {readCoaches} from './Coaches'
+import PaginatedList from './Pagination'
 
 const months=Array.from({length:12},(_,m)=>new Date(2026,m,1).toLocaleDateString('es-MX',{month:'long'}))
 
@@ -27,12 +28,12 @@ export default function Birthdays(){
   </div>
   <section>
    <h2><Cake/>Cumpleaños de {months[month]}</h2>
-   <ul className="mt-4 flex flex-wrap gap-3">
-    {list.map(p=><li key={p.key} className="flex w-full items-center gap-3 rounded-xl border border-pink-100 bg-pink-50 p-3 sm:w-72">
+   <PaginatedList items={list} resetKey={String(month)} label="Cumpleaños">{page=><ul className="mt-4 flex flex-wrap gap-3">
+    {page.map(p=><li key={p.key} className="flex w-full items-center gap-3 rounded-xl border border-pink-100 bg-pink-50 p-3 sm:w-72">
      <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-xl font-semibold text-pink-700">{p.day}</span>
      <span className="min-w-0 break-words"><strong className="block">{p.name}</strong><small>{p.kind} · {p.age} años</small></span>
     </li>)}
-   </ul>
+   </ul>}</PaginatedList>
    {!list.length&&<p className="empty">Nadie cumple años este mes.</p>}
   </section>
  </main>

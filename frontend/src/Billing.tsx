@@ -1,4 +1,5 @@
 import {ask} from './popup'
+import PaginatedList from './Pagination'
 import {academy} from './academy'
 import {Fragment,useState} from 'react'
 import {billingType} from './billingTypes'
@@ -160,11 +161,11 @@ export default function Billing({families}:{families:boolean}){
    <h2>{editing?'Editar familia':'Nueva familia'}</h2>
    <input aria-label="Nombre de familia" placeholder="Nombre de familia" value={title} onChange={e=>rename(e.target.value)}/>
    <p className="my-3">Integrantes</p>
-   {all.map(a=><label key={a.id} className="flex items-center gap-3 py-2">
+   <PaginatedList items={all} resetKey={String(editing)} label="Integrantes de familia">{page=>page.map(a=><label key={a.id} className="flex items-center gap-3 py-2">
     <input type="checkbox" checked={ids.includes(a.id)} disabled={!!a.info.Familia&&a.info.Familia!==editing}
      onChange={e=>pick(e.target.checked?[...ids,a.id]:ids.filter(id=>id!==a.id))}/>
     {name(a)} {a.inactive?'· Inactivo':''} {a.info.Familia&&a.info.Familia!==editing?'· '+a.info.Familia:''}
-   </label>)}
+   </label>)}</PaginatedList>
    {!all.length&&<a href="#arqueros">Agrega primero un arquero →</a>}
    <footer><button className="primary" onClick={()=>save()}>Guardar familia</button>
     <button className="soft" onClick={()=>{edit(null);notice('')}}>Cancelar</button>
@@ -207,18 +208,18 @@ export default function Billing({families}:{families:boolean}){
      {!families&&<select aria-label="Estado de pago" value={filter} onChange={e=>select(e.target.value)}><option value="">Todos ({rows.length})</option>{(['Pendiente','Abonada','Pagada','Exenta','No se cobra','Sin cuota'] as const).map(s=><option key={s} value={s}>{s} ({count(s)})</option>)}</select>}
     </div>
    </section>
-   {families?visible.map(g=>{
+   {families?<PaginatedList items={visible} resetKey={JSON.stringify([query,month])} label="Familias">{page=>page.map(g=>{
     const members=rows.filter(x=>x.a.info.Familia===g)
     return <section key={g}><div className="heading"><h2>{g}</h2><button className="soft" onClick={()=>start(g)}>Editar familia</button></div>
-     {members.map(x=><p className="py-2" key={x.a.id}>{name(x.a)} · {x.status}{x.paid?' · pagó '+money(x.paid):''}{x.due?' · debe '+money(x.due):''}</p>)}
+     <PaginatedList items={members} label={'Integrantes de '+g}>{page=>page.map(x=><p className="py-2" key={x.a.id}>{name(x.a)} · {x.status}{x.paid?' · pagó '+money(x.paid):''}{x.due?' · debe '+money(x.due):''}</p>)}</PaginatedList>
      {finance&&<strong>Cobrado · {money(total(members.map(x=>x.paid)))} — Pendiente · {money(total(members.map(x=>x.due)))}</strong>}
      {members.some(x=>x.status==='Sin cuota')&&<small> · Faltan cuotas por definir</small>}
     </section>
-   }):<section>
+   })}</PaginatedList>:<section>
     <div className="heading"><h2>{types.find(t=>t.id===typeFilter)?.label||'Arqueros por tipo de mensualidad'}</h2><span>{shown.length} coincidencias</span></div>
     {(typeFilter||query||filter)&&<button type="button" className="soft mt-3" onClick={()=>{setTypeFilter('');search('');select('')}}>Ver todos los alumnos</button>}
-    {shown.slice(0,100).map((x,index)=><Fragment key={x.a.id}>
-     {(index===0||shown[index-1].type.id!==x.type.id)&&<div className={'billing-group-title '+x.type.tone}><div><h3>{x.type.label}</h3><small>{x.type.description}</small></div><strong>{shown.filter(row=>row.type.id===x.type.id).length}</strong></div>}
+    <PaginatedList items={shown} resetKey={JSON.stringify([query,filter,typeFilter,month])} disabled={saving} label="Mensualidades">{page=>page.map((x,index)=><Fragment key={x.a.id}>
+     {(index===0||page[index-1].type.id!==x.type.id)&&<div className={'billing-group-title '+x.type.tone}><div><h3>{x.type.label}</h3><small>{x.type.description}</small></div><strong>{shown.filter(row=>row.type.id===x.type.id).length}</strong></div>}
      <div className="border-t border-slate-200 py-4">
      <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-56 flex-1">
@@ -272,8 +273,7 @@ export default function Billing({families}:{families:boolean}){
        if(await ask('¿Anular '+money(p.amount)+' de '+name(x.a)+' del '+p.date+'?'))write(key,payments.filter(q=>q!==p),'Movimiento anulado.')
       }}>Anular</button>}
      </div>)}
-    </div></Fragment>)}
-    {shown.length>100&&<small>Se muestran 100 de {shown.length}. Usa el buscador para encontrar a los demás.</small>}
+    </div></Fragment>)}</PaginatedList>
    </section>}
    {!(families?visible:shown).length&&<section>{query||filter?'Sin coincidencias.':families?'Todavía no hay familias. Selecciona Nueva familia para agrupar arqueros.':'No hay arqueros para este periodo.'}</section>}
   </>}
