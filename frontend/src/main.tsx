@@ -1,4 +1,7 @@
 /// <reference types="vite/client" />
+import MonthlySummary from './MonthlySummary'
+import {rights} from './records'
+import {currentRole} from './Actions'
 import PopupHost from './PopupHost'
 import {clean} from './cleanup'
 import {useScreen} from './data'
@@ -29,6 +32,7 @@ import {createPortal} from 'react-dom'
 import { offset, summarize, dateKey, visitsOn, tally } from './attendance'
 import { events } from './demo'
 import './style.css'
+import './inicio.css'
 
 const format = (day: Date, options: Intl.DateTimeFormatOptions) =>
   day.toLocaleDateString('es-MX', options)
@@ -68,6 +72,7 @@ function Dashboard(){
         <Agenda title="Eventos del mes" date={date}
           items={localEvents(date).filter(e=>e.days>=0 && e.day.startsWith(dateKey(date).slice(0,7)))}/>
         <Agenda title="Próximos cumpleaños" date={date} items={upcoming([...read(),...readCoaches()].filter(p=>!p.inactive),date)}/>
+        {rights(currentRole()).finance&&<MonthlySummary date={date}/>}
       </div>
     </main>
   </>
