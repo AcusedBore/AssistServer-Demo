@@ -33,7 +33,8 @@ test('contraseñas con Argon2id y sal propia',async()=>{
 })
 test('permisos por perfil',()=>{
  assert.equal(can('coach','billing','read'),false)
- assert.equal(can('coach','archers','read'),false)
+ assert.equal(can('coach','archers','read'),true)
+ for(const action of ['write','toggle','remove'])assert.equal(can('coach','archers',action),false)
  assert.equal(can('coach','roster','read'),true)
  assert.equal(can('admin','users','manage'),false)
  assert.equal(can('admin','archers','remove'),false)

@@ -4,14 +4,12 @@ import {base} from '../scope.ts'
 import {read,setArchers,type Archer} from './model'
 import {assertDataReady} from '../sessionData'
 
-type Roster={id:string,name:string,category:string,inactive:boolean}
 const local=base+'archers.v1'
 const body=({id,info,kits,primary}:Archer)=>({id,info,kits,primary})
 
-export async function loadArchers(coach:boolean,active=()=>true){
- if(!coach){const list=await api<Archer[]>('archers');if(active())setArchers(list);return}
- const rows=await api<Roster[]>('roster')
- if(active())setArchers(rows.map(r=>({id:r.id,inactive:r.inactive,info:{Nombre:r.name,Apellidos:'',Categoría:r.category},kits:[],primary:0})))
+export async function loadArchers(_coach:boolean,active=()=>true){
+ const list=await api<Archer[]>('archers')
+ if(active())setArchers(list)
 }
 
 // Guarda uno o varios. Si alguien más cambió la ficha desde que se abrió, no la pisa.

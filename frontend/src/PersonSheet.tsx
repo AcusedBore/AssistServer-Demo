@@ -27,7 +27,7 @@ function displayValue(label:string,value:string){
 export default function PersonSheet({person,kind,close,onEdit}:{person:Person,kind:'Arquero'|'Entrenador',close:()=>void,onEdit?:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),[busy,setBusy]=useState(false)
  useEffect(()=>{dialog.current?.showModal()},[])
- const report=personReport(person,kind,{billing:rights(currentRole()).billing,medical:medicalPrivacyReady()&&currentRole()!=='Entrenador'},kind==='Arquero'?category(person.info.Nacimiento,new Date().getFullYear()):'')
+ const report=personReport(person,kind,{billing:rights(currentRole()).billing,medical:medicalPrivacyReady()&&(kind==='Arquero'||currentRole()!=='Entrenador')},kind==='Arquero'?category(person.info.Nacimiento,new Date().getFullYear()):'')
  const initials=[person.info.Nombre,person.info.Apellidos].filter(Boolean).map(s=>s.trim()[0]).join('').slice(0,2)
  const info=person.info,years=info.Nacimiento?age(info.Nacimiento,new Date()):null
  const modality=person.kits?.[person.primary??0]?.mode||info.Modalidad

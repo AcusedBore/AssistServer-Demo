@@ -1,5 +1,5 @@
 import {fail} from './popup'
-import {canVisit} from './Actions'
+import {canEditPeople} from './Actions'
 import {category as division} from './Categories'
 import {academy,labels} from './academy'
 import {canBill} from './archers/Archers'
@@ -79,7 +79,7 @@ export default function Roll(){
  }
  return <main className="directory" id="asistencia">
   <div className="heading"><h1>Asistencia</h1>
-   {canVisit('arqueros')&&<button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button>}
+   {canEditPeople()&&<button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button>}
   </div>
   <div className="flex flex-col items-start xl:flex-row xl:gap-5">
    <section className="w-full xl:w-2/5">
@@ -132,6 +132,6 @@ export default function Roll(){
     {!listed.length&&<p className="empty">{tab==='yes'?'Nadie registrado este día.':'No falta nadie.'}</p>}
    </div>
   </section>
-  {canVisit('arqueros')&&draft&&<Editor initial={draft} close={()=>edit(undefined)} save={add} families={!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]}/>}
+  {canEditPeople()&&draft&&<Editor initial={draft} close={()=>edit(undefined)} save={add} families={!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]}/>}
  </main>
 }

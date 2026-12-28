@@ -19,6 +19,10 @@ export const canReadDoc=(role:Role,key:string)=>!!rule(key)?.[1].includes(role)
 
 // El listado de entrenadores se comparte para asignar eventos; sus datos médicos no.
 export function visibleDoc(role:Role,key:string,value:unknown){
+ if(role==='coach'&&key==='settings.v1'&&value&&typeof value==='object'&&!Array.isArray(value)){
+  const allowed=new Set(['name','address','email','phone','places','distances'])
+  return Object.fromEntries(Object.entries(value).filter(([field])=>allowed.has(field)))
+ }
  if(role!=='coach'||key!=='coaches.v1'||!Array.isArray(value))return value
  return value.map(row=>{
   if(!row?.info||typeof row.info!=='object'||Array.isArray(row.info))return row

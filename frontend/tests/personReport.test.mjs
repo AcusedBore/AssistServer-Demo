@@ -35,3 +35,10 @@ test('genera PDF de ficha multipágina con acentos, textos largos y pólizas',as
  assert.equal(pdf.getTitle(),'Ficha de arquero - María López')
  assert.equal(pdf.getAuthor(),'Academia ficticia')
 })
+
+test('la ficha de consulta y su PDF pueden incluir datos médicos manteniendo los cobros restringidos',()=>{
+ const report=personReport({...person,info:{...person.info,Cuotas:'2026-12:1000',SinCobro:'2026-12','HorasExtra · 2026-12':'{"price":200}'}},'Arquero',{billing:false,medical:true})
+ const text=JSON.stringify(report)
+ assert.ok(text.includes('Dato ficticio'));assert.ok(text.includes('000-ABC'))
+ for(const label of ['Mensualidad','Cuotas','SinCobro','HorasExtra','Responsable de mensualidades'])assert.equal(text.includes(label),false,label)
+})

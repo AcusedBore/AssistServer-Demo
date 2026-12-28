@@ -1,7 +1,7 @@
 import {fail} from './popup'
 import {meets} from './sports/model'
 import {useState,useEffect} from 'react'
-import {Actions,Status,currentRole,canVisit} from './Actions'
+import {Actions,Status,currentRole,canVisit,canEditPeople} from './Actions'
 import {records,storeKey,roles,type Entry} from './records'
 import {dateKey} from './attendance'
 import {commit} from './cloud'
@@ -37,14 +37,15 @@ export default function Registry({users}:{users:boolean}){
  const group=users?'users':'events'
  const items=users?records<RecordItem>(group).filter(x=>!!x.inactive===inactive).sort((a,b)=>a.day.localeCompare(b.day)):[]
  const role=currentRole()
+ const editable=canEditPeople()
  if(users&&!canVisit('usuarios'))return <p>Acceso restringido.</p>
  const assignable=role==='Administrador'?['Entrenador']:roles.slice(1)
  return <main className="directory" id={users?'usuarios':'calendario'}>
   <div className="heading"><h1>{users?'Usuarios':'Eventos'}</h1>
-   {!draft&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario':'Nuevo evento'}</button>}
+   {editable&&!draft&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario':'Nuevo evento'}</button>}
   </div>
   <small>{users?'Registrar un perfil no crea una cuenta de acceso.':'La búsqueda incluye eventos pasados. Los controles y competencias se administran desde Evaluación.'}</small>
-  {draft?<section><form className="flex flex-col gap-4" onSubmit={e=>{
+  {editable&&draft?<section><form className="flex flex-col gap-4" onSubmit={e=>{
    e.preventDefault()
    const values=new FormData(e.currentTarget)
    const item={...draft,...Object.fromEntries(values),title:String(values.get('title')).trim()}
@@ -77,8 +78,8 @@ export default function Registry({users}:{users:boolean}){
       <div className="flex flex-wrap items-center gap-4 border-b border-slate-200 py-4">
        <div className="stamp">{date.getDate()}<small>{date.toLocaleDateString('es-MX',{weekday:'short'})}</small></div>
        <div className="flex-1 min-w-36"><strong>{e.title}</strong><small>{e.source?['Evento',e.detail].filter(Boolean).join(' · '):e.detail}</small></div>
-       {e.source?<><button className="soft" onClick={()=>edit(e.source!)}>Editar</button>
-        <Actions group="events" item={e.source} label={e.title} done={()=>refresh(n=>n+1)}/></>:
+       {e.source?(editable&&<><button className="soft" onClick={()=>edit(e.source!)}>Editar</button>
+        <Actions group="events" item={e.source} label={e.title} done={()=>refresh(n=>n+1)}/></>):
         <a className="soft" href={e.kind==='Control'?'#controles':'#competencias'}>{e.kind==='Control'?'Ir a controles':'Ir a competencias'} →</a>}
       </div>
      </div>

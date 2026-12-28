@@ -5,6 +5,7 @@ import {readFile,convertAll,targets,targetKeys,maxBytes,ImportError} from './imp
 import {HttpError} from './errors.js'
 import {canReadDoc,checkDoc,visibleDoc} from './docs.js'
 import {can,type Module as Area} from './permissions.js'
+import {visibleArcher} from './archerView.js'
 import type {Store,User} from './store.js'
 
 export type Options={origin:string,secureCookie:boolean,loginLimit?:number}
@@ -223,7 +224,10 @@ export function handler(store:Store,options:Options){
     throw new HttpError(400,'Desactiva las becas que ya no uses para conservar su historial.')
    return store.saveGrants(user,academy.id,input.items,input.version)
   }],
-  ['GET','archers',200,async({req})=>store.archers((await inside(req,'archers','read')).academy)],
+  ['GET','archers',200,async({req})=>{
+   const {user,academy}=await inside(req,'archers','read')
+   return (await store.archers(academy)).map(archer=>visibleArcher(user.role,archer))
+  }],
   ['POST','archers',201,async({req})=>{
    const {academy}=await inside(req,'archers','write')
    const {id,...data}=parse(archer,await json(req))

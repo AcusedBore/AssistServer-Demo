@@ -11,6 +11,10 @@ export const rights=(role:string)=>({
  remove:roles.slice(0,2).includes(role),
  toggle:roles.slice(0,3).includes(role)
 })
+export function canVisitPage(role:string,page:string){
+ if(page==='usuarios')return role==='Dueño'||role==='Superadministrador'
+ return rights(role).toggle||role==='Entrenador'&&['arqueros','asistencia','semana','controles','competencias','evaluaciones','calendario','cumpleanos'].includes(page)
+}
 export type Group='archers'|'coaches'|'meets'|'events'|'users'
 export const storeKey=(group:Group)=>base+group+'.v1'
 export type Entry={id:string,inactive?:boolean}
