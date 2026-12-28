@@ -1,6 +1,6 @@
 import PopupHost from './PopupHost'
 import {canVisit} from './Actions'
-import Session from './session'
+import Session,{SectionDataGuard,DataWarnings} from './session'
 import Accounts from './Accounts'
 import Import from './Import'
 import Settings,{manage} from './Settings'
@@ -81,6 +81,9 @@ function App(){
  },[hash])
  const [,refresh]=useState(0)
  useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('storage',update);return ()=>window.removeEventListener('storage',update)},[])
+ return <><DataWarnings/><SectionDataGuard page={hash.slice(1)}><Page hash={hash}/></SectionDataGuard></>
+}
+function Page({hash}:{hash:string}){
  try{read();readCoaches();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Comprueba el almacenamiento del navegador.</p>}
  if(['#controles','#competencias','#evaluaciones'].includes(hash))return <Sports key={hash} page={hash.slice(1)}/>
  if(!canVisit(hash.slice(1)))return null
