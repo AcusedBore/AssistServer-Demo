@@ -1,7 +1,7 @@
 import {base} from '../scope.ts'
 export type Kind='Control'|'Competencia'
 export type Result={id:string,mode:string,distance:string,score:string,max:string,place:string}
-export type Meet={id:string,kind:Kind,title:string,day:string,time:string,site:string,coach:string,rows:Result[],minimum?:string}
+export type Meet={id:string,kind:Kind,title:string,day:string,time:string,site:string,coach:string,rows:Result[],minimum?:string,divisionMinimums?:Record<string,{Masculino?:string,Femenino?:string}>}
 export const key=base+'meets.v1'
 export function meets():Meet[]{
  const data=JSON.parse(localStorage.getItem(key)??'[]')
