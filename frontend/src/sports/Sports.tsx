@@ -1,6 +1,6 @@
 import {ask,fail} from '../popup'
 import {academy} from '../academy'
-import {Actions,canEditPeople} from '../Actions'
+import {Actions,canEditPeople,currentRole} from '../Actions'
 import { Fragment, useState } from 'react'
 import {categories} from '../Categories'
 import {byDivision,eventYear,sportsDivision,withDivisionDistance} from './divisions'
@@ -27,7 +27,24 @@ export default function Sports({page}:{page:string}){
  const list=[...read()].sort((a,b)=>name(a).localeCompare(name(b),'es'))
  const kind=page==='controles'?'Control':'Competencia'
  const manage=canEditPeople()
+ const canClose=['Administrador','Dueño'].includes(currentRole())
  const data=meets()
+ async function toggleClosed(event:Meet){
+  const action=event.closed?'Reabrir':'Cerrar'
+  const pending=event.rows.filter(r=>!scored(r)).length
+  const warning=event.closed?'Se permitirá volver a capturar y corregir resultados.':
+   (pending?'Quedan '+pending+' resultados pendientes. ':'')+'Se bloquearán las ediciones y las capturas pendientes de sincronizar hasta que se reabra.'
+  if(!canClose||!await ask('¿'+action+' «'+event.title+'»? '+warning))return
+  try{
+   await commit(()=>{
+    const current=meets()
+    if(JSON.stringify(current.find(m=>m.id===event.id))!==JSON.stringify(event))throw Error('El evento cambió. Actualiza la lista.')
+    return [[key,JSON.stringify(current.map(m=>m.id===event.id?{...m,closed:!m.closed}:m))]]
+   })
+   tell(event.title+(event.closed?' · Evento reabierto':' · Evento cerrado'))
+   refresh(n=>n+1)
+  }catch(error){fail((error as Error).message)}
+ }
  const viewed=data.find(e=>e.id===view)
  if(page==='evaluaciones')return <Evaluations list={list} data={data}/>
  const items=data.filter(e=>e.kind===kind).sort((a,b)=>(b.day+b.time).localeCompare(a.day+a.time))
@@ -51,9 +68,13 @@ export default function Sports({page}:{page:string}){
    {note&&<p role="status">{note}</p>}
    <section>
     <PaginatedList items={items} resetKey={page} label={kind==='Control'?'Controles':'Competencias'}>{visible=>visible.map(e=><div key={e.id} className="person flex-wrap">
-      <span><strong>{e.title}</strong><small>{e.day.split('-').reverse().join('/')} {e.time} · {e.site}</small>
+      <span><strong>{e.title}</strong>
+       <span className={'ml-2 inline-block rounded-full px-3 py-1 text-xs font-semibold '+(e.closed?'bg-slate-100 text-slate-700':'bg-emerald-50 text-emerald-800')}>{e.closed?'Cerrado':'Abierto'}</span><small>{e.day.split('-').reverse().join('/')} {e.time} · {e.site}</small>
        <small>{e.rows.length} convocados · {e.rows.filter(scored).length} resultados</small></span>
-      <div className="flex flex-wrap gap-2"><button className="soft" onClick={()=>showResults(e.id)}>Ver resultados</button><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button>{manage&&<><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></>}</div></div>)}</PaginatedList>
+      <div className="flex flex-wrap gap-2"><button className="soft" onClick={()=>showResults(e.id)}>Ver resultados</button>
+       {!e.closed&&<><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button>{manage&&<><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></>}</>}
+       {canClose&&<button className="soft" onClick={()=>toggleClosed(e)}>{e.closed?'Reabrir evento':'Cerrar evento'}</button>}
+      </div></div>)}</PaginatedList>
     {!items.length&&<p className="empty">Sin registros por ahora.</p>}
    </section>
    <a className="soft mt-4" href="#evaluaciones">Ver evaluaciones →</a>

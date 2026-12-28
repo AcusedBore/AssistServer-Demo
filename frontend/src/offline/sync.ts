@@ -6,7 +6,7 @@ export type IO={
  write:(key:string,version:number,value:unknown)=>Promise<unknown>,
  info:(archerId:string)=>Promise<Record<string,string>|undefined>
 }
-export type Conflict={id:string,reason:string,due?:number}
+export type Conflict={id:string,reason:string,locked?:boolean,due?:number}
 export type Result={left:Op[],conflicts:Conflict[],sent:number,offline:boolean,expired:boolean}
 
 export async function flush(ops:Op[],io:IO,forced:Set<string>=new Set()):Promise<Result>{
@@ -16,7 +16,7 @@ export async function flush(ops:Op[],io:IO,forced:Set<string>=new Set()):Promise
    for(let attempt=0;;attempt++){
     const doc=await io.read(docKey(op))
     const result=apply(op,doc.value,{force:forced.has(op.id),info:op.kind==='payment'?await io.info(op.archerId):undefined})
-    if(result.status==='conflict'){out.left.push(op);out.conflicts.push({id:op.id,reason:result.reason!,due:result.due});break}
+    if(result.status==='conflict'){out.left.push(op);out.conflicts.push({id:op.id,reason:result.reason!,...(result.locked?{locked:true}:{}),due:result.due});break}
     if(result.status==='done'){
      try{await io.write(docKey(op),doc.version,result.value)}
      catch(error){if((error as {status?:number}).status===409&&attempt<2)continue;throw error}

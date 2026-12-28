@@ -5,7 +5,7 @@ export type Op=
  {kind:'attendance',id:string,day:string,archerId:string,field:string,present:boolean,seen:string|null}|
  {kind:'score',id:string,meetId:string,archerId:string,score:string,place:string,seenScore:string,seenPlace:string}|
  {kind:'payment',id:string,archerId:string,month:string,date:string,method:string,amount:number}
-export type Outcome={status:'done'|'same'|'conflict',value?:any,reason?:string,due?:number}
+export type Outcome={status:'done'|'same'|'conflict',value?:any,reason?:string,locked?:boolean,due?:number}
 export const docKey=(op:Op)=>op.kind==='attendance'?'attendance.v2.'+op.day:op.kind==='score'?'meets.v1':'payments.v1'
 
 const conflict=(reason:string,due?:number):Outcome=>({status:'conflict',reason,due})
@@ -24,6 +24,7 @@ export function apply(op:Op,data:any,{force=false,info}:{force?:boolean,info?:Re
   if(!row)return conflict('El evento o el convocado ya no está en la base.')
   const place=meet.kind==='Competencia'?op.place:row.place
   if(row.score===op.score&&row.place===place)return {status:'same'}
+  if(meet.closed)return {status:'conflict',locked:true,reason:'Evento cerrado. La captura queda pendiente hasta que se reabra.'}
   if(!force&&((row.score!==''&&row.score!==op.seenScore&&row.score!==op.score)||(row.place&&row.place!==op.seenPlace&&row.place!==place)))
    return conflict('Ya hay otro resultado capturado: '+row.score+(row.place?', lugar '+row.place:'')+'.')
   return {status:'done',value:list.map(m=>m!==meet?m:{...meet,rows:meet.rows.map((r:any)=>r!==row?r:{...row,score:op.score,place})})}
