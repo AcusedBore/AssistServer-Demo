@@ -21,22 +21,25 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: backend
+        working-directory: 'workspace with spaces/backend'
     steps:
       - name: Obtener el código
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          path: 'workspace with spaces'
       - name: Preparar Node.js
         uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: 'workspace with spaces/backend/package-lock.json'
       - name: Instalar dependencias
         run: npm ci
       - name: Compilar y ejecutar pruebas con Postgres en memoria
         run: npm test
+      - name: Generar la función de Supabase en una ruta con espacios
+        run: npm run funcion
 
   frontend:
     name: Frontend
