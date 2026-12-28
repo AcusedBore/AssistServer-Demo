@@ -5,6 +5,7 @@ import {base} from './scope'
 import {merge} from './merge'
 import {store} from './memory'
 import {setAside} from './cleanup'
+import {assertDataReady} from './sessionData'
 
 type Doc={key:string,version:number,value:unknown}
 export type Change=[key:string,raw:string]
@@ -68,6 +69,7 @@ export const load=(groups:string[])=>remote?queue(()=>read(groups)):Promise.reso
 // Guarda en la base y, solo si se confirmó, en la copia. build lee la copia más reciente.
 export function commit(build:()=>Change[],retry=false):Promise<void>{
  return queue(async()=>{
+  assertDataReady(['docs'])
   for(let attempt=0;;attempt++){
    const changes=build()
    if(!changes.length)return

@@ -11,6 +11,8 @@ import {connect} from './cloud'
 import {keepOffline} from './data'
 import {captures,forget,leftOffline,pending,remember,setLeftOffline,sync,who,type Who} from './offline/outbox'
 import {usable} from './offline/kit'
+import {setMedicalPrivacyReady} from './medical'
+import {resetDataAccess} from './sessionData'
 import OfflineCapture from './offline/OfflineCapture'
 import SyncBar from './offline/SyncBar'
 
@@ -50,6 +52,8 @@ export default function Session({children}:{children:ReactNode}){
  const [offline,go]=useState<Who>()
  const [online,connected]=useState(navigator.onLine)
  async function accept(next:Me){
+  resetDataAccess()
+  setMedicalPrivacyReady(next.medicalPrivacy===true)
   setRole(labels[next.role])
   if(!scoped(next))return
   const keeper=captures(next)&&!isDemo(next.academy!.name)?next:null
@@ -76,12 +80,15 @@ export default function Session({children}:{children:ReactNode}){
   set(null);tell(error.message)
  }
  async function start(){
+  tell('')
   try{
    if(await leftOffline().catch(()=>false)){await api('logout','POST');await setLeftOffline(false)}
    await accept(await profile('me'))
   }catch(error){
    const failed=error as ApiError
    if(!failed.status)return alone(failed)
+   // Si el servidor falla, la sesión sigue: se puede reintentar sin volver a escribir la contraseña.
+   if(failed.status>=500)return tell(failed.message)
    set(null);if(failed.status!==401)tell(failed.message)
   }
  }
@@ -90,7 +97,8 @@ export default function Session({children}:{children:ReactNode}){
  useEffect(()=>{
   if(!offline)return
   const check=()=>{profile('me').then(()=>{connected(true);return sync(offline.id)}).catch((error:ApiError)=>{
-   if(error.status===401){go(undefined);set(null);tell('La sesión caducó. Entra otra vez para subir lo capturado.')}
+   // Se recarga para que nada de la sesión anterior quede en memoria.
+   if(error.status===401)location.reload()
    else connected(false)
   })}
   const lost=()=>connected(false)
@@ -119,7 +127,7 @@ export default function Session({children}:{children:ReactNode}){
   if(await ask(waiting?'Tienes '+waiting+' capturas por subir. Se quedan cifradas en este equipo hasta que vuelvas a entrar con esta cuenta. ¿Cerrar sesión?':'¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()
  }
  if(offline)return <OfflineCapture who={offline} online={online} back={()=>{go(undefined);if(!me)start()}} logout={()=>quit(offline.id)}/>
- if(me===undefined)return <p className="p-6">Cargando…</p>
+ if(me===undefined)return <main className="p-6">{problem?<><h1>No se pudo comprobar la sesión</h1><p role="alert">{problem}</p><button className="mt-4 underline" onClick={()=>void start()}>Reintentar</button></>:<p>Cargando…</p>}</main>
  if(!me)return <Login key={problem} done={accept} problem={problem}/>
  if(!me.academy)return <Current.Provider value={me}>{me.role==='superadmin'?<Dashboard/>:<p className="p-6">Tu cuenta no tiene academia.</p>}</Current.Provider>
  return <Current.Provider value={me}>

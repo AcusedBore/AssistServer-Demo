@@ -2,6 +2,7 @@ import {ask} from './popup'
 import {useEffect,useState} from 'react'
 import {api} from './api'
 import {currentRole} from './Actions'
+import PaginatedList from './Pagination'
 
 type User={id:string,name:string,email:string,role:string,active:boolean,canEdit:boolean,canDelete:boolean}
 const labels:Record<string,string>={owner:'Dueño',admin:'Administrador',coach:'Entrenador',viewer:'Consulta'}
@@ -44,7 +45,7 @@ export default function Accounts(){
    {message&&<p role="status">{message}</p>}
   </section>
   <section>
-   {users.map(u=><div key={u.id} className="border-b border-slate-200 py-3">
+   <PaginatedList items={users} label="Usuarios" disabled={!!editing}>{page=>page.map(u=><div key={u.id} className="border-b border-slate-200 py-3">
     {editing===u.id?<form className="filters" onSubmit={e=>{e.preventDefault();save(u,e.currentTarget)}}>
      <input name="name" aria-label="Nombre" defaultValue={u.name} maxLength={100} required autoFocus/>
      <input name="email" type="email" aria-label="Correo" defaultValue={u.email} autoComplete="off" required/>
@@ -57,7 +58,7 @@ export default function Accounts(){
      {u.canEdit&&<button type="button" className="soft" onClick={()=>{tell('');edit(u.id)}}>Editar</button>}
      {u.canDelete&&<button type="button" className="text-red-700" onClick={()=>remove(u)}>Eliminar</button>}
     </div>}
-   </div>)}
+   </div>)}</PaginatedList>
    {!users.length&&<p className="empty">Sin cuentas todavía.</p>}
   </section>
  </main>

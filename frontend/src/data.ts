@@ -12,6 +12,7 @@ import {dateKey} from './attendance'
 import {meets} from './sports/model'
 import {category} from './Categories'
 import {buildKit} from './offline/kit'
+import {setDataAccess,type Resource} from './sessionData'
 import {saveKit} from './offline/outbox'
 
 const cache=freshness(60000)
@@ -33,11 +34,16 @@ export function ensure(page:string,force:boolean){
   if(!names.length)return
   const coach=currentRole()==='Entrenador'
   const docs=names.filter(n=>n!=='archers'&&n!=='grants')
-  await Promise.all([
-   names.includes('archers')?loadArchers(coach):null,
-   names.includes('grants')&&!coach?loadGrants():null,
-   docs.length?load(docs):null
-  ])
+  // Solo se puede guardar lo que se acaba de leer bien.
+  const touched:Resource[]=[...(names.includes('archers')?['archers' as const]:[]),...(names.includes('grants')?['grants' as const]:[]),...(docs.length?['docs' as const]:[])]
+  try{
+   await Promise.all([
+    names.includes('archers')?loadArchers(coach):null,
+    names.includes('grants')&&!coach?loadGrants():null,
+    docs.length?load(docs):null
+   ])
+  }catch(error){touched.forEach(r=>setDataAccess(r,false));throw error}
+  touched.forEach(r=>setDataAccess(r,true))
   cache.mark(names)
   // Con la lista al día se actualiza lo que queda guardado para capturar sin internet.
   if(keeping&&cache.seen(needs('kit')))await keep().catch(()=>{})

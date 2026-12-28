@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {apply,prepare,storeKey,records,base,rights} from '../src/records.ts'
+import {apply,prepare,storeKey,records,base,rights,canVisitPage} from '../src/records.ts'
 function init(){
  const values=new Map()
  const db={get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}
@@ -10,6 +10,15 @@ function init(){
  for(const v of [1,2])db.setItem(base+'attendance.v'+v+'.2026-12-20','[{"archerId":"a"},{"archerId":"b"}]')
  return db
 }
+
+test('entrenador puede consultar arqueros, eventos y cumpleaños sin permisos de edición ni cobranza',()=>{
+ for(const page of ['arqueros','calendario','cumpleanos','asistencia','controles','competencias','evaluaciones'])assert.equal(canVisitPage('Entrenador',page),true,page)
+ for(const page of ['importar','usuarios','mensualidades','familias','configuracion','entrenadores'])assert.equal(canVisitPage('Entrenador',page),false,page)
+ assert.equal(rights('Entrenador').toggle,false)
+ assert.equal(rights('Entrenador').remove,false)
+ assert.equal(rights('Entrenador').billing,false)
+ assert.equal(canVisitPage('Administrador','arqueros'),true)
+})
 test('desactivación reversible y permisos',()=>{
  const db=init()
  const toggle=r=>apply(db,'archers','a',true,r,prepare(db,'archers','a',true))

@@ -93,9 +93,20 @@ test('API',async t=>{
   assert.equal((await call('PUT','archers/'+id,other,archer('Otro'))).status,404)
   assert.equal((await call('DELETE','archers/'+id,other)).status,404)
  })
- await t.test('el entrenador no recibe contactos ni cuotas',async()=>{
-  assert.equal((await call('GET','archers',coach)).status,403)
+ await t.test('el entrenador consulta fichas sin cuotas y no puede modificarlas',async()=>{
+  const response=await call('GET','archers',coach)
+  assert.equal(response.status,200)
+  assert.equal(response.body.length,1)
+  assert.equal(response.body[0].id,id)
+  assert.equal(response.body[0].info.Celular,'8331234567')
+  assert.equal(response.body[0].info.Nacimiento,'2012-05-10')
+  assert.equal(response.body[0].info.Mensualidad,undefined)
+  assert.equal(response.body[0].kits[0].mode,'Barebow')
   assert.equal((await call('POST','archers',coach,archer('No'))).status,403)
+  assert.equal((await call('PUT','archers/'+id,coach,archer('No'))).status,403)
+  assert.equal((await call('PATCH','archers/'+id+'/active',coach,{active:false})).status,403)
+  assert.equal((await call('DELETE','archers/'+id,coach)).status,403)
+  assert.equal((await call('GET','archers',owner)).body[0].info.Nombre,'Xiomara')
   const roster=(await call('GET','roster',coach)).body
   assert.deepEqual(Object.keys(roster[0]).sort(),['category','id','inactive','name'])
   assert.equal(roster[0].category,'Sub 15')
@@ -140,6 +151,78 @@ test('API',async t=>{
   assert.equal((await call('DELETE','archers/'+id,owner)).status,409)
   // El Dueño sí anula.
   assert.equal((await put(owner,['payments.v1',2,[]])).status,200)
+ })
+ await t.test('horas extra y sus pagos se conservan con las rutas existentes',async()=>{
+  const info={...archer('Xiomara').info,'HorasExtra · 2026-12':JSON.stringify({hours:1.5,price:200})}
+  assert.equal((await call('PUT','archers/'+id,owner,{...archer('Xiomara'),info})).status,200)
+  const saved=(await call('GET','archers',admin)).body.find((a:any)=>a.id===id)
+  assert.deepEqual(JSON.parse(saved.info['HorasExtra · 2026-12']),{hours:1.5,price:200})
+  assert.equal(saved.info['HorasExtra · 2027-01'],undefined)
+  assert.deepEqual((await call('GET','archers',other)).body,[])
+  const docs=(await call('GET','docs',owner)).body
+  const before=docs.find((d:any)=>d.key==='payments.v1')
+  const payment={id,month:'2026-12',date:'2026-12-26',amount:30000,method:'Efectivo',rate:0,kind:'extra',partial:false}
+  const result=await call('PUT','docs',admin,{changes:[{key:'payments.v1',version:before.version,value:[...before.value,payment]}]})
+  assert.equal(result.status,200)
+  const fromAnotherAccount=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='payments.v1')
+  assert.deepEqual(fromAnotherAccount.value.at(-1),payment)
+  assert.equal((await call('GET','docs',coach)).body.some((d:any)=>d.key==='payments.v1'),false)
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'payments.v1',version:fromAnotherAccount.version,value:before.value}]})).status,200)
+  assert.equal((await call('PUT','archers/'+id,owner,archer('Xiomara'))).status,200)
+ })
+ await t.test('la mensualidad y distancias de academia se guardan sin rutas o tablas nuevas',async()=>{
+  const docs=(await call('GET','docs',owner)).body
+  const before=docs.find((d:any)=>d.key==='settings.v1')
+  const settings={...before.value,monthlyFee:'850.5',registrationFee:'300',distances:['11 m','28 m','Cortas']}
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'settings.v1',version:before.version,value:settings}]})).status,200)
+  const fromOtherAccount=(await call('GET','docs',admin)).body.find((d:any)=>d.key==='settings.v1')
+  assert.deepEqual(fromOtherAccount.value,settings)
+  const coachSettings=(await call('GET','docs',coach)).body.find((d:any)=>d.key==='settings.v1').value
+  assert.equal(coachSettings.monthlyFee,undefined)
+  assert.equal(coachSettings.registrationFee,undefined)
+  assert.deepEqual(coachSettings.distances,settings.distances)
+  assert.equal((await call('GET','docs',other)).body.some((d:any)=>d.key==='settings.v1'),false)
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'settings.v1',version:fromOtherAccount.version,value:before.value}]})).status,200)
+ })
+ await t.test('la marca mínima se guarda y permite capturar resultados inferiores',async()=>{
+  const before=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1')
+  const event={id:'reference-control',kind:'Control',title:'Control de referencia',day:'2026-12-27',time:'17:00',site:'ARCUM',coach:'',minimum:'300',rows:[{id,mode:'Barebow',distance:'18 m',score:'100',max:'360',place:''}]}
+  const made=await call('PUT','docs',owner,{changes:[{key:'meets.v1',version:before.version,value:[event]}]})
+  assert.equal(made.status,200)
+  const fromCoach=(await call('GET','docs',coach)).body.find((d:any)=>d.key==='meets.v1')
+  assert.equal(fromCoach.value[0].minimum,'300')
+  const changed={...event,rows:[{...event.rows[0],score:'0'}]}
+  assert.equal((await call('PUT','docs',coach,{changes:[{key:'meets.v1',version:fromCoach.version,value:[changed]}]})).status,200)
+  const saved=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1')
+  assert.equal(saved.value[0].rows[0].score,'0')
+  assert.equal(saved.value[0].minimum,'300')
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'meets.v1',version:saved.version,value:before.value}]})).status,200)
+ })
+ await t.test('el entrenador consulta los datos médicos de arqueros, pero no los de otros entrenadores',async()=>{
+  assert.equal((await call('GET','me',owner)).body.medicalPrivacy,true)
+  const before=(await call('GET','archers',owner)).body.find((a:any)=>a.id===id)
+  const medical={'Médico · Tipo de sangre':'O+','Médico · Alergias':'Dato médico ficticio','Seguro · Estado':'Sí','Seguro · Compañía':'Compañía ficticia','Seguro · Número de seguro o póliza':'000-DEMO-42'}
+  const body={id,info:{...before.info,...medical},kits:before.kits,primary:before.primary}
+  assert.equal((await call('PUT','archers/'+id,owner,body)).status,200)
+  const read=(await call('GET','archers',admin)).body.find((a:any)=>a.id===id)
+  assert.equal(read.info['Seguro · Número de seguro o póliza'],'000-DEMO-42')
+  const coachView=(await call('GET','archers',coach)).body.find((a:any)=>a.id===id)
+  assert.equal(coachView.info['Médico · Alergias'],'Dato médico ficticio')
+  assert.equal(coachView.info['Seguro · Número de seguro o póliza'],'000-DEMO-42')
+  assert.equal(coachView.info.Mensualidad,undefined)
+  const roster=JSON.stringify((await call('GET','roster',coach)).body)
+  assert.ok(!roster.includes('Dato médico ficticio')&&!roster.includes('000-DEMO-42'))
+  const coaches=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='coaches.v1')
+  const withMedical=coaches.value.map((c:any)=>({...c,info:{...c.info,...medical}}))
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'coaches.v1',version:coaches.version,value:withMedical}]})).status,200)
+  const reduced=(await call('GET','docs',coach)).body.find((d:any)=>d.key==='coaches.v1')
+  assert.equal(reduced.value[0].info.Nombre,coaches.value[0].info.Nombre)
+  assert.ok(!Object.keys(reduced.value[0].info).some(k=>k.startsWith('Médico · ')||k.startsWith('Seguro · ')))
+  assert.equal((await call('PUT','docs',coach,{changes:[{key:'coaches.v1',version:reduced.version,value:withMedical}]})).status,403)
+  const full=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='coaches.v1')
+  assert.equal(full.value[0].info['Médico · Alergias'],'Dato médico ficticio')
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'coaches.v1',version:full.version,value:coaches.value}]})).status,200)
+  assert.equal((await call('PUT','archers/'+id,owner,{id,info:before.info,kits:before.kits,primary:before.primary})).status,200)
  })
  await t.test('editar y eliminar usuarios respeta los perfiles',async()=>{
   const list=(await call('GET','users',owner)).body

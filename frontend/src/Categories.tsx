@@ -25,7 +25,7 @@ export default function Categories(){
  function change(i:number,patch:Partial<Range>){
   tell('');set(rows.map((r,j)=>i===j?{...r,...patch}:r))
  }
- return <section>
+ return <section className="age-categories">
   <h2>Categorías por edad</h2>
   <small>Indica desde qué edad aplica cada categoría. Se usa la edad que cumple el arquero durante el año, desde el 1 de enero.</small>
   <form onSubmit={e=>{
@@ -41,14 +41,14 @@ export default function Categories(){
    }).then(()=>{open(raw);set(sorted);tell('Categorías guardadas.')})
     .catch((error:Error)=>tell('No se pudieron guardar las categorías. '+error.message))
   }}>
-   {rows.map((r,i)=><div className="filters" key={i}>
+   {rows.map((r,i)=><div className="category-row" key={i}>
     <input required aria-label={'Categoría '+(i+1)} maxLength={40} placeholder="Nombre" value={r.name} onChange={e=>change(i,{name:e.target.value})}/>
-    <label>Desde <input style={{minWidth:0,width:86}} type="number" min="0" max="120" required value={Number.isNaN(r.min)?'':r.min} onChange={e=>change(i,{min:e.target.valueAsNumber})}/> años</label>
+    <label>Desde <input style={{minWidth:0,width:58}} type="number" min="0" max="120" required value={Number.isNaN(r.min)?'':r.min} onChange={e=>change(i,{min:e.target.valueAsNumber})}/> años</label>
     {rows.length>1&&<button type="button" className="soft" onClick={()=>{tell('');set(rows.filter((_,j)=>j!==i))}}>Quitar</button>}
    </div>)}
    <footer><button type="button" className="soft" onClick={()=>{tell('');set([...rows,{name:'',min:NaN}])}}>+ Agregar categoría</button>
     <button className="primary">Guardar categorías</button></footer>
-   <p role="status">{msg}</p>
+   {msg&&<p role="status">{msg}</p>}
   </form>
  </section>
 }

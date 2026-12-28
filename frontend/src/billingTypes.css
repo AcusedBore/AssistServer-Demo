@@ -1,0 +1,19 @@
+.billing-types{margin-top:22px;padding:24px;background:linear-gradient(130deg,#f8fafc,#eef2ff 150%)}
+.billing-types .eyebrow{font-size:11px;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:#64748b}
+.billing-type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-top:18px}
+.billing-type-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;border:1px solid #e2e8f0;background:#fff;padding:18px;border-radius:14px;transition:box-shadow .15s,border-color .15s;min-width:0}
+.billing-type-card:hover{border-color:#94a3b8;box-shadow:0 4px 15px #1e293b0b}
+.billing-type-card[aria-pressed=true]{border-color:#344fbd;box-shadow:0 0 0 2px #344fbd22}
+.billing-type-card.total{background:#173957;color:white;border-color:#173957}
+.billing-type-card.total small{color:#c4d9e9}
+.billing-type-card .type-count{font-size:32px;font-weight:650;line-height:1;letter-spacing:-.04em}
+.billing-type-card .type-name{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.billing-type-card small{font-size:12px}
+.billing-type-dot{width:9px;height:9px;display:inline-block;border-radius:50%;background:#93c5fd;flex-shrink:0}
+.billing-type-dot.grant{background:#a78bfa}.billing-type-dot.exempt{background:#34d399}.billing-type-dot.missing{background:#fbbf24}
+.billing-group-title{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;margin:22px -6px 0;border-radius:10px;background:#eff6ff;border-left:4px solid #60a5fa}
+.billing-group-title.grant{background:#f5f3ff;border-color:#a78bfa}.billing-group-title.exempt{background:#ecfdf5;border-color:#34d399}.billing-group-title.missing{background:#fffbeb;border-color:#fbbf24}
+.billing-group-title h3{font-weight:600;font-size:16px;overflow-wrap:anywhere}.billing-group-title small{font-size:12px}
+.billing-type-badge{display:inline-flex;align-items:center;gap:5px;background:#eff6ff;color:#1e40af;font-size:12px;font-weight:500;padding:3px 8px;border-radius:6px;margin-right:5px}
+.billing-type-badge.grant{background:#f5f3ff;color:#6d28d9}.billing-type-badge.exempt{background:#ecfdf5;color:#047857}.billing-type-badge.missing{background:#fffbeb;color:#92400e}
+@media(max-width:520px){.billing-type-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.billing-types{padding:18px}.billing-type-card{padding:14px}.billing-group-title{align-items:flex-start}}

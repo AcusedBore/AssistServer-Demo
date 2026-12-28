@@ -9,6 +9,10 @@ import { ChevronRight, Plus, X } from 'lucide-react'
 import { age, type Fields } from './archers/model'
 import { dateKey } from './attendance'
 import './archers/archers.css'
+import MedicalFields from './MedicalFields'
+import {medicalInfo} from './medical'
+import PersonSheet from './PersonSheet'
+import PaginatedList from './Pagination'
 
 type Coach = {inactive?:boolean,id:string, info:Fields}
 const key=base+'coaches.v1'
@@ -23,6 +27,7 @@ export function readCoaches():Coach[]{
 
 export default function Coaches(){
   const [draft,edit]=useState<Coach>()
+  const [viewing,view]=useState<Coach>()
   const [query,search]=useState('')
   const [status,tell]=useState('')
   const [,refresh]=useState(0)
@@ -54,18 +59,24 @@ export default function Coaches(){
     {status&&<p role="status">{status}</p>}
     <section>
       <div className="filters"><Status inactive={inactive} set={setInactive}/><input type="search" aria-label="Buscar entrenador" placeholder="Buscar por nombre, celular o correo" value={query} onChange={e=>search(e.target.value)}/></div>
-      {shown.map(c=><div className="flex flex-wrap items-center gap-3 border-b border-slate-100" key={c.id}><button style={{flex:"1 1 220px"}} className="person" key={c.id} onClick={()=>edit(c)}>
+      <PaginatedList items={shown} resetKey={JSON.stringify([query,inactive])} label="Entrenadores">{page=>page.map(c=><div className="flex flex-wrap items-center gap-3 border-b border-slate-100" key={c.id}><button type="button" style={{flex:"1 1 220px"}} className="person" aria-label={'Ver ficha de '+name(c)} onClick={()=>view(structuredClone(c))}>
         <span><strong>{name(c)}</strong><small>{[c.info.Celular,c.info.Correo].filter(Boolean).join(' · ')}</small></span>
-        <ChevronRight size={18}/></button><Actions group="coaches" item={c} label={name(c)} done={()=>{tell("Directorio actualizado");refresh(n=>n+1)}}/></div>)}
+        <ChevronRight size={18}/></button><Actions group="coaches" item={c} label={name(c)} done={()=>{tell("Directorio actualizado");refresh(n=>n+1)}}/></div>)}</PaginatedList>
       {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay entrenadores registrados.'}</p>}
     </section>
     {draft&&<CoachForm initial={draft} close={()=>edit(undefined)} save={save}/>}
+    {viewing&&<PersonSheet person={viewing} kind="Entrenador" close={()=>view(undefined)} onEdit={()=>{
+      const current=readCoaches().find(c=>c.id===viewing.id)
+      if(!current){view(undefined);fail('El entrenador ya no está disponible. Actualiza el directorio.');return}
+      view(undefined);edit(structuredClone(current))
+    }}/>}
   </main>
 }
 
 function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info:Fields)=>void}){
   const dialog=useRef<HTMLDialogElement>(null)
   const [birth,setBirth]=useState(initial.info.Nacimiento||'')
+  const [medical,setMedical]=useState(()=>({...initial.info}))
   const dirty=useRef(false)
   useEffect(()=>{dialog.current?.showModal()},[])
   async function cancel(){if(!dirty.current||await ask('¿Descartar los cambios sin guardar?'))close()}
@@ -76,10 +87,10 @@ function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info
   return <dialog ref={dialog} className="editor" aria-labelledby="coach-title" onCancel={e=>{e.preventDefault();cancel()}}>
     <form autoComplete="off" onChange={()=>dirty.current=true} onSubmit={e=>{
       e.preventDefault()
-      const info:Fields={}
+      const info:Fields={...initial.info,...medical}
       new FormData(e.currentTarget).forEach((v,k)=>info[k]=String(v).trim())
       if(!info.Nombre||!info.Apellidos)return void fail('Completa nombre y apellidos.')
-      save(info)
+      try{save(medicalInfo(info))}catch(error){fail((error as Error).message)}
     }}>
       <div className="heading top"><h2 id="coach-title">{initial.info.Nombre?'Editar entrenador':'Agregar entrenador'}</h2>
         <button type="button" aria-label="Cerrar" onClick={cancel}><X/></button>
@@ -101,6 +112,7 @@ function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info
         <div className="inputs">{input('Nombre del contacto')}{input('Teléfono de emergencia','tel')}
           <label className="col-span-full">Observaciones<textarea name="Observaciones" rows={3} defaultValue={initial.info.Observaciones}/></label>
         </div>
+        <MedicalFields info={medical} change={(key,value)=>{dirty.current=true;setMedical({...medical,[key]:value})}}/>
       </div>
       <footer><button className="soft" type="button" onClick={cancel}>Cancelar</button>
         <button className="primary">Guardar entrenador</button></footer>

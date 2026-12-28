@@ -114,3 +114,10 @@ test('corregir una captura pendiente la reemplaza y conserva lo que se vio; los 
  assert.equal(replace([money()],money({id:'o4'})).length,2)
  assert.deepEqual(replace([score()],score({id:'z',score:'310'})).map(o=>o.id),['z'])
 })
+
+test('un pago sin internet cubre la mensualidad y luego las horas extra',()=>{
+ const extra={...info,['HorasExtra · 2026-12']:'{"hours":2,"price":100}'}
+ const out=apply(money({amount:100000}),[],{info:extra})
+ assert.deepEqual(out.value.map(p=>[p.kind,p.amount,p.ref]),[[undefined,80000,'o3'],['extra',20000,'o3']])
+ assert.equal(apply(money({amount:100000}),out.value,{info:extra}).status,'same')
+})

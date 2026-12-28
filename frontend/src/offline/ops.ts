@@ -1,5 +1,5 @@
 // Capturas hechas sin internet y cómo se aplican sobre lo que hay en la base al volver.
-import {monthBill,netFee,pay,type Payment} from '../fees.ts'
+import {monthlyAccount,payMonth,type Payment} from '../fees.ts'
 
 export type Op=
  {kind:'attendance',id:string,day:string,archerId:string,field:string,present:boolean,seen:string|null}|
@@ -32,11 +32,11 @@ export function apply(op:Op,data:any,{force=false,info}:{force?:boolean,info?:Re
  if(payments.some(p=>p.ref===op.id))return {status:'same'}
  if(!info)return conflict('La ficha del arquero ya no está en la base.')
  const history=payments.filter(p=>p.id===op.archerId&&p.month===op.month)
- const {due,fixed}=monthBill(info,op.month,op.date,history)
+ const {due}=monthlyAccount(info,op.month,op.date,history)
  if(op.amount>due&&!(force&&due))return conflict(due?'El pago pasa de lo que se debe.':'Ese mes ya no tiene nada por cobrar.',due)
- const movement=pay(op.archerId,op.month,op.date,op.method,netFee(info),history,Math.min(op.amount,due),fixed)
- if(!movement)return conflict('No se pudo calcular el pago.',due)
- return {status:'done',value:[...payments,{...movement,ref:op.id}]}
+ const movements=payMonth(op.archerId,info,op.month,op.date,op.method,history,Math.min(op.amount,due))
+ if(!movements)return conflict('No se pudo calcular el pago.',due)
+ return {status:'done',value:[...payments,...movements.map(m=>({...m,ref:op.id}))]}
 }
 
 // Una captura nueva sobre lo mismo sustituye a la pendiente; los pagos nunca se sustituyen.

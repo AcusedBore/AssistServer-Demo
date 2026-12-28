@@ -6,7 +6,7 @@ import {age,read,upcoming,type Archer,type Fields} from './archers/model'
 import {dateKey,keyFor,recordedDays,tally,visitsOn} from './attendance'
 import {base} from './scope'
 import {store} from './memory'
-import {monthBill,type Payment} from './fees'
+import {monthlyAccount,type Payment} from './fees'
 import {grants} from './grants'
 import {categories,category} from './Categories'
 import {readCoaches} from './Coaches'
@@ -29,8 +29,13 @@ const label=(key:string)=>labels[key]??key.replace(/^Extra · /,'').replace(/^Di
 const payments=():Payment[]=>JSON.parse(store.getItem(base+'payments.v1')??'[]')
 const placeName=(id:string)=>academy().places.find(p=>p.id===id)?.name??id
 
+// Las horas extra se guardan como texto técnico en la ficha; aquí se muestran legibles.
+const shown=([k,v]:[string,string]):[string,string]=>{
+ if(!k.startsWith('HorasExtra · '))return [k,v]
+ try{const {hours,price}=JSON.parse(v);return ['Horas extra '+k.slice(13),hours+' h × '+money(Math.round(price*100))]}catch{return [k,v]}
+}
 function Data({values}:{values:Fields}){
- const filled=Object.entries(values).filter(([,v])=>v)
+ const filled=Object.entries(values).filter(([,v])=>v).map(shown)
  if(!filled.length)return <small>Sin datos capturados.</small>
  return <dl className="my-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
   {filled.map(([k,v])=><div key={k} className="min-w-0 break-words"><dt className="text-sm text-slate-500">{label(k)}</dt><dd>{v}</dd></div>)}
@@ -52,7 +57,7 @@ function monthRows(month:string){
  const all=payments(),today=dateKey(new Date())
  return read().map(a=>{
   const history=all.filter(p=>p.id===a.id&&p.month===month)
-  return {a,history,...monthBill(a.info,month,today,history)}
+  return {a,history,...monthlyAccount(a.info,month,today,history)}
  }).filter(x=>!x.a.inactive||x.history.length||x.skip).sort((x,y)=>byName(x.a,y.a))
 }
 const totals=(rows:ReturnType<typeof monthRows>)=>({
@@ -84,7 +89,7 @@ function Profile({a,close}:{a:Archer,close:()=>void}){
  const attended=recordedDays(Array.from({length:store.length},(_,i)=>store.key(i)!),base).flatMap(day=>visitsOn(day).filter(v=>v.archerId===a.id).map(v=>[shortDay(day),placeName(v.field)]))
  const paid=payments().filter(p=>p.id===a.id).sort((p,q)=>q.date.localeCompare(p.date))
  const month=dateKey(now).slice(0,7)
- const bill=monthBill(x,month,dateKey(now),paid.filter(p=>p.month===month))
+ const bill=monthlyAccount(x,month,dateKey(now),paid.filter(p=>p.month===month))
  return <>
   <button className="soft mt-4" onClick={close}>← Todos los arqueros</button>
   <section>
@@ -114,7 +119,7 @@ function Profile({a,close}:{a:Archer,close:()=>void}){
    <h2>Pagos</h2>
    <p>Este mes: <strong>{bill.status}</strong>{bill.due?' · debe '+money(bill.due):''}</p>
    <Table empty="Sin pagos registrados." head={['Fecha','Mes','Forma','Tipo','Monto']}
-    rows={paid.map(p=>[shortDay(p.date),p.month,p.method,p.partial?'Abono':'Pago',money(p.amount)])}/>
+    rows={paid.map(p=>[shortDay(p.date),p.month,p.method,(p.partial?'Abono':'Pago')+(p.kind==='extra'?' de horas extra':''),money(p.amount)])}/>
   </section>
  </>
 }
@@ -194,7 +199,7 @@ function Money(){
   <section>
    <h2>Movimientos del mes ({moves.length})</h2>
    <div className="max-h-96 overflow-auto"><Table empty="Sin cobros en este mes." head={['Fecha','Arquero','Forma','Tipo','Monto']}
-    rows={moves.map(p=>[shortDay(p.date),names.get(p.id)??'Sin ficha',p.method,p.partial?'Abono':'Pago',money(p.amount)])}/></div>
+    rows={moves.map(p=>[shortDay(p.date),names.get(p.id)??'Sin ficha',p.method,(p.partial?'Abono':'Pago')+(p.kind==='extra'?' de horas extra':''),money(p.amount)])}/></div>
   </section>
  </>
 }

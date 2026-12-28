@@ -3,8 +3,9 @@ import {Buffer} from 'node:buffer'
 import {z} from 'zod'
 import {readFile,convertAll,targets,targetKeys,maxBytes,ImportError} from './importer.js'
 import {HttpError} from './errors.js'
-import {canReadDoc,checkDoc} from './docs.js'
+import {canReadDoc,checkDoc,visibleDoc} from './docs.js'
 import {can,type Module as Area} from './permissions.js'
+import {visibleArcher} from './archerView.js'
 import type {Store,User} from './store.js'
 
 export type Options={origin:string,secureCookie:boolean,loginLimit?:number}
@@ -92,7 +93,7 @@ export function handler(store:Store,options:Options){
  async function profile(user:User){
   const id=user.role==='superadmin'?user.acting:user.academyId
   const academy=id?await store.academy(id):null
-  return {id:user.id,name:user.name,role:user.role,academy:academy?{id:academy.id,name:academy.name}:null}
+  return {id:user.id,name:user.name,role:user.role,medicalPrivacy:true,academy:academy?{id:academy.id,name:academy.name}:null}
  }
  async function plan(req:Request){
   const {academy}=await inside(req,'archers','write')
@@ -118,7 +119,7 @@ export function handler(store:Store,options:Options){
    const {user,academy}=await inside(req,'roster','read')
    // Cada pantalla puede pedir solo sus registros: ?keys=payments,meets
    const keys=url.searchParams.get('keys')?.split(',')
-   return (await store.docs(academy)).filter(d=>canReadDoc(user.role,d.key)&&(!keys||keys.includes(d.key.split('.')[0])))
+   return (await store.docs(academy)).filter(d=>canReadDoc(user.role,d.key)&&(!keys||keys.includes(d.key.split('.')[0]))).map(d=>({...d,value:visibleDoc(user.role,d.key,d.value)}))
   }],
   ['PUT','docs',200,async({req})=>{
    const {user,academy}=await inside(req,'roster','read')
@@ -228,7 +229,10 @@ export function handler(store:Store,options:Options){
     throw new HttpError(400,'Desactiva las becas que ya no uses para conservar su historial.')
    return store.saveGrants(user,academy.id,input.items,input.version)
   }],
-  ['GET','archers',200,async({req})=>store.archers((await inside(req,'archers','read')).academy)],
+  ['GET','archers',200,async({req})=>{
+   const {user,academy}=await inside(req,'archers','read')
+   return (await store.archers(academy)).map(archer=>visibleArcher(user.role,archer))
+  }],
   ['POST','archers',201,async({req})=>{
    const {academy}=await inside(req,'archers','write')
    const {id,...data}=parse(archer,await json(req))

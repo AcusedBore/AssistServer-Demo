@@ -1,10 +1,11 @@
 import {fail} from './popup'
 import {meets} from './sports/model'
 import {useState,useEffect} from 'react'
-import {Actions,Status,currentRole,canVisit} from './Actions'
+import {Actions,Status,currentRole,canVisit,canEditPeople} from './Actions'
 import {records,storeKey,roles,type Entry} from './records'
 import {dateKey} from './attendance'
 import {commit} from './cloud'
+import PaginatedList from './Pagination'
 
 type RecordItem=Entry & {title:string,detail:string,day:string,role:string}
 export function localEvents(date:Date){
@@ -36,14 +37,15 @@ export default function Registry({users}:{users:boolean}){
  const group=users?'users':'events'
  const items=users?records<RecordItem>(group).filter(x=>!!x.inactive===inactive).sort((a,b)=>a.day.localeCompare(b.day)):[]
  const role=currentRole()
+ const editable=canEditPeople()
  if(users&&!canVisit('usuarios'))return <p>Acceso restringido.</p>
  const assignable=role==='Administrador'?['Entrenador']:roles.slice(1)
  return <main className="directory" id={users?'usuarios':'calendario'}>
   <div className="heading"><h1>{users?'Usuarios':'Eventos'}</h1>
-   {!draft&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario':'Nuevo evento'}</button>}
+   {editable&&!draft&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario':'Nuevo evento'}</button>}
   </div>
   <small>{users?'Registrar un perfil no crea una cuenta de acceso.':'La búsqueda incluye eventos pasados. Los controles y competencias se administran desde Evaluación.'}</small>
-  {draft?<section><form className="flex flex-col gap-4" onSubmit={e=>{
+  {editable&&draft?<section><form className="flex flex-col gap-4" onSubmit={e=>{
    e.preventDefault()
    const values=new FormData(e.currentTarget)
    const item={...draft,...Object.fromEntries(values),title:String(values.get('title')).trim()}
@@ -68,30 +70,30 @@ export default function Registry({users}:{users:boolean}){
      <input type="search" aria-label="Buscar eventos" placeholder="Buscar por nombre, tipo, lugar o fecha" value={query} onChange={e=>search(e.target.value)}/>
      {term&&<button className="soft" onClick={()=>search('')}>Limpiar</button>}
     </div>
-    {events.map((e,i)=>{
+    <PaginatedList items={events} resetKey={term} label="Eventos">{page=>page.map((e,i)=>{
      const date=new Date(e.day+'T12:00:00')
-     const heading=!i||events[i-1].day.slice(0,7)!==e.day.slice(0,7)
+     const heading=!i||page[i-1].day.slice(0,7)!==e.day.slice(0,7)
      return <div key={e.kind+e.id}>
       {heading&&<h2 className="mt-5 capitalize">{date.toLocaleDateString('es-MX',{month:'long',year:'numeric'})}</h2>}
       <div className="flex flex-wrap items-center gap-4 border-b border-slate-200 py-4">
        <div className="stamp">{date.getDate()}<small>{date.toLocaleDateString('es-MX',{weekday:'short'})}</small></div>
        <div className="flex-1 min-w-36"><strong>{e.title}</strong><small>{e.source?['Evento',e.detail].filter(Boolean).join(' · '):e.detail}</small></div>
-       {e.source?<><button className="soft" onClick={()=>edit(e.source!)}>Editar</button>
-        <Actions group="events" item={e.source} label={e.title} done={()=>refresh(n=>n+1)}/></>:
+       {e.source?(editable&&<><button className="soft" onClick={()=>edit(e.source!)}>Editar</button>
+        <Actions group="events" item={e.source} label={e.title} done={()=>refresh(n=>n+1)}/></>):
         <a className="soft" href={e.kind==='Control'?'#controles':'#competencias'}>{e.kind==='Control'?'Ir a controles':'Ir a competencias'} →</a>}
       </div>
      </div>
-    })}
+    })}</PaginatedList>
     {!events.length&&<p className="empty">{term?'Sin coincidencias.':'Sin próximos eventos.'}</p>}
    </>}
    {users&&<Status inactive={inactive} set={set}/>}
-   {items.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 py-4">
+   {users&&<PaginatedList items={items} resetKey={String(inactive)} label="Perfiles">{page=>page.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 py-4">
     <span>{item.title}<small>{users?item.role:item.day} · {item.detail}</small></span>
     {(!users||assignable.includes(item.role))&&<>
      <button className="soft" onClick={()=>edit(item)}>Editar</button>
      <Actions group={group} item={item} label={item.title} done={()=>refresh(n=>n+1)}/>
     </>}
-   </div>)}
+   </div>)}</PaginatedList>}
    {users&&!items.length&&<p className="empty">Sin registros.</p>}
   </section>}
  </main>

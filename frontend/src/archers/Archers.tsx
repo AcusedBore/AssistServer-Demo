@@ -1,20 +1,27 @@
 import {ask,fail} from '../popup'
 import {categories,category as division} from '../Categories'
-import {currentRole} from '../Actions'
+import {currentRole,canEditPeople} from '../Actions'
 import {rights} from '../records'
 export const canBill=()=>rights(currentRole()).billing
 import {Actions,Status} from '../Actions'
-import { useRef, useState, useEffect } from 'react'
-import { Plus, ChevronRight, X } from 'lucide-react'
+import { Fragment,useRef, useState, useEffect } from 'react'
+import PaginatedList from '../Pagination'
+import {byDivision,sportsDivision} from '../sports/divisions'
+import { Plus, ChevronRight, X,Target } from 'lucide-react'
 import { modes, age, read, kit, gearFields, type Archer, type Fields } from './model'
 import './archers.css'
 import {saveArchers} from './remote'
 import {netFee} from '../fees'
 import {grants,grantOptions,isExempt} from '../grants'
+import {academy} from '../academy'
+import MedicalFields from '../MedicalFields'
+import {medicalInfo} from '../medical'
+import PersonSheet from '../PersonSheet'
 
 const full=(x:Fields)=>x.Nombre+' '+x.Apellidos
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
 export default function Archers(){
+ const editable=canEditPeople()
  const [list,setList]=useState(read)
  useEffect(()=>{
   const update=()=>setList(read())
@@ -22,6 +29,7 @@ export default function Archers(){
   return ()=>window.removeEventListener('storage',update)
  },[])
  const [editing,edit]=useState<Archer>()
+ const [viewing,view]=useState<Archer>()
  const [query,search]=useState('')
  const ranges=categories()
  const divisions=[...(ranges[0].min||list.some(a=>!a.info.Nacimiento)?['Sin categoría']:[]),...ranges.map(c=>c.name)]
@@ -30,11 +38,12 @@ export default function Archers(){
  const [message,setMessage]=useState('')
  const [next,project]=useState(false)
  const year=new Date().getFullYear(), target=year+Number(next)
- const cat=(a:Archer,y=target)=>division(a.info.Nacimiento,y)
+ const cat=(a:Archer,y=target)=>sportsDivision(a.info,y,ranges)
  const [inactive,setInactive]=useState(false)
  const visible=list.filter(p=>!!p.inactive===inactive)
- const shown=visible.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])===mode)&&(!filter||cat(a)===filter))
+ const shown=byDivision(visible.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])===mode)&&(!filter||cat(a)===filter)),target,ranges)
  async function save(a:Archer){
+  if(!editable)return
   let duplicated=false
   try{duplicated=await saveArchers([a],list)}
   catch(error){return void fail((error as Error).message)}
@@ -43,10 +52,21 @@ export default function Archers(){
  const families=!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]
  return <main id="arqueros" className="directory">
   <div className="heading"><h1>Arqueros</h1>
-  <div className="flex flex-wrap gap-2"><a className="soft" href="#importar">Importar Excel</a>
-  <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div></div>
+  {editable&&<div className="flex flex-wrap gap-2"><a className="soft" href="#importar">Importar Excel</a>
+  <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div>}</div>
+  {!editable&&<small>Consulta las fichas personales, deportivas y médicas. Tu perfil no permite modificar arqueros.</small>}
   
   {message&&<p role="status">{message}</p>}
+  <section aria-label="Arqueros por categoría">
+   <div className="heading"><h2><Target/>Arqueros por categoría</h2><span>{visible.length} {inactive?'inactivos':'activos'} · {target}</span></div>
+   <div className="counts">
+    <button type="button" aria-pressed={!filter} onClick={()=>filterBy('')}><span>Todas las categorías</span><small>{target}</small><b>{visible.length}</b><small>{inactive?'Arqueros inactivos':'Arqueros activos'}</small></button>
+    {divisions.map(d=><button type="button" key={d} aria-pressed={filter===d} onClick={()=>filterBy(filter===d?'':d)}>
+     {d}<small>{target}</small><b>{visible.filter(a=>cat(a)===d).length}</b><small>{target+1} · {visible.filter(a=>cat(a,target+1)===d).length}</small>
+    </button>)}
+   </div>
+   <small>Selecciona una categoría para filtrar la lista. Pulsa de nuevo para quitar el filtro. Los totales corresponden a los arqueros {inactive?'inactivos':'activos'} de la academia.</small>
+  </section>
   <section>
    <div className="filters"><Status inactive={inactive} set={setInactive}/>
     <input type="search" placeholder="Buscar por nombre o apellidos" aria-label="Buscar arquero" value={query} onChange={e=>search(e.target.value)}/>
@@ -56,17 +76,24 @@ export default function Archers(){
     <select aria-label="Año de división" value={target} onChange={e=>project(+e.target.value!==year)}><option>{year}</option><option>{year+1}</option></select>
    </div>
    {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
-   {shown.map(a=><div className="flex flex-wrap items-center gap-3 border-b border-slate-100" key={a.id}><button style={{flex:"1 1 220px"}} className="person" key={a.id} onClick={()=>edit(structuredClone(a))}>
+   <PaginatedList items={shown} resetKey={JSON.stringify([query,mode,filter,target,inactive])} label="Arqueros">{page=>page.map((a,index)=><Fragment key={a.id}>
+    {(index===0||cat(page[index-1])!==cat(a))&&<div className="archer-category-heading"><h3>{cat(a)}</h3><span>{shown.filter(p=>cat(p)===cat(a)).length} alumnos · {target}</span></div>}
+    <div className="flex flex-wrap items-center gap-3 border-b border-slate-100"><button type="button" style={{flex:"1 1 220px"}} className="person" aria-label={'Ver ficha de '+full(a.info)} onClick={()=>view(structuredClone(a))}>
     <span><strong>{full(a.info)}</strong><small>{(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])} · {a.info.Perfil}</small></span>
-    <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div>)}
+    <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div></Fragment>)}</PaginatedList>
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay arqueros. Usa “Agregar arquero” para registrar el primero.'}</p>}
   </section>
-  {editing&&<Editor initial={editing} close={()=>edit(undefined)} save={save} families={families}/>}
+  {editable&&editing&&<Editor initial={editing} close={()=>edit(undefined)} save={save} families={families}/>}
+  {viewing&&<PersonSheet person={viewing} kind="Arquero" close={()=>view(undefined)} onEdit={editable?()=>{
+   const current=read().find(a=>a.id===viewing.id)
+   if(!current){view(undefined);fail('El arquero ya no está disponible. Actualiza el directorio.');return}
+   view(undefined);edit(structuredClone(current))
+  }:undefined}/>}
  </main>
 }
 
 export function newArcher():Archer{
- return {id:crypto.randomUUID(),info:{Perfil:'Regular',...(canBill()?{Mensualidad:'1200',Beca:'Sin beca'}:{})},kits:[kit()],primary:0}
+ return {id:crypto.randomUUID(),info:{Perfil:'Regular',...(canBill()?{Mensualidad:academy().monthlyFee,Inscripción:academy().registrationFee,Beca:'Sin beca'}:{})},kits:[kit()],primary:0}
 }
 
 export function Editor({initial,close,save,families}:{initial:Archer,close:()=>void,save:(a:Archer)=>void,families:string[]}){
@@ -113,7 +140,8 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
       else delete result.info[key]
     }
   }
-  save(result)
+  try{save({...result,info:medicalInfo(result.info)})}
+  catch(error){fail((error as Error).message)}
  }
  return <dialog className="editor" ref={dialog} onCancel={e=>{e.preventDefault();cancel()}}>
   <form autoComplete="off" onSubmit={e=>{e.preventDefault();submit()}}>
@@ -127,6 +155,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
     </div>
     {x.Nacimiento&&<p role="status">{age(x.Nacimiento,today)} años · {year} · {division(x.Nacimiento,year)} · {year+1} · {division(x.Nacimiento,year+1)}</p>}
     <div className="inputs">{field('Celular','tel')}{field('Correo','email')}{field('Domicilio')}{field('Contacto de emergencia')}{field('Teléfono de emergencia','tel')}{field('Observaciones','area')}</div>
+    <MedicalFields info={x} change={(key,value)=>{x[key]=value;update()}}/>
     {minor&&['Padre','Madre'].map(parent=><details key={parent} open={parent==='Padre'}><summary>{parent}</summary><div className="inputs">
      {['Nombre','Apellidos','Celular','Correo','Domicilio',...(billing?['Responsable de mensualidades']:[])].map(l=>field(l,l==='Correo'?'email':l==='Celular'?'tel':l.startsWith('Responsable')?['','Sí','No']:'text',parent+' · '+l))}
      <button type="button" className="soft" onClick={()=>{x['Contacto de emergencia']=[x[parent+' · Nombre'],x[parent+' · Apellidos']].join(' ').trim();x['Teléfono de emergencia']=x[parent+' · Celular']||'';update()}}>Copiar a contacto de emergencia</button>
@@ -137,7 +166,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
       <label>Beca<select value={x.Beca||'Sin beca'} onChange={e=>{
        x.Beca=e.target.value
        x.BecaDescuento=isExempt(grants().items,x.Beca)?'100':'0'
-       if(!Number(x.Mensualidad))x.Mensualidad='1200'
+       if(!Number(x.Mensualidad))x.Mensualidad=academy().monthlyFee
        update()
       }}>{grantOptions(grants().items,x.Beca).map(g=><option key={g}>{g}</option>)}</select></label>
       {granted&&!free&&field('Descuento de la beca (%)','number','BecaDescuento',x,false,100)}

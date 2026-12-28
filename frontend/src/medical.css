@@ -1,0 +1,8 @@
+.editor .medical-section{margin:16px 0;border:1px solid #dce6ec;border-radius:12px;padding:0 16px;background:#fbfdff}
+.editor .medical-section summary{color:#24467f}
+.medical-heading{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.medical-heading svg{color:#3454c4;flex-shrink:0}
+.medical-panel .inputs{margin-top:10px}
+.medical-insurance{border-top:1px solid #dce6ec;padding:16px 0}
+.medical-insurance h4{margin-bottom:14px}
+.editor .medical-section textarea{resize:vertical}

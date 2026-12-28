@@ -1,7 +1,7 @@
 import {fail,flight} from './popup'
 import {Shot} from './PopupHost'
 import {useState,useRef} from 'react'
-import {apply,prepare,rights,storeKey,type Group,type Entry} from './records'
+import {apply,prepare,rights,canVisitPage,storeKey,type Group,type Entry} from './records'
 import {commit} from './cloud'
 import {store} from './memory'
 import {read} from './archers/model'
@@ -19,6 +19,7 @@ const db:Storage={
 let role=''
 export const setRole=(next:string)=>{role=next}
 export const currentRole=()=>role
+export const canEditPeople=()=>rights(currentRole()).toggle
 export function Status({inactive,set}:{inactive:boolean,set:(n:boolean)=>void}){
  return <select aria-label="Estado" value={inactive?'1':'0'} onChange={e=>set(e.target.value==='1')}><option value="0">Activos</option><option value="1">Inactivos</option></select>
 }
@@ -79,9 +80,8 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
 }
 
 export function canVisit(page:string){
+// Consulta solo tiene la Vista general.
  const role=currentRole()
- // Consulta solo tiene la Vista general.
  if(role==='Consulta'||page==='vista')return role==='Consulta'&&page==='vista'
- if(page==='usuarios')return role==='Dueño'||role==='Superadministrador'
- return rights(role).toggle||['asistencia','semana','controles','competencias','evaluaciones'].includes(page)
+ return canVisitPage(role,page)
 }
