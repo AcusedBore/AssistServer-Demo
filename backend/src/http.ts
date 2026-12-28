@@ -3,7 +3,7 @@ import {Buffer} from 'node:buffer'
 import {z} from 'zod'
 import {readFile,convertAll,targets,targetKeys,maxBytes,ImportError} from './importer.js'
 import {HttpError} from './errors.js'
-import {canReadDoc,checkDoc} from './docs.js'
+import {canReadDoc,checkDoc,visibleDoc} from './docs.js'
 import {can,type Module as Area} from './permissions.js'
 import type {Store,User} from './store.js'
 
@@ -90,7 +90,7 @@ export function handler(store:Store,options:Options){
  async function profile(user:User){
   const id=user.role==='superadmin'?user.acting:user.academyId
   const academy=id?await store.academy(id):null
-  return {name:user.name,role:user.role,academy:academy?{id:academy.id,name:academy.name}:null}
+  return {name:user.name,role:user.role,medicalPrivacy:true,academy:academy?{id:academy.id,name:academy.name}:null}
  }
  async function plan(req:Request){
   const {academy}=await inside(req,'archers','write')
@@ -113,7 +113,7 @@ export function handler(store:Store,options:Options){
  const routes:Route[]=[
   ['GET','docs',200,async({req})=>{
    const {user,academy}=await inside(req,'roster','read')
-   return (await store.docs(academy)).filter(d=>canReadDoc(user.role,d.key))
+   return (await store.docs(academy)).filter(d=>canReadDoc(user.role,d.key)).map(d=>({...d,value:visibleDoc(user.role,d.key,d.value)}))
   }],
   ['PUT','docs',200,async({req})=>{
    const {user,academy}=await inside(req,'roster','read')

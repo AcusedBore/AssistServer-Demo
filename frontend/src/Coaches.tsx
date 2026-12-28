@@ -8,6 +8,8 @@ import { ChevronRight, Plus, X } from 'lucide-react'
 import { age, type Fields } from './archers/model'
 import { dateKey } from './attendance'
 import './archers/archers.css'
+import MedicalFields from './MedicalFields'
+import {medicalInfo} from './medical'
 
 type Coach = {inactive?:boolean,id:string, info:Fields}
 const key=base+'coaches.v1'
@@ -65,6 +67,7 @@ export default function Coaches(){
 function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info:Fields)=>void}){
   const dialog=useRef<HTMLDialogElement>(null)
   const [birth,setBirth]=useState(initial.info.Nacimiento||'')
+  const [medical,setMedical]=useState(()=>({...initial.info}))
   const dirty=useRef(false)
   useEffect(()=>{dialog.current?.showModal()},[])
   async function cancel(){if(!dirty.current||await ask('¿Descartar los cambios sin guardar?'))close()}
@@ -75,10 +78,10 @@ function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info
   return <dialog ref={dialog} className="editor" aria-labelledby="coach-title" onCancel={e=>{e.preventDefault();cancel()}}>
     <form autoComplete="off" onChange={()=>dirty.current=true} onSubmit={e=>{
       e.preventDefault()
-      const info:Fields={}
+      const info:Fields={...initial.info,...medical}
       new FormData(e.currentTarget).forEach((v,k)=>info[k]=String(v).trim())
       if(!info.Nombre||!info.Apellidos)return void fail('Completa nombre y apellidos.')
-      save(info)
+      try{save(medicalInfo(info))}catch(error){fail((error as Error).message)}
     }}>
       <div className="heading top"><h2 id="coach-title">{initial.info.Nombre?'Editar entrenador':'Agregar entrenador'}</h2>
         <button type="button" aria-label="Cerrar" onClick={cancel}><X/></button>
@@ -100,6 +103,7 @@ function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info
         <div className="inputs">{input('Nombre del contacto')}{input('Teléfono de emergencia','tel')}
           <label className="col-span-full">Observaciones<textarea name="Observaciones" rows={3} defaultValue={initial.info.Observaciones}/></label>
         </div>
+        <MedicalFields info={medical} change={(key,value)=>{dirty.current=true;setMedical({...medical,[key]:value})}}/>
       </div>
       <footer><button className="soft" type="button" onClick={cancel}>Cancelar</button>
         <button className="primary">Guardar entrenador</button></footer>

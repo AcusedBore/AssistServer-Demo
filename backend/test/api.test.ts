@@ -183,6 +183,28 @@ test('API',async t=>{
   assert.equal(saved.value[0].minimum,'300')
   assert.equal((await call('PUT','docs',owner,{changes:[{key:'meets.v1',version:saved.version,value:before.value}]})).status,200)
  })
+ await t.test('las fichas médicas se guardan y no llegan al perfil entrenador',async()=>{
+  assert.equal((await call('GET','me',owner)).body.medicalPrivacy,true)
+  const before=(await call('GET','archers',owner)).body.find((a:any)=>a.id===id)
+  const medical={'Médico · Tipo de sangre':'O+','Médico · Alergias':'Dato médico ficticio','Seguro · Estado':'Sí','Seguro · Compañía':'Compañía ficticia','Seguro · Número de seguro o póliza':'000-DEMO-42'}
+  const body={id,info:{...before.info,...medical},kits:before.kits,primary:before.primary}
+  assert.equal((await call('PUT','archers/'+id,owner,body)).status,200)
+  const read=(await call('GET','archers',admin)).body.find((a:any)=>a.id===id)
+  assert.equal(read.info['Seguro · Número de seguro o póliza'],'000-DEMO-42')
+  const roster=JSON.stringify((await call('GET','roster',coach)).body)
+  assert.ok(!roster.includes('Dato médico ficticio')&&!roster.includes('000-DEMO-42'))
+  const coaches=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='coaches.v1')
+  const withMedical=coaches.value.map((c:any)=>({...c,info:{...c.info,...medical}}))
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'coaches.v1',version:coaches.version,value:withMedical}]})).status,200)
+  const reduced=(await call('GET','docs',coach)).body.find((d:any)=>d.key==='coaches.v1')
+  assert.equal(reduced.value[0].info.Nombre,coaches.value[0].info.Nombre)
+  assert.ok(!Object.keys(reduced.value[0].info).some(k=>k.startsWith('Médico · ')||k.startsWith('Seguro · ')))
+  assert.equal((await call('PUT','docs',coach,{changes:[{key:'coaches.v1',version:reduced.version,value:withMedical}]})).status,403)
+  const full=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='coaches.v1')
+  assert.equal(full.value[0].info['Médico · Alergias'],'Dato médico ficticio')
+  assert.equal((await call('PUT','docs',owner,{changes:[{key:'coaches.v1',version:full.version,value:coaches.value}]})).status,200)
+  assert.equal((await call('PUT','archers/'+id,owner,{id,info:before.info,kits:before.kits,primary:before.primary})).status,200)
+ })
  await t.test('editar y eliminar usuarios respeta los perfiles',async()=>{
   const list=(await call('GET','users',owner)).body
   const find=(role:string)=>list.find((u:any)=>u.role===role)

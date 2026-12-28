@@ -9,6 +9,7 @@ import {base} from './scope'
 import {isDemo,seed,purge} from './demoData'
 import {loadGrants} from './grants'
 import {connect,refresh} from './cloud'
+import {setMedicalPrivacyReady} from './medical'
 
 const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador'}
 const idle=30*60*1000
@@ -42,6 +43,7 @@ export default function Session({children}:{children:ReactNode}){
  const [me,set]=useState<Me|null>()
  const [problem,tell]=useState('')
  async function accept(next:Me){
+  setMedicalPrivacyReady(next.medicalPrivacy===true)
   setRole(labels[next.role])
   if(!scoped(next))return
   if(next.academy)try{
