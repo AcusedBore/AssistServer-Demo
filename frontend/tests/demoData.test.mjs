@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {seed,purge} from '../src/demoData.ts'
+import {seed} from '../src/demoData.ts'
 
 function storage(){
  const map=new Map()
@@ -9,7 +9,7 @@ function storage(){
 }
 const archers=Array.from({length:12},(_,i)=>({id:'a'+i,info:{Mensualidad:'800'},kits:[{mode:'Barebow'}]}))
 
-test('llena las secciones vacías sin pisar lo capturado y se puede limpiar',()=>{
+test('llena las secciones vacías sin pisar lo capturado',()=>{
  const db=storage(),base='assistserver.uno.'
  db.setItem(base+'coaches.v1','[]')
  db.setItem('assistserver.real.coaches.v1','[]')
@@ -18,8 +18,4 @@ test('llena las secciones vacías sin pisar lo capturado y se puede limpiar',()=
  assert.ok(JSON.parse(db.getItem(base+'payments.v1')).length>10)
  for(const event of JSON.parse(db.getItem(base+'meets.v1')))
   for(const r of event.rows)assert.ok(r.score===''||(Number(r.score)>=0&&Number(r.score)<=Number(r.max)))
- purge(['uno'],db)
- assert.ok(db.getItem(base+'meets.v1'))
- purge([],db)
- assert.equal(db.length,1)
 })

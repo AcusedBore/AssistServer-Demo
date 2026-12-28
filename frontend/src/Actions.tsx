@@ -3,17 +3,18 @@ import {Shot} from './PopupHost'
 import {useState,useRef} from 'react'
 import {apply,prepare,rights,storeKey,type Group,type Entry} from './records'
 import {commit} from './cloud'
+import {store} from './memory'
 import {read} from './archers/model'
 import {loadArchers,removeArcher,setArcherActive} from './archers/remote'
 
-// Los arqueros viven en la base; lo demás de este cálculo sigue en el navegador.
+// Los arqueros viven en su propia lista; lo demás, en el almacén en memoria.
 const db:Storage={
- get length(){return localStorage.length},
- key:i=>localStorage.key(i),
- getItem:k=>k===storeKey('archers')?JSON.stringify(read()):localStorage.getItem(k),
- setItem:(k,v)=>{if(k!==storeKey('archers'))localStorage.setItem(k,v)},
- removeItem:k=>localStorage.removeItem(k),
- clear:()=>localStorage.clear()
+ get length(){return store.length},
+ key:i=>store.key(i),
+ getItem:k=>k===storeKey('archers')?JSON.stringify(read()):store.getItem(k),
+ setItem:(k,v)=>{if(k!==storeKey('archers'))store.setItem(k,v)},
+ removeItem:k=>store.removeItem(k),
+ clear:()=>store.clear()
 }
 let role=''
 export const setRole=(next:string)=>{role=next}
@@ -79,6 +80,8 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
 
 export function canVisit(page:string){
  const role=currentRole()
+ // Consulta solo tiene la Vista general.
+ if(role==='Consulta'||page==='vista')return role==='Consulta'&&page==='vista'
  if(page==='usuarios')return role==='Dueño'||role==='Superadministrador'
  return rights(role).toggle||['asistencia','semana','controles','competencias','evaluaciones'].includes(page)
 }

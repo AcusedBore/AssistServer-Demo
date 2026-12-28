@@ -83,7 +83,7 @@ test('API',async t=>{
   const {body}=await call('GET','dashboard',root)
   assert.deepEqual(body.academies.map((a:any)=>[a.name,a.archers,a.users]),[['Academia Uno',1,3],['Academia Dos',0,1]])
   assert.ok(body.academies[0].lastLogin)
-  assert.deepEqual(body.roles,{owner:2,admin:1,coach:1})
+  assert.deepEqual(body.roles,{owner:2,admin:1,coach:1,viewer:0})
   assert.equal(body.categories.find((c:any)=>c.name==='Sub 15').total,1)
   assert.ok(!JSON.stringify(body).includes('Xiomara'))
  })
@@ -188,6 +188,47 @@ test('API',async t=>{
  })
  await t.test('otro origen se rechaza',async()=>{
   assert.equal((await call('POST','archers',admin,archer('No'),'http://malo.test')).status,403)
+ })
+ await t.test('cada pantalla pide solo sus registros',async()=>{
+  const all=(await call('GET','docs',owner)).body.map((d:any)=>d.key)
+  const some=(await call('GET','docs?keys=payments,meets',owner)).body.map((d:any)=>d.key).sort()
+  assert.deepEqual(some,all.filter((k:string)=>/^(payments|meets)\./.test(k)).sort())
+  assert.ok(some.length)
+  assert.deepEqual((await call('GET','docs?keys=',owner)).body,[])
+ })
+ await t.test('el perfil de consulta ve todo y no cambia nada',async()=>{
+  const made=await call('POST','users',owner,{name:'Mirón',email:'consulta@prueba.test',password:secret,role:'viewer'})
+  assert.equal(made.status,201)
+  const viewer=await login('consulta@prueba.test')
+  assert.equal((await call('GET','me',viewer)).body.role,'viewer')
+  assert.equal((await call('GET','me',viewer)).body.id,made.body.id)
+  // Lee fichas completas, todos los registros, becas y cuentas de su academia.
+  assert.equal((await call('GET','archers',viewer)).body[0].info.Celular,'8331234567')
+  assert.equal((await call('GET','roster',viewer)).status,200)
+  assert.equal((await call('GET','grants',viewer)).status,200)
+  const seen=(await call('GET','docs',viewer)).body.map((d:any)=>d.key).sort()
+  assert.deepEqual(seen,(await call('GET','docs',owner)).body.map((d:any)=>d.key).sort())
+  assert.ok(seen.includes('payments.v1'))
+  const accounts=(await call('GET','users',viewer)).body
+  assert.ok(accounts.length>1)
+  assert.ok(accounts.every((u:any)=>!u.canEdit&&!u.canDelete&&!('password_hash' in u)))
+  // No escribe nada.
+  const version=(await call('GET','docs',viewer)).body.find((d:any)=>d.key==='meets.v1').version
+  const denied:[string,string,unknown?][]=[
+   ['PUT','docs',{changes:[{key:'meets.v1',version,value:[]}]}],
+   ['PUT','docs',{changes:[{key:'attendance.v2.2026-12-27',version:0,value:[]}]}],
+   ['POST','archers',archer('No')],['PUT','archers/'+id,archer('No')],
+   ['PATCH',`archers/${id}/active`,{active:false}],['DELETE','archers/'+id],
+   ['PUT','grants',{version:1,items:[]}],
+   ['POST','users',{name:'X',email:'x2@prueba.test',password:secret,role:'viewer'}],
+   ['PUT','users/'+made.body.id,{name:'X',email:'consulta@prueba.test',role:'owner'}],
+   ['DELETE','users/'+made.body.id],['POST','import/check',{headers:[],rows:[],mapping:[]}],
+   ['POST','import/commit',{headers:[],rows:[],mapping:[]}],['GET','academies'],['GET','dashboard'],
+   ['POST','context',{academyId:academies[1]}]
+  ]
+  for(const [method,path,body] of denied)assert.equal((await call(method,path,viewer,body)).status,403,method+' '+path)
+  assert.equal((await call('GET','archers',owner)).body.length,1)
+  assert.equal((await call('DELETE','users/'+made.body.id,owner)).status,200)
  })
  await t.test('en la base no se lee nada sensible',async()=>{
   await asAdmin()

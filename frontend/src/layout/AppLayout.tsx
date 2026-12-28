@@ -2,14 +2,14 @@ import {academy} from '../academy'
 import {Settings} from 'lucide-react'
 
 import {canVisit} from '../Actions'
-import {Wallet,House} from 'lucide-react'
+import {Wallet,House,Eye} from 'lucide-react'
 import { Account } from '../session'
 // Adaptación de TailAdmin Free React, véase public/TailAdmin-LICENSE.txt
 import { useEffect, useState, useRef, type ReactNode } from 'react'
 import { ClipboardList, Trophy, ChartNoAxesCombined, Contact, Target, Menu, X, LayoutGrid, Users, CalendarDays, Cake, PanelLeft } from 'lucide-react'
 
 const menuSections = [
-  { label:'General', items:[['inicio','Inicio',LayoutGrid]] },
+  { label:'General', items:[['inicio','Inicio',LayoutGrid],['vista','Vista general',Eye]] },
   { label:'Academia', items:[['arqueros','Arqueros',Target],['entrenadores','Entrenadores',Contact],['asistencia','Asistencia',Users]] },
   { label:'Evaluación', items:[['controles','Controles',ClipboardList],['competencias','Competencias',Trophy],['evaluaciones','Evaluaciones',ChartNoAxesCombined]] },
   { label:'Cobranza', items:[['mensualidades','Mensualidades',Wallet],['familias','Familias',House]] },

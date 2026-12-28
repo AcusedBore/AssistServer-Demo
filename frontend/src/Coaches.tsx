@@ -2,6 +2,7 @@ import {ask,fail} from './popup'
 import {academy} from './academy'
 import {base} from './scope.ts'
 import {commit} from './cloud'
+import {store} from './memory'
 import {Actions,Status} from './Actions'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Plus, X } from 'lucide-react'
@@ -15,7 +16,7 @@ const name=({info}:Coach)=>info.Nombre+' '+info.Apellidos
 const clean=(s:string)=>s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 
 export function readCoaches():Coach[]{
-  const data=JSON.parse(localStorage.getItem(key)??'[]')
+  const data=JSON.parse(store.getItem(key)??'[]')
   if(!Array.isArray(data)||data.some(c=>!c?.id||!c.info?.Nombre||!c.info?.Apellidos))throw Error()
   return data
 }

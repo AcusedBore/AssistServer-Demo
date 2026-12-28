@@ -185,7 +185,7 @@ export class Store{
    academies.push({id:a.id,name:a.name,active:a.active,createdAt:new Date(row.created_at).toISOString(),
     archers:active.length,users:mine.reduce((sum,x)=>sum+x.total,0),lastLogin:last?new Date(last).toISOString():null})
   }
-  const roles=Object.fromEntries(['owner','admin','coach'].map(role=>[role,accounts.filter(x=>x.role===role).reduce((sum,x)=>sum+x.total,0)]))
+  const roles=Object.fromEntries(['owner','admin','coach','viewer'].map(role=>[role,accounts.filter(x=>x.role===role).reduce((sum,x)=>sum+x.total,0)]))
   return {academies,roles,categories:[...categories].map(([name,total])=>({name,total}))}
  }
 

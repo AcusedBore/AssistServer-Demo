@@ -51,3 +51,9 @@ export function pay(id:string,month:string,date:string,method:string,fee:string|
  if(!Number.isInteger(amount)||amount<=0||amount>due)return null
  return {id,month,date,amount,method,rate,partial:amount<due}
 }
+
+// La cuenta de un arquero en un mes: la usan Mensualidades y la Vista general.
+export function monthBill(info:Record<string,string>,month:string,date:string,history:Payment[]){
+ const fixed=monthAmount(info,month),bill=account(netFee(info),month,date,history,fixed),skip=skipped(info,month)&&bill.status!=='Pagada'
+ return {fixed,...bill,skip,...(skip?{due:0,status:'No se cobra' as const}:{})}
+}

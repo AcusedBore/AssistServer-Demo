@@ -4,7 +4,7 @@ import {api} from './api'
 import {currentRole} from './Actions'
 
 type User={id:string,name:string,email:string,role:string,active:boolean,canEdit:boolean,canDelete:boolean}
-const labels:Record<string,string>={owner:'Dueño',admin:'Administrador',coach:'Entrenador'}
+const labels:Record<string,string>={owner:'Dueño',admin:'Administrador',coach:'Entrenador',viewer:'Consulta'}
 
 export default function Accounts(){
  const [users,set]=useState<User[]>([])
@@ -12,7 +12,7 @@ export default function Accounts(){
  const [editing,edit]=useState<string>()
  const load=()=>api<User[]>('users').then(list=>set(list.sort((a,b)=>a.name.localeCompare(b.name,'es')))).catch((error:Error)=>tell(error.message))
  useEffect(()=>{load()},[])
- const assignable=currentRole()==='Superadministrador'?['owner','admin','coach']:['admin','coach']
+ const assignable=currentRole()==='Superadministrador'?['owner','admin','coach','viewer']:['admin','coach','viewer']
  async function remove(u:User){
   if(!await ask('¿Eliminar la cuenta de '+u.name+' ('+u.email+')? Ya no podrá entrar y no se puede deshacer.'))return
   try{await api('users/'+u.id,'DELETE');tell('Cuenta eliminada.');load()}
@@ -38,7 +38,7 @@ export default function Accounts(){
     <input name="name" aria-label="Nombre" placeholder="Nombre" maxLength={100} required/>
     <input name="email" type="email" aria-label="Correo" placeholder="Correo" autoComplete="off" required/>
     <input name="password" type="password" aria-label="Contraseña" placeholder="Contraseña (mínimo 8)" autoComplete="new-password" minLength={8} maxLength={128} required/>
-    <select name="role" aria-label="Rol" defaultValue={assignable[assignable.length-1]}>{assignable.map(r=><option key={r} value={r}>{labels[r]}</option>)}</select>
+    <select name="role" aria-label="Rol" defaultValue="coach">{assignable.map(r=><option key={r} value={r}>{labels[r]}</option>)}</select>
     <button className="primary">Crear cuenta</button>
    </form>
    {message&&<p role="status">{message}</p>}

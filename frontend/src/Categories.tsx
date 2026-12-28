@@ -3,11 +3,12 @@ import {base} from './records'
 import {currentRole} from './Actions'
 import {divisions} from './archers/model'
 import {commit} from './cloud'
+import {store} from './memory'
 
 const key=base+'categories.v1'
 type Range={name:string,min:number}
 export function categories():Range[]{
- const raw=localStorage.getItem(key)
+ const raw=store.getItem(key)
  return raw?JSON.parse(raw):divisions.map((name,i)=>({name,min:[0,13,15,18,21,24,30][i]}))
 }
 export function category(birth:string,year:number){
@@ -19,7 +20,7 @@ const allowed=()=>['Superadministrador','Dueño'].includes(currentRole())
 export default function Categories(){
  const [rows,set]=useState(categories)
  const [msg,tell]=useState('')
- const [opened,open]=useState(()=>localStorage.getItem(key))
+ const [opened,open]=useState(()=>store.getItem(key))
  if(!allowed())return null
  function change(i:number,patch:Partial<Range>){
   tell('');set(rows.map((r,j)=>i===j?{...r,...patch}:r))
@@ -35,7 +36,7 @@ export default function Categories(){
     return tell('Usa nombres y edades de inicio únicos.')
    const raw=JSON.stringify(sorted)
    commit(()=>{
-    if(localStorage.getItem(key)!==opened)throw Error('Cambiaron en otro equipo. Recarga antes de guardar.')
+    if(store.getItem(key)!==opened)throw Error('Cambiaron en otro equipo. Recarga antes de guardar.')
     return [[key,raw]]
    }).then(()=>{open(raw);set(sorted);tell('Categorías guardadas.')})
     .catch((error:Error)=>tell('No se pudieron guardar las categorías. '+error.message))

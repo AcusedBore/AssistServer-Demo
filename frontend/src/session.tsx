@@ -6,11 +6,15 @@ import Dashboard from './Dashboard'
 import {loadArchers,uploadLocal} from './archers/remote'
 import {read} from './archers/model'
 import {base} from './scope'
-import {isDemo,seed,purge} from './demoData'
-import {loadGrants} from './grants'
-import {connect,refresh} from './cloud'
+import {isDemo,seed} from './demoData'
+import {connect} from './cloud'
+import {keepOffline} from './data'
+import {captures,forget,leftOffline,pending,remember,setLeftOffline,sync,who,type Who} from './offline/outbox'
+import {usable} from './offline/kit'
+import OfflineCapture from './offline/OfflineCapture'
+import SyncBar from './offline/SyncBar'
 
-const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador'}
+const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador',viewer:'Consulta'}
 const idle=30*60*1000
 const Current=createContext<Me|null>(null)
 
@@ -25,7 +29,9 @@ function scoped(me:Me){
  return false
 }
 async function leave(){
- try{await api('logout','POST')}catch{/* la sesión caduca sola en el servidor */}
+ // Los nombres guardados se borran; lo pendiente espera cifrado a esta misma cuenta.
+ await forget().catch(()=>{})
+ try{await api('logout','POST')}catch{await setLeftOffline(true).catch(()=>{})}
  sessionStorage.clear()
  location.hash=''
  location.reload()
@@ -41,31 +47,58 @@ export async function enter(academyId:string|null){
 export default function Session({children}:{children:ReactNode}){
  const [me,set]=useState<Me|null>()
  const [problem,tell]=useState('')
+ const [offline,go]=useState<Who>()
+ const [online,connected]=useState(navigator.onLine)
  async function accept(next:Me){
   setRole(labels[next.role])
   if(!scoped(next))return
+  const keeper=captures(next)&&!isDemo(next.academy!.name)?next:null
+  try{
+   await setLeftOffline(false)
+   if(keeper){await remember(keeper);await sync(keeper.id)}
+   else await forget()
+  }catch{/* el navegador no permite guardar: se trabaja solo con internet */}
   if(next.academy)try{
-   await loadArchers(next.role==='coach')
-   if(next.role!=='coach')await loadGrants()
-   if(next.role!=='coach')await uploadLocal()
+   if(next.role!=='coach'&&next.role!=='viewer')await uploadLocal()
    await connect(next.role,isDemo(next.academy.name))
-   if(isDemo(next.academy.name))seed(base,read())
+   // Las academias de prueba se llenan en memoria con datos ficticios.
+   if(isDemo(next.academy.name)){await loadArchers(next.role==='coach');seed(base,read())}
+   // La lista para capturar sin internet se baja aparte; si falla, la aplicación sigue igual.
+   keepOffline(!!keeper).catch(()=>{})
   }catch(error){tell((error as Error).message);return set(null)}
-  if(!next.academy&&next.role==='superadmin')
-   api<{id:string}[]>('academies').then(list=>purge(list.map(a=>a.id))).catch(()=>{})
   set(next)
  }
- // Al cambiar de sección se vuelve a leer, para ver lo que capturaron otros.
+ // Sin conexión se abre solo la captura, y nada más durante un día desde el último acceso.
+ async function alone(error:ApiError){
+  const saved=await who().catch(()=>undefined)
+  if(saved&&usable(saved,Date.now())){connected(false);go(saved);return}
+  if(saved)await forget()
+  set(null);tell(error.message)
+ }
+ async function start(){
+  try{
+   if(await leftOffline().catch(()=>false)){await api('logout','POST');await setLeftOffline(false)}
+   await accept(await profile('me'))
+  }catch(error){
+   const failed=error as ApiError
+   if(!failed.status)return alone(failed)
+   set(null);if(failed.status!==401)tell(failed.message)
+  }
+ }
+ useEffect(()=>{start()},[])
+ // Capturando sin internet: se revisa si volvió y, si sí, se sube lo pendiente.
  useEffect(()=>{
-  if(!me?.academy)return
-  const sync=()=>{Promise.all([refresh(),loadArchers(me.role==='coach'),me.role==='coach'?Promise.resolve():loadGrants()]).then(()=>window.dispatchEvent(new Event('storage'))).catch((error:ApiError)=>{if(error.status===401)location.reload()})}
-  // También al volver a la pestaña, para ver lo capturado en otro equipo.
-  window.addEventListener('hashchange',sync);window.addEventListener('focus',sync)
-  return ()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('focus',sync)}
- },[me])
- useEffect(()=>{
-  profile('me').then(accept).catch((error:ApiError)=>{set(null);if(error.status!==401)tell(error.message)})
- },[])
+  if(!offline)return
+  const check=()=>{profile('me').then(()=>{connected(true);return sync(offline.id)}).catch((error:ApiError)=>{
+   if(error.status===401){go(undefined);set(null);tell('La sesión caducó. Entra otra vez para subir lo capturado.')}
+   else connected(false)
+  })}
+  const lost=()=>connected(false)
+  const timer=setInterval(check,20000)
+  window.addEventListener('online',check);window.addEventListener('offline',lost)
+  check()
+  return ()=>{clearInterval(timer);window.removeEventListener('online',check);window.removeEventListener('offline',lost)}
+ },[offline])
  useEffect(()=>{
   if(!me)return
   let last=Date.now(),sent=last
@@ -73,13 +106,19 @@ export default function Session({children}:{children:ReactNode}){
   const events=['pointerdown','keydown','scroll'] as const
   events.forEach(e=>window.addEventListener(e,act,{passive:true}))
   const timer=setInterval(()=>{
-   if(Date.now()-last>=idle)return void leave()
+   // Sin internet no se cierra sola: se perdería el acceso a lo capturado.
+   if(Date.now()-last>=idle&&navigator.onLine)return void leave()
    if(last<=sent)return
    sent=Date.now()
    profile('me').catch((error:ApiError)=>{if(error.status===401)location.reload()})
   },60000)
   return ()=>{clearInterval(timer);events.forEach(e=>window.removeEventListener(e,act))}
  },[me])
+ async function quit(user:string){
+  const waiting=(await pending(user).catch(()=>[])).length
+  if(await ask(waiting?'Tienes '+waiting+' capturas por subir. Se quedan cifradas en este equipo hasta que vuelvas a entrar con esta cuenta. ¿Cerrar sesión?':'¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()
+ }
+ if(offline)return <OfflineCapture who={offline} online={online} back={()=>{go(undefined);if(!me)start()}} logout={()=>quit(offline.id)}/>
  if(me===undefined)return <p className="p-6">Cargando…</p>
  if(!me)return <Login key={problem} done={accept} problem={problem}/>
  if(!me.academy)return <Current.Provider value={me}>{me.role==='superadmin'?<Dashboard/>:<p className="p-6">Tu cuenta no tiene academia.</p>}</Current.Provider>
@@ -88,6 +127,7 @@ export default function Session({children}:{children:ReactNode}){
    Viendo {me.academy.name} como Superadministrador
    <button className="font-semibold underline" onClick={()=>enter(null)}>Salir de la academia</button>
   </div>}
+  {captures(me)&&!isDemo(me.academy.name)&&<SyncBar user={me.id} capture={()=>{connected(navigator.onLine);go({...me,seen:Date.now()})}}/>}
   {children}
  </Current.Provider>
 }
@@ -97,7 +137,10 @@ export function Account(){
  if(!me)return null
  return <div className="ml-auto flex items-center gap-3 text-xs text-slate-600">
   <span>{me.name} · {labels[me.role]}</span>
-  <button className="font-medium text-blue-800" onClick={async()=>{if(await ask('¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()}}>Cerrar sesión</button>
+  <button className="font-medium text-blue-800" onClick={async()=>{
+   const waiting=me.id?(await pending(me.id).catch(()=>[])).length:0
+   if(await ask(waiting?'Tienes '+waiting+' capturas por subir. Se quedan cifradas en este equipo hasta que vuelvas a entrar con esta cuenta. ¿Cerrar sesión?':'¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()
+  }}>Cerrar sesión</button>
  </div>
 }
 

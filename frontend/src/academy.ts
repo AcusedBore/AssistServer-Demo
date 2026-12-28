@@ -1,9 +1,10 @@
 import {base} from './records'
+import {store} from './memory.ts'
 export type Place={id:string,name:string,address:string,active:boolean}
 export type Academy={name:string,address:string,email:string,phone:string,places:Place[]}
 export const academyKey=base+'settings.v1'
 export function academy():Academy{
- const raw=localStorage.getItem(academyKey)
+ const raw=store.getItem(academyKey)
  // El nombre lo manda el servidor; el resto se configura en este navegador.
  const name=globalThis.sessionStorage?.getItem('assist.academy.name')
  if(raw){const saved=JSON.parse(raw);return {...saved,name:name||saved.name}}

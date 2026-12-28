@@ -6,9 +6,10 @@ import {saveArchers} from './archers/remote'
 import {dateKey} from './attendance'
 import {base,rights} from './records'
 import {commit} from './cloud'
+import {store} from './memory'
 import {currentRole} from './Actions'
 import {canBill} from './archers/Archers'
-import {account,monthAmount,netFee,pay,setMonthAmount,skipped,toggleSkip,type Payment} from './fees'
+import {monthBill,netFee,pay,setMonthAmount,toggleSkip,type Payment} from './fees'
 
 const key=base+'payments.v1'
 const money=(n:number)=>(n/100).toLocaleString('es-MX',{style:'currency',currency:'MXN'})
@@ -31,7 +32,7 @@ export default function Billing({families}:{families:boolean}){
  const [,refresh]=useState(0)
  const all=read()
  const groups=[...new Set(all.map(a=>a.info.Familia).filter(Boolean))].sort()
- const raw=localStorage.getItem(key)
+ const raw=store.getItem(key)
  let payments:Payment[]
  try{
   payments=JSON.parse(raw??'[]')
@@ -41,7 +42,7 @@ export default function Billing({families}:{families:boolean}){
   if(!canBill())return
   notice('Guardando…')
   commit(()=>{
-   if(localStorage.getItem(key)!==raw)throw Error('Los pagos cambiaron. Revisa e inténtalo de nuevo.')
+   if(store.getItem(key)!==raw)throw Error('Los pagos cambiaron. Revisa e inténtalo de nuevo.')
    return [[k,JSON.stringify(value)]]
   }).then(()=>{edit(null);setPartial(null);notice(msg);refresh(n=>n+1)})
    .catch((error:Error)=>notice('No se guardó. '+error.message))
@@ -64,8 +65,7 @@ export default function Billing({families}:{families:boolean}){
  }
  const rows=all.map(a=>{
   const history=payments.filter(p=>p.id===a.id&&p.month===month)
-  const fixed=monthAmount(a.info,month),bill=account(netFee(a.info),month,date,history,fixed),skip=skipped(a.info,month)&&bill.status!=='Pagada'
-  return {a,history,skip,fixed,...bill,...(skip?{due:0,status:'No se cobra' as const}:{})}
+  return {a,history,...monthBill(a.info,month,date,history)}
  }).filter(x=>!x.a.inactive||x.history.length||x.skip)
  const total=(list:number[])=>list.reduce((s,n)=>s+n,0)
  const collected=total(rows.map(x=>x.paid)),owed=total(rows.map(x=>x.due))
