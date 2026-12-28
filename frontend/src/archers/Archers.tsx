@@ -7,7 +7,7 @@ import {Actions,Status} from '../Actions'
 import { Fragment,useRef, useState, useEffect } from 'react'
 import PaginatedList from '../Pagination'
 import {byDivision,sportsDivision} from '../sports/divisions'
-import { Plus, ChevronRight, X } from 'lucide-react'
+import { Plus, ChevronRight, X,Target } from 'lucide-react'
 import { modes, age, read, kit, gearFields, type Archer, type Fields } from './model'
 import './archers.css'
 import {saveArchers} from './remote'
@@ -54,6 +54,16 @@ export default function Archers(){
   <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div></div>
   
   {message&&<p role="status">{message}</p>}
+  <section aria-label="Arqueros por categoría">
+   <div className="heading"><h2><Target/>Arqueros por categoría</h2><span>{visible.length} {inactive?'inactivos':'activos'} · {target}</span></div>
+   <div className="counts">
+    <button type="button" aria-pressed={!filter} onClick={()=>filterBy('')}><span>Todas las categorías</span><small>{target}</small><b>{visible.length}</b><small>{inactive?'Arqueros inactivos':'Arqueros activos'}</small></button>
+    {divisions.map(d=><button type="button" key={d} aria-pressed={filter===d} onClick={()=>filterBy(filter===d?'':d)}>
+     {d}<small>{target}</small><b>{visible.filter(a=>cat(a)===d).length}</b><small>{target+1} · {visible.filter(a=>cat(a,target+1)===d).length}</small>
+    </button>)}
+   </div>
+   <small>Selecciona una categoría para filtrar la lista. Pulsa de nuevo para quitar el filtro. Los totales corresponden a los arqueros {inactive?'inactivos':'activos'} de la academia.</small>
+  </section>
   <section>
    <div className="filters"><Status inactive={inactive} set={setInactive}/>
     <input type="search" placeholder="Buscar por nombre o apellidos" aria-label="Buscar arquero" value={query} onChange={e=>search(e.target.value)}/>
