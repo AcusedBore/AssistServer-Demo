@@ -1,6 +1,6 @@
 import {ask,fail} from '../popup'
 import {academy} from '../academy'
-import {Actions,canEditPeople} from '../Actions'
+import {Actions,canEditPeople,currentRole} from '../Actions'
 import { Fragment, useState } from 'react'
 import {categories} from '../Categories'
 import {byDivision,eventYear,sportsDivision,withDivisionDistance} from './divisions'
@@ -12,7 +12,7 @@ import { commit } from '../cloud'
 import { applyScores, key, meets, scored, valid, type Meet, type Result } from './model'
 import Evaluations from './Evaluations'
 import EventResults from './ResultsOverview'
-import {minimumMark} from './eventResults'
+import {minimumMark,genderGroup,reference} from './eventResults'
 import './sports.css'
 import PaginatedList from '../Pagination'
 
@@ -27,7 +27,24 @@ export default function Sports({page}:{page:string}){
  const list=[...read()].sort((a,b)=>name(a).localeCompare(name(b),'es'))
  const kind=page==='controles'?'Control':'Competencia'
  const manage=canEditPeople()
+ const canClose=['Administrador','Dueño'].includes(currentRole())
  const data=meets()
+ async function toggleClosed(event:Meet){
+  const action=event.closed?'Reabrir':'Cerrar'
+  const pending=event.rows.filter(r=>!scored(r)).length
+  const warning=event.closed?'Se permitirá volver a capturar y corregir resultados.':
+   (pending?'Quedan '+pending+' resultados pendientes. ':'')+'Se bloquearán las ediciones y las capturas pendientes de sincronizar hasta que se reabra.'
+  if(!canClose||!await ask('¿'+action+' «'+event.title+'»? '+warning))return
+  try{
+   await commit(()=>{
+    const current=meets()
+    if(JSON.stringify(current.find(m=>m.id===event.id))!==JSON.stringify(event))throw Error('El evento cambió. Actualiza la lista.')
+    return [[key,JSON.stringify(current.map(m=>m.id===event.id?{...m,closed:!m.closed}:m))]]
+   })
+   tell(event.title+(event.closed?' · Evento reabierto':' · Evento cerrado'))
+   refresh(n=>n+1)
+  }catch(error){fail((error as Error).message)}
+ }
  const viewed=data.find(e=>e.id===view)
  if(page==='evaluaciones')return <Evaluations list={list} data={data}/>
  const items=data.filter(e=>e.kind===kind).sort((a,b)=>(b.day+b.time).localeCompare(a.day+a.time))
@@ -51,9 +68,13 @@ export default function Sports({page}:{page:string}){
    {note&&<p role="status">{note}</p>}
    <section>
     <PaginatedList items={items} resetKey={page} label={kind==='Control'?'Controles':'Competencias'}>{visible=>visible.map(e=><div key={e.id} className="person flex-wrap">
-      <span><strong>{e.title}</strong><small>{e.day.split('-').reverse().join('/')} {e.time} · {e.site}</small>
+      <span><strong>{e.title}</strong>
+       <span className={'ml-2 inline-block rounded-full px-3 py-1 text-xs font-semibold '+(e.closed?'bg-slate-100 text-slate-700':'bg-emerald-50 text-emerald-800')}>{e.closed?'Cerrado':'Abierto'}</span><small>{e.day.split('-').reverse().join('/')} {e.time} · {e.site}</small>
        <small>{e.rows.length} convocados · {e.rows.filter(scored).length} resultados</small></span>
-      <div className="flex flex-wrap gap-2"><button className="soft" onClick={()=>showResults(e.id)}>Ver resultados</button><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button>{manage&&<><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></>}</div></div>)}</PaginatedList>
+      <div className="flex flex-wrap gap-2"><button className="soft" onClick={()=>showResults(e.id)}>Ver resultados</button>
+       {!e.closed&&<><button className="primary" disabled={!e.rows.length} onClick={()=>openScores(e)}>Capturar resultados</button>{manage&&<><button className="soft" onClick={()=>edit(e)}>Editar {kind.toLowerCase()}</button><Actions group="meets" item={e} label={e.title+' · '+e.day} done={()=>{refresh(n=>n+1);tell('Evento eliminado')}}/></>}</>}
+       {canClose&&<button className="soft" onClick={()=>toggleClosed(e)}>{e.closed?'Reabrir evento':'Cerrar evento'}</button>}
+      </div></div>)}</PaginatedList>
     {!items.length&&<p className="empty">Sin registros por ahora.</p>}
    </section>
    <a className="soft mt-4" href="#evaluaciones">Ver evaluaciones →</a>
@@ -82,12 +103,12 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  const title=e.kind==='Control'?'control':'competencia'
  const ranges=categories(),year=eventYear(e.day)
  const division=(a:Archer)=>sportsDivision(a.info,year,ranges)
- const ordered=byDivision(list,year,ranges)
+ const ordered=byDivision(list,year,ranges,true)
  const filtered=ordered.filter(a=>name(a).toLowerCase().includes(q.toLowerCase().trim()))
  return <form onSubmit={async ev=>{
    ev.preventDefault()
    if(!e.title.trim()||!e.site.trim())return void fail('Completa nombre y sede.')
-   if(e.minimum?.trim()&&minimumMark(e.minimum)===undefined)return void fail('La marca mínima debe ser una cantidad entera de puntos, mayor o igual a cero.')
+   if([e.minimum,...Object.values(e.divisionMinimums??{}).flatMap(pair=>Object.values(pair))].some(v=>v?.trim()&&minimumMark(v)===undefined))return void fail('La marca mínima debe ser una cantidad entera de puntos, mayor o igual a cero.')
    if(e.rows.some(r=>!valid(r)))return void fail('Revisa los puntajes y sus máximos.')
    if(initial.title&&JSON.stringify(initial)!==JSON.stringify(e)&&!await ask('¿Guardar los cambios del evento, la convocatoria y los resultados?'))return
    save({...e,title:e.title.trim(),site:e.site.trim()})
@@ -98,10 +119,30 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    <label>Fecha<input required type="date" value={e.day} onChange={v=>patch({day:v.target.value})}/></label>
    <label>Hora<input type="time" value={e.time} onChange={v=>patch({time:v.target.value})}/></label>
    <label>Sede<input required value={e.site} onChange={v=>patch({site:v.target.value})}/></label>
-   <label>Marca mínima (puntos, opcional)<input type="number" min="0" step="1" value={e.minimum??''} onChange={v=>patch({minimum:v.target.value})}/><small>Referencia para entrenadores. No bloquea arqueros ni resultados.</small></label>
+
    <label>Entrenador<select value={e.coach} onChange={v=>patch({coach:v.target.value})}>
     <option value="">Sin asignar</option>{coaches.map(c=><option key={c.id} value={c.id}>{c.info.Nombre} {c.info.Apellidos}</option>)}
    </select></label>
+  </section>
+  <section>
+   <h2>Puntajes mínimos por división</h2>
+   <small>Divisiones según la edad en {year}. Cada casilla vacía usa el mínimo general. Sin mínimo general queda sin referencia. Los puntajes bajos se pueden guardar.</small>
+   <div className="meetFields my-3">
+    <label>Mínimo general (opcional)<input type="number" min="0" step="1" value={e.minimum??''} onChange={v=>patch({minimum:v.target.value})}/></label>
+   </div>
+   <div className="divisionMinimums">
+    {[...ranges].sort((a,b)=>a.min-b.min).map(({name:d})=><fieldset key={d}>
+     <legend>{d}</legend>
+     {(['Masculino','Femenino'] as const).map(g=><label key={g}>
+      <strong>{g==='Masculino'?'Hombres':'Mujeres'}</strong>
+      <span>Puntaje mínimo</span>
+      <input type="number" min="0" step="1"
+       aria-label={'Puntaje mínimo '+(g==='Masculino'?'hombres':'mujeres')+' '+d} placeholder={e.minimum||'—'}
+       value={e.divisionMinimums?.[d]?.[g]??''} onChange={v=>patch({divisionMinimums:{...e.divisionMinimums,[d]:{...e.divisionMinimums?.[d],[g]:v.target.value}}})}/>
+     </label>)}
+    </fieldset>)}
+   </div>
+   <small className="mt-3">Se usa el género de la ficha. Si falta, solo se aplica el mínimo general.</small>
   </section>
   <section>
    <h2>Convocados</h2>
@@ -137,6 +178,8 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
       </div>
       <small>Se aplica a todos los convocados de esta división, incluso si están ocultos por la búsqueda, y a quienes convoques después. Guarda el evento para conservar los cambios.</small>
      </div>}
+     {(index===0||division(page[index-1])!==group||genderGroup(page[index-1].info)!==genderGroup(a.info))&&
+      <h4 className="mt-4 mb-2 font-semibold">{genderGroup(a.info)} · Mínimo: {reference(e,group,a.info)??'sin referencia'}</h4>}
      <div className="border-t border-slate-200 py-4">
      <label className="flex items-center gap-3 font-medium"><input type="checkbox" className="size-5" checked={!!r} onChange={()=>toggle(a)}/>{name(a)}</label>
      {r&&<div className="meetFields mt-3">
@@ -163,10 +206,12 @@ function Scores({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  const ranges=categories(),year=eventYear(initial.day)
  const people=new Map(list.map(a=>[a.id,a]))
  const ordered=byDivision(list,year,ranges),order=new Map(ordered.map((a,i)=>[a.id,i]))
- const division=(r:Result)=>sportsDivision(people.get(r.id)?.info??{},year,ranges)
+ const ageGroup=(r:Result)=>sportsDivision(people.get(r.id)?.info??{},year,ranges)
+ const gender=(r:Result)=>genderGroup(people.get(r.id)?.info)
+ const division=(r:Result)=>ageGroup(r)+' · '+gender(r)
  const event=applyScores(initial,changes)
  const shown=event.rows.filter(r=>(names.get(r.id)??'').toLowerCase().includes(query.toLowerCase().trim()))
-  .sort((a,b)=>(order.get(a.id)??list.length)-(order.get(b.id)??list.length))
+  .sort((a,b)=>ageGroup(a)===ageGroup(b)&&gender(a)!==gender(b)?gender(a).localeCompare(gender(b)):(order.get(a.id)??list.length)-(order.get(b.id)??list.length))
  function change(r:Result,field:'score'|'place',value:string){
   setChanges(new Map(changes).set(r.id,{score:r.score,place:r.place,[field]:value}))
  }
@@ -185,12 +230,12 @@ function Scores({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    <small>{initial.day.split('-').reverse().join('/')} · {initial.site} · {initial.rows.length} convocados</small>
    <div className="filters"><input type="search" placeholder="Buscar entre convocados" aria-label="Buscar arquero" value={query} onChange={ev=>search(ev.target.value)}/></div>
    <small>Deja los puntos en blanco si el resultado está pendiente.</small>
-   {minimumMark(initial.minimum)!==undefined&&<small>Marca mínima de referencia: {initial.minimum} puntos. Puedes guardar resultados por debajo de ella.</small>}
+   {minimumMark(initial.minimum)!==undefined&&<small>Mínimo general: {initial.minimum} puntos. Puedes guardar resultados por debajo de ella.</small>}
    <small>Convocados por división de edad en {year}.</small>
    <PaginatedList items={shown} resetKey={query} label="Captura de resultados">{page=>page.map((r,index)=><Fragment key={r.id}>
     {(index===0||division(page[index-1])!==division(r))&&<h3 className="mt-5 rounded-lg bg-blue-50 px-4 py-3 font-semibold text-blue-900">{division(r)} <span className="text-sm font-normal">· {shown.filter(x=>division(x)===division(r)).length} alumnos · {year}</span></h3>}
     <div className="meetFields items-center border-b border-slate-200 py-4">
-    <div><strong>{names.get(r.id)||'Sin ficha'}</strong><small>{r.mode} · {r.distance}</small></div>
+    <div><strong>{names.get(r.id)||'Sin ficha'}</strong><small>{r.mode} · {r.distance} · Mínimo: {reference(event,ageGroup(r),people.get(r.id)?.info)??'sin referencia'}</small></div>
     <label>Puntos de {r.max}<input type="number" min="0" max={r.max} value={r.score} onChange={ev=>change(r,'score',ev.target.value)}/></label>
     {initial.kind==='Competencia'&&<label>Lugar obtenido<input type="number" min="1" value={r.place} onChange={ev=>change(r,'place',ev.target.value)}/></label>}
    </div></Fragment>)}</PaginatedList>

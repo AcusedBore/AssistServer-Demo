@@ -121,3 +121,17 @@ test('un pago sin internet cubre la mensualidad y luego las horas extra',()=>{
  assert.deepEqual(out.value.map(p=>[p.kind,p.amount,p.ref]),[[undefined,80000,'o3'],['extra',20000,'o3']])
  assert.equal(apply(money({amount:100000}),out.value,{info:extra}).status,'same')
 })
+
+test('un cierre excluye el evento del kit y conserva pendientes incluso al forzar la subida',async()=>{
+ const meet={id:'m',day,closed:true,kind:'Competencia',rows:[{id:'a',score:'',place:''}]}
+ assert.deepEqual(buildKit({today:day,archers:[],places:[],meets:[meet]}).meets,[])
+ const op=score(),writes=[]
+ const io={read:async()=>({version:1,value:[meet]}),write:async(...args)=>writes.push(args)}
+ const out=await flush([op],io,new Set([op.id]))
+ assert.equal(out.conflicts[0].locked,true)
+ assert.deepEqual(out.left,[op])
+ assert.equal(writes.length,0)
+ meet.closed=false
+ assert.equal((await flush(out.left,io)).sent,1)
+ assert.equal(writes.length,1)
+})

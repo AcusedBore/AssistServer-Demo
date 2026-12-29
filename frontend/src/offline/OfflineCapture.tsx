@@ -109,7 +109,7 @@ function Results({kit,ops,save}:Props){
    <option value="">Elige un control o competencia</option>
    {kit.meets.map(m=><option key={m.id} value={m.id}>{m.title} · {m.day.split('-').reverse().join('/')}</option>)}
   </select></label>
-  {!kit.meets.length&&<p className="empty">No hay controles ni competencias en los 7 días antes o después.</p>}
+  {!kit.meets.length&&<p className="empty">No hay controles ni competencias abiertos en los 7 días antes o después.</p>}
   {meet?.rows.map(r=><div key={r.id} className="grid grid-cols-2 items-end gap-x-3 gap-y-2 border-t border-slate-100 py-3">
    <div className="col-span-2 break-words">{names.get(r.id)??'Arquero inactivo'}<small className="block">{r.mode} · {r.distance}</small></div>
    <label>Puntos de {r.max}<input className={input} type="number" min="0" max={r.max} value={draft[r.id]?.score??queued(r.id)?.score??resultOf(id,r.id)?.score??''} onChange={e=>type({...draft,[r.id]:{...draft[r.id],score:e.target.value}})}/></label>

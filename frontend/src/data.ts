@@ -1,3 +1,4 @@
+import {rights} from './records'
 // Carga por pantalla: pide solo lo que se va a mostrar y lo reutiliza un minuto.
 import {useCallback,useEffect,useState} from 'react'
 import {ApiError} from './api'
@@ -15,6 +16,7 @@ import {buildKit} from './offline/kit'
 import {setDataAccess,type Resource} from './sessionData'
 import {saveKit} from './offline/outbox'
 
+const screenNeeds=(page:string)=>['','inicio'].includes(page)&&rights(currentRole()).finance?[...needs(page),'payments']:needs(page)
 const cache=freshness(60000)
 globalThis.addEventListener?.('uploaded',()=>cache.expire())
 let line:Promise<unknown>=Promise.resolve()
@@ -30,7 +32,7 @@ export const keepOffline=(on:boolean)=>{keeping=on;return on?ensure('kit',true):
 
 export function ensure(page:string,force:boolean){
  const next=line.then(async()=>{
-  const wanted=needs(page),names=force?wanted:cache.stale(wanted)
+  const wanted=screenNeeds(page),names=force?wanted:cache.stale(wanted)
   if(!names.length)return
   const coach=currentRole()==='Entrenador'
   const docs=names.filter(n=>n!=='archers'&&n!=='grants')
@@ -76,5 +78,5 @@ export function useScreen(page:string,allowed:boolean){
   window.addEventListener('uploaded',fresh)
   return ()=>{window.removeEventListener('focus',back);window.removeEventListener('uploaded',fresh)}
  },[run])
- return {ready:cache.seen(needs(page)),problem,busy,reload:()=>run(true)}
+ return {ready:cache.seen(screenNeeds(page)),problem,busy,reload:()=>run(true)}
 }

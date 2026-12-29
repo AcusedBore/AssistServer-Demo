@@ -43,7 +43,7 @@ export async function eventPdf(event:Meet,people:ReportPerson[],ranges:ReportRan
   text(event.kind+'  |  '+event.day.split('-').reverse().join('/')+' '+event.time,left,h-146,10,false,white)
   text('Sede: '+event.site,left,h-163,10,false,white)
   text(report.total+' convocados  /  '+report.captured+' capturados  /  '+report.pending+' pendientes',left,h-195,10,true,blue)
-  text('Marca mínima: '+(report.minimum===undefined?'sin definir':report.minimum+' puntos')+'  /  '+report.below+' por debajo',left,h-211,10,true,report.below?red:blue)
+  text('Marca mínima: '+(report.hasSpecific?'por división y género':report.minimum===undefined?'sin definir':report.minimum+' puntos')+'  /  '+report.below+' por debajo',left,h-211,10,true,report.below?red:blue)
   y=h-229
  }
  function groupHeader(name:string,continuation=false){
@@ -59,7 +59,7 @@ export async function eventPdf(event:Meet,people:ReportPerson[],ranges:ReportRan
  for(const group of report.groups){
   groupHeader(group.name+' - '+report.year)
   group.rows.forEach((row,index)=>{
-   const values=[row.name,row.mode,row.distance,row.captured?row.score+' / '+row.max:row.pending?'Pendiente':'Revisar',event.kind==='Competencia'?(row.place||'-'):'-',row.mark]
+   const values=[row.name,row.mode,row.distance,row.captured?row.score+' / '+row.max:row.pending?'Pendiente':'Revisar',event.kind==='Competencia'?(row.place||'-'):'-',row.minimum===undefined?row.mark:row.minimum+' pts - '+row.mark]
    const lines=values.map((s,i)=>wrap(s,widths[i]-12)),n=Math.max(...lines.map(a=>a.length))
    const fullHeight=Math.max(26,n*12+12)
    // Mantén la ficha completa en una página, salvo textos que excedan una página entera.
