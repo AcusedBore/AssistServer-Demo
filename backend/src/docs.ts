@@ -14,10 +14,15 @@ const rules:[RegExp,Role[],Role[]][]=[
  [/^meets\.v1$/,everyone,everyone],
  [/^(coaches|events)\.v1$/,everyone,managers],
  [/^settings\.v1$/,everyone,managers],
- [/^categories\.v1$/,everyone,owners]
+ [/^categories\.v1$/,everyone,owners],
+ [/^(inventory|products)\.v1$/,managers,managers],
+ [/^sales\.v1\.\d{4}-\d{2}-\d{2}$/,managers,managers]
 ]
 const rule=(key:string)=>rules.find(([match])=>match.test(key))
-export const canReadDoc=(role:Role,key:string)=>!!rule(key)&&(role==='viewer'||rule(key)![1].includes(role))
+// El Administrador solo ve y registra las ventas del día (hora de México).
+export const mexicoToday=(now=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(now)
+const pastSales=(role:Role,key:string,today:string)=>role==='admin'&&key.startsWith('sales.')&&key!=='sales.v1.'+today
+export const canReadDoc=(role:Role,key:string,today=mexicoToday())=>!!rule(key)&&(role==='viewer'||rule(key)![1].includes(role))&&!pastSales(role,key,today)
 
 // El listado de entrenadores se comparte para asignar eventos; sus datos médicos no.
 export function visibleDoc(role:Role,key:string,value:unknown){
@@ -32,12 +37,15 @@ export function visibleDoc(role:Role,key:string,value:unknown){
  })
 }
 
-export function checkDoc(role:Role,key:string,before:unknown,after:unknown){
+export function checkDoc(role:Role,key:string,before:unknown,after:unknown,today=mexicoToday()){
  const found=rule(key)
- if(!found||(key==='settings.v1'?!after||typeof after!=='object'||Array.isArray(after):!Array.isArray(after)))
+ const stock=key==='inventory.v1'||key==='products.v1'
+ if(!found||(stock||key==='settings.v1'?!after||typeof after!=='object'||Array.isArray(after):!Array.isArray(after)))
   throw new HttpError(400,'Revisa los datos enviados')
  if(!found[2].includes(role))throw new HttpError(403,'Forbidden')
  if(key==='meets.v1')checkMeets(role,before??[],after)
+ if(stock)checkStock(role,before as Stock|undefined,after as Stock)
+ if(key.startsWith('sales.'))checkSales(role,key,(before??[]) as Sold[],after as Sold[],today)
  // El Administrador registra pagos y abonos, pero no anula ni altera los anteriores.
  if(key==='payments.v1'&&!owners.includes(role)){
   const kept=new Set((after as unknown[]).map(x=>JSON.stringify(x)))
@@ -89,4 +97,27 @@ function checkMeets(role:Role,before:unknown,after:unknown){
   if(removed.closed)throw new HttpError(403,'Reabre el evento antes de eliminarlo.')
   if(role==='coach')throw denied()
  }
+}
+
+type Stock={next:number,items:RecordData[]}
+type Sold=RecordData
+const whole=(v:unknown,min=0)=>Number.isSafeInteger(v)&&(v as number)>=min
+const filled=(v:unknown)=>typeof v==='string'&&!!v.trim()
+const badData=()=>new HttpError(400,'Revisa los datos enviados')
+
+function checkStock(role:Role,before:Stock|undefined,after:Stock){
+ const items=records(after.items)
+ // El contador de ID nunca retrocede: un ID borrado no se vuelve a usar.
+ if(!whole(after.next,1)||after.next<(before?.next??1))throw badData()
+ if(items.some(x=>!filled(x.name)||!filled(x.code)||!whole(x.quantity)||!whole(x.price)))throw badData()
+ if(new Set(items.map(x=>x.code)).size!==items.length)throw badData()
+ const kept=new Set(items.map(x=>x.id))
+ if(!owners.includes(role)&&before?.items.some(x=>!kept.has(x.id)))throw new HttpError(403,'Solo el Dueño puede eliminar')
+}
+
+function checkSales(role:Role,key:string,before:Sold[],after:Sold[],today:string){
+ if(records(after).some(x=>!filled(x.name)||!whole(x.quantity,1)||!whole(x.price)))throw badData()
+ if(owners.includes(role))return
+ const next=new Map(after.map(x=>[x.id,x]))
+ if(pastSales(role,key,today)||before.some(x=>!equal(next.get(x.id),x)))throw new HttpError(403,'Solo puedes registrar ventas de hoy')
 }

@@ -19,6 +19,7 @@ import Sports from './sports/Sports'
 
 import Coaches, { readCoaches } from './Coaches'
 import Roll from './Roll'
+import {Inventory,Shop} from './StockPages'
 import WeekChart from './WeekChart'
 import Birthdays from './Birthdays'
 import Archers from './archers/Archers'
@@ -109,6 +110,8 @@ function Screen({hash}:{hash:string}){
  if(hash==='#configuracion'&&manage())return <Settings/>
  if(canBill()&&['#mensualidades','#familias'].includes(hash))return <Billing key={hash} families={hash==='#familias'}/>
  if(hash==='#usuarios')return <Accounts/>
+ if(hash==='#inventario')return <Inventory/>
+ if(hash==='#tienda')return <Shop/>
  if(hash==='#importar')return <Import/>
  if(hash==='#calendario')return <Registry key={hash} users={false}/>
  if(hash==='#entrenadores')return <Coaches/>

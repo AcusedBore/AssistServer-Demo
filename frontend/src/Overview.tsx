@@ -15,8 +15,9 @@ import {meets,type Kind,type Meet} from './sports/model'
 import Evaluations from './sports/Evaluations'
 import Birthdays from './Birthdays'
 import WeekChart from './WeekChart'
+import {readStock,SalesDay} from './StockPages'
 
-const tabs=['Resumen','Arqueros','Controles','Competencias','Evaluaciones','Asistencia','Pagos','Más'] as const
+const tabs=['Resumen','Arqueros','Controles','Competencias','Evaluaciones','Asistencia','Pagos','Inventario','Más'] as const
 type Tab=typeof tabs[number]
 const money=(n:number)=>(n/100).toLocaleString('es-MX',{style:'currency',currency:'MXN'})
 const full=(x:Fields)=>x.Nombre+' '+x.Apellidos
@@ -239,6 +240,26 @@ function Rest(){
  </>
 }
 
+function Stores(){
+ const [day,show]=useState(dateKey(new Date()))
+ const list=(title:string,group:'inventory'|'products')=>{
+  const {items}=readStock(group)
+  return <section>
+   <h2>{title} ({items.length})</h2>
+   <div className="max-h-[32rem] overflow-auto"><Table empty="Nada registrado." head={['ID','Nombre','Categoría','Cantidad','Precio','Datos extra']}
+    rows={items.map(x=>[x.code,x.name,x.category||'—',x.quantity,money(x.price),x.extra.map(e=>(e.label||'Dato')+': '+e.value).join(' · ')||'—'])}/></div>
+  </section>
+ }
+ return <>
+  {list('Cosas de la academia','inventory')}
+  {list('Productos de la tienda','products')}
+  <section>
+   <div className="heading"><h2>Ventas del {shortDay(day)}</h2><label>Día <input type="date" value={day} onChange={e=>{if(e.target.value)show(e.target.value)}}/></label></div>
+   <SalesDay day={day}/>
+  </section>
+ </>
+}
+
 export default function Overview(){
  const [tab,show]=useState<Tab>('Resumen')
  return <div className="directory">
@@ -252,6 +273,7 @@ export default function Overview(){
   {tab==='Evaluaciones'&&<Evaluations list={read().sort(byName)} data={meets()}/>}
   {tab==='Asistencia'&&<Attendance/>}
   {tab==='Pagos'&&<Money/>}
+  {tab==='Inventario'&&<Stores/>}
   {tab==='Más'&&<Rest/>}
  </div>
 }
