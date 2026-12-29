@@ -64,6 +64,15 @@ export function build(archers:Person[],today:Date){
   }
  }
  data['meets.v1']=meets
+
+ const thing=(id:string,code:string,name:string,category:string,quantity:number,price:number,extra:[string,string][]=[])=>
+  ({id,code,name,category,quantity,price,history:[],extra:extra.map(([label,value])=>({label,value}))})
+ data['inventory.v1']={next:3,items:[
+  thing('prueba-cosa-1','AC-0001','Diana de foam 90 cm','Dianas',6,185000,[['Ubicación','Bodega']]),
+  thing('prueba-cosa-2','AC-0002','Arco de iniciación 24 lb','Arcos',4,240000,[['Marca','Genérica'],['Estado','Bueno']])]}
+ const string=thing('prueba-prod-1','PR-0001','Cuerda 68"','Refacciones',8,28000)
+ data['products.v1']={next:3,items:[string,thing('prueba-prod-2','PR-0002','Playera de la academia','Ropa',12,25000,[['Talla','M']])]}
+ data['sales.v1.'+key(today)]=[{id:'prueba-venta-1',product:string.id,code:string.code,name:string.name,quantity:1,price:string.price,method:'Efectivo',time:'10:15'}]
  return data
 }
 
