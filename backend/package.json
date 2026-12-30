@@ -11,6 +11,7 @@
     "start": "npm run build && node dist/src/main.js",
     "memory": "npm run build && node dist/test/memory.js",
     "setup": "npm run build && node dist/src/setup.js",
+    "restaurar": "npm run build && node dist/src/restaurar.js",
     "superadmin": "npm run build && node dist/src/superadmin.js",
     "demo": "npm run build && node dist/src/demo.js",
     "demo:borrar": "npm run build && node dist/src/demo.js borrar",

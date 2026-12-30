@@ -9,7 +9,7 @@ import {can,permissions,allowedFor,type Module as Area} from './permissions.js'
 import {visibleArcher,seesMoney,keepHidden} from './archerView.js'
 import type {Store,User} from './store.js'
 
-export type Options={origin:string,secureCookie:boolean,loginLimit?:number}
+export type Options={origin:string,secureCookie:boolean,loginLimit?:number,backup?:()=>Promise<unknown>}
 const cookie='arcm_session'
 const email=z.string().trim().max(254).email()
 const name=z.string().trim().min(1).max(100)
@@ -157,6 +157,11 @@ export function handler(store:Store,options:Options){
   }],
   ['GET','health',200,()=>store.health()],
   ['GET','latido',200,()=>store.heartbeat()],
+  // Público como el latido: como mucho hace una copia al día y no devuelve datos.
+  ['GET','respaldo',200,async()=>{
+   if(!options.backup)throw new HttpError(503,'El respaldo no está configurado')
+   return options.backup()
+  }],
   ['POST','login',200,async({req,headers})=>{
    const input=parse(credentials,await json(req))
    if(!await store.loginAllowed(input.email,options.loginLimit??8))throw new HttpError(429,'Demasiados intentos. Espera un minuto.')
