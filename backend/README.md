@@ -1,67 +1,111 @@
 # ARCM · API de academias
 
-API propia en TypeScript sobre Postgres (Supabase). En tu computadora corre con Node; en internet, como función de Supabase. Cada academia tiene su propio esquema y rol, y los datos personales se cifran con AES-256-GCM.
+API propia en TypeScript sobre Postgres (Supabase). Corre con Node.js 24 en desarrollo y como función `api` en Supabase. Cada academia tiene su esquema y rol de base de datos; los datos personales se almacenan cifrados. No utiliza NestJS.
 
-Los comandos se ejecutan dentro de `backend`.
+Los comandos se ejecutan dentro de `backend`, salvo indicación contraria. En PowerShell, si la política de scripts impide usar `npm` o `npx`, usar `npm.cmd` y `npx.cmd` sin cambiar la política del sistema.
 
-## Probar sin base de datos
+## Desarrollo local sin producción
 
 ```sh
 npm ci
 npm run memory
 ```
 
-En otra terminal, `cd frontend` y `npm run dev`. Las cuentas de práctica están en `test/memory.ts`. Todo se borra al detener el servidor.
+En otra terminal, desde la raíz:
 
-## Conectar con Supabase
+```sh
+cd frontend
+npm ci
+npm run dev
+```
 
-1. Copia `.env.example` como `.env`.
-2. En Supabase, abre el proyecto ARCM, botón **Connect**, **Session pooler**, y copia la cadena en `ADMIN_DATABASE_URL` con la contraseña de la base.
-3. En **Database > Settings > SSL Configuration** descarga el certificado y guárdalo en esta carpeta.
-4. `npm run setup` crea las tablas, la cuenta del servidor y las llaves.
-5. `npm run superadmin` crea tu cuenta.
-6. `npm start`
+Las cuentas de práctica están en `backend/test/memory.ts`. La base temporal se borra al detener el servidor. Estas pruebas no comprueban datos ni configuración de producción.
 
-**Respalda `ARCM_MASTER_KEY`.** Sin ella los datos cifrados no se pueden recuperar.
+## Base de datos y configuración
 
-## Publicar (sin servidor propio)
+Para una instalación nueva:
 
-La página va en Vercel (**Root Directory** `frontend`) y la API en Supabase. `frontend/vercel.json` reenvía `/api` a la función.
+1. Copiar `.env.example` como `.env`, conservando este último fuera de Git.
+2. Obtener la conexión **Session pooler** desde **Connect** en el proyecto correcto de Supabase y configurar `ADMIN_DATABASE_URL` con la contraseña de la base.
+3. Descargar el certificado SSL de la base y configurar su ruta según `.env.example`.
+4. Ejecutar `npm run setup` para preparar tablas y configuración de la cuenta del servidor.
+5. Ejecutar `npm run superadmin` para crear una cuenta de superadministración.
+6. Ejecutar `npm start`.
 
-1. `npx supabase login`
-2. `npm run secretos -- https://tu-pagina.vercel.app gaonlsnofecimghyiqjm` (lee `.env`; no sube la cuenta de administrador)
-3. `npm run publicar`
+**En una instalación existente, conservar la configuración y la llave actuales.** No repetir una preparación como si fuera una base nueva ni regenerar secretos para actualizar código. Revisar los scripts SQL del cambio y un respaldo antes de ejecutar `npm run setup`: aplica las migraciones también a academias existentes.
 
-Después de cambiar el código de la API, repite el paso 3. Si cambian `sql/central.sql` o los scripts de `sql/academy`, ejecuta antes `npm run setup` con la configuración de la instalación existente. Este comando aplica las migraciones también a las academias existentes.
+Respaldar `ARCM_MASTER_KEY` en un gestor privado además de la base. La política y la prueba de recuperación están en [respaldos](../docs/respaldos.md). Nunca incluir `.env`, llaves, datos personales ni exportaciones de la base en Git o artefactos públicos.
 
-Para una actualización que requiera nuevas tablas o rutas: prepara primero la base, publica la API, verifica el acceso y después publica el frontend compatible. El inicio de sesión consulta `/api/grants` y `/api/docs`, además de cargar los arqueros; si el frontend se adelanta a la API o a las migraciones, puede impedir entrar a la academia. La migración `sql/academy/002.sql` crea la tabla `docs`; `sql/central.sql` incorpora las columnas de becas y su versión.
+## Datos y sincronización
 
-## Estado
+El backend gestiona cuentas, sesiones, academias, arqueros y becas. Los documentos de cada academia guardan pagos, asistencias, entrenadores, eventos, controles, competencias, evaluaciones, categorías, configuración, inventario, productos, ventas, cuentas por cobrar, costos y configuración de tienda. Se accede mediante `GET /api/docs` y `PUT /api/docs`; las versiones permiten detectar modificaciones simultáneas. Las funciones habilitadas por academia también se controlan en el servidor.
 
-Las becas se configuran por academia desde **Configuración de academia > Becas**. Solo el dueño y el superadministrador pueden agregarlas, activar o desactivar su disponibilidad y cambiar la exención de mensualidad. Los administradores pueden consultarlas. Los nombres se conservan para mantener las asignaciones existentes; las becas inactivas no se ofrecen para nuevas asignaciones. Cambiar una exención no recalcula pagos anteriores.
+Las pantallas usan copias en memoria y cargan los grupos que necesitan. Ya no mantienen una copia general persistente en `localStorage`. Existe compatibilidad para recuperar datos locales anteriores y pendientes de subir; no debe borrarse el almacenamiento del navegador como paso de actualización.
 
-El backend gestiona sesiones, perfiles, academias, cuentas y arqueros. Permite varios dueños por academia; solo el superadministrador puede asignar o quitar ese rol.
+Dueño, Administrador y Entrenador pueden capturar sin conexión dentro de sus funciones admitidas. Los cambios pendientes se conservan cifrados en el equipo y se intenta sincronizarlos al recuperar conexión. Si hay sesión vencida, conflicto o error, revisar los avisos antes de cerrar o limpiar el navegador. La venta sin conexión no está habilitada. El service worker conserva recursos de la página, no respuestas de `/api`.
 
-Los registros que antes vivían únicamente en el navegador ahora se guardan por academia mediante `GET /api/docs` y `PUT /api/docs`: pagos, asistencia, entrenadores, eventos, controles, competencias, evaluaciones, categorías y configuración. Se almacenan cifrados en la tabla `docs` de cada esquema de academia, con una versión para detectar cambios simultáneos.
+## Perfiles y permisos
 
-El frontend mantiene una copia en el navegador, intenta incorporar los datos locales anteriores al iniciar sesión y vuelve a cargar los registros al cambiar de sección o regresar a la pestaña. Los datos locales que no se pudieron subir se conservan para reintentarlo. Las academias de práctica mantienen un modo local para estos registros.
+Estos son permisos base; los permisos especiales autorizados pueden ampliarlos:
 
-La API filtra los registros según el rol. El administrador puede agregar pagos y abonos, pero no alterar o quitar los movimientos anteriores. Categorías y becas son modificables por dueños y superadministradores. Los permisos están en `src/permissions.ts`, `src/docs.ts` y `src/http.ts`.
+| Perfil | Alcance |
+|---|---|
+| Superadministrador | Gestiona academias, cuentas y funciones por academia; puede entrar al contexto de una academia. |
+| Dueño | Gestiona su academia y sus cuentas, becas y categorías. Puede haber varios dueños; solo el superadministrador asigna o retira ese rol. |
+| Administrador | Gestiona arqueros y registra pagos/abonos. No puede alterar o quitar movimientos previos ni modificar becas. |
+| Entrenador | Consulta fichas personales, deportivas y médicas de arqueros, incluidos seguro y contactos; ve eventos y cumpleaños y usa funciones deportivas y asistencia. No modifica arqueros ni recibe sus campos económicos. |
+| Tienda | Vende y consulta ventas del día. Sin acceso base a fichas, asistencia ni mensualidades. |
+| Consulta | Lectura de todos los datos de su academia, incluidos médicos y económicos; no puede modificar registros. |
 
-`npm test` compila la API y ejecuta las pruebas con Postgres en memoria. Este README describe el código disponible; no confirma el despliegue, la ejecución de migraciones ni la salud de producción. La migración de cuentas y datos desde la beta anterior requiere una verificación independiente.
+Dueño y Superadministrador pueden conceder los permisos especiales admitidos por perfil: vender, cuentas, inventario, mensualidades, arqueros y eventos; el permiso de finanzas corresponde al Administrador. Estos permisos no convierten a la persona en Dueño. Las restricciones se comprueban en la API, no solo ocultando botones.
 
-## Fichas médicas y seguros
+Administrador y Tienda consultan ventas del día según `America/Mexico_City`; los permisos especiales pueden ampliar el alcance. Las reglas están en `src/permissions.ts`, `src/docs.ts`, `src/features.ts` y las rutas de `src/http.ts`.
 
-Los datos médicos se guardan en la ficha cifrada del arquero o entrenador. Los perfiles administrativos reciben la ficha completa; el listado de entrenadores compartido con el perfil entrenador omite los campos `Médico · ` y `Seguro · `. El listado reducido de arqueros tampoco incluye esos datos.
+### Fichas médicas y seguros
 
-Publica la API con este filtro antes de habilitar la captura médica en producción. Los perfiles de sesión devuelven la señal opcional `medicalPrivacy: true`. Si el frontend no la recibe, muestra un aviso en la sección médica y permite seguir usando las demás funciones. No agrega rutas ni consultas obligatorias al inicio de sesión. Después de actualizar la API, recarga la página o inicia sesión de nuevo para habilitar el formulario. No requiere migración SQL.
+Se guardan en la ficha del arquero o en el documento de entrenadores de su academia. El Entrenador recibe información personal, deportiva y médica del arquero mediante la ruta existente `GET /api/archers`, filtrada para excluir becas, cuotas y otros datos económicos. El documento compartido de entrenadores omite para ese perfil los campos `Médico · ` y `Seguro · ` de otros entrenadores. El listado reducido `GET /api/roster` conserva su formato de compatibilidad.
 
+La sesión devuelve `medicalPrivacy: true`. Sin esa señal, el frontend muestra un aviso en lugar del formulario médico. Es una comprobación de compatibilidad y no sustituye los permisos del servidor. Actualizar estos filtros no requiere por sí mismo nuevas tablas ni rutas. Después de publicar, recargar o iniciar sesión de nuevo y comprobar los perfiles afectados.
 
-## Datos de prueba
+## Comprobaciones antes de publicar
 
-`npm run demo` crea tres academias ficticias (nombres que empiezan con "PRUEBA · ").
-`npm run demo:borrar` las elimina por completo, con su esquema y su rol.
+Desde la raíz, `node scripts/version.mjs check` comprueba la versión conjunta. Para probar esa herramienta: `node --test scripts/version.test.mjs`.
 
-## Latido
+Dentro de `backend`:
 
-`GET /api/latido` escribe un registro en `central.heartbeat` y borra el anterior. El workflow `.github/workflows/latido.yml` lo llama una vez al día para que el proyecto gratuito de Supabase no se pause por falta de uso. Requiere `npm run setup` (crea la tabla) y publicar la función. GitHub apaga los horarios tras 60 días sin cambios en el repositorio; se reactivan en la pestaña Actions.
+```sh
+npm ci
+npm test
+npm run funcion
+```
+
+`npm test` compila y ejecuta pruebas con Postgres en memoria. `npm run funcion` genera `supabase/functions/api/index.js` a partir del mismo código; **no publica**. Dentro de `frontend`, ejecutar `npm ci`, `npm test` y `npm run build`.
+
+CI comprueba los PR dirigidos a `main` y las actualizaciones de `main`, sin credenciales de producción. Un resultado correcto no acredita que la función de Supabase esté actualizada ni que los recorridos reales estén comprobados.
+
+## Publicación y compatibilidad
+
+La página está prevista para Vercel (**Root Directory:** `frontend`). `frontend/vercel.json` reenvía `/api` a la función de Supabase. API y base se actualizan por separado. Consultar [versiones y entregas](../docs/entregas.md) para registrar el commit aprobado y el publicado en cada servicio.
+
+Antes de integrar un cambio, revisar si afecta SQL, contratos, permisos o secretos. Cuando la página necesite una API nueva, preparar una API compatible con la página vigente, comprobarla y coordinar el frontend; Vercel puede publicar automáticamente al integrar en `main`. Si hay migraciones, planearlas antes y con respaldo. No ejecutar `setup` para una actualización que no cambia SQL.
+
+Para publicar una API aprobada, desde un checkout limpio del commit acordado, preparar dependencias y generar la función con los comandos anteriores. Después, desde la raíz:
+
+```sh
+npx.cmd supabase@3.8.0 login
+npx.cmd supabase@3.8.0 functions deploy api --remote=gaonlsnofecimghyiqjm --use-api
+```
+
+Este es el comando de CLI usado por el equipo para ARCM. Verificar el proyecto mostrado antes de confirmar. Solo iniciar sesión si no hay una sesión válida; la cuenta necesita permiso de despliegue. La autenticación con GitHub no concede permisos de Supabase. En otros sistemas usar `npx` en lugar de `npx.cmd`.
+
+`npm run publicar`, desde `backend`, es un atajo que genera y publica con la configuración de CLI disponible. La secuencia explícita anterior identifica el destino para evitar confundir proyectos. Para una instalación nueva o un cambio autorizado de secretos, `npm run secretos -- https://tu-pagina.vercel.app gaonlsnofecimghyiqjm` prepara los secretos desde `.env`; no es un paso rutinario de actualización.
+
+Tras publicar, revisar la actualización de `api` en Supabase, probar inicio de sesión y funciones afectadas con los perfiles correspondientes y registrar SHA y hora UTC. No registrar contraseñas, tokens ni información personal. Si falla, usar el plan de recuperación: revertir la página no revierte API ni datos.
+
+La sincronización requiere las rutas existentes `/api/grants` y `/api/docs` y las tablas correspondientes. La migración `sql/academy/002.sql` creó `docs`; `sql/central.sql` incluye columnas de becas y su versión. Esta guía no confirma que se hayan aplicado en una instalación concreta ni que la migración desde la beta esté verificada.
+
+## Herramientas de prueba y latido
+
+`npm run demo` crea academias ficticias con nombres que empiezan por `PRUEBA · `. `npm run demo:borrar` elimina esas academias con esquema y rol. Son herramientas de desarrollo, no pasos de una actualización; no ejecutarlas en producción para probar una entrega. El botón de demostración del panel fue retirado; los scripts siguen en el repositorio.
+
+`GET /api/latido` escribe y retira un registro de `central.heartbeat`. `.github/workflows/latido.yml` lo llama diariamente. Requiere tabla y función preparadas; comprobar sus ejecuciones en Actions. No es un respaldo ni una prueba completa de salud. El horario puede desactivarse por inactividad del repositorio; revisar el aviso de GitHub si deja de ejecutarse.
