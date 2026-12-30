@@ -1,0 +1,18 @@
+name: Respaldo diario
+
+# Una vez al día pide a la API que copie la base, cifrada, a Firestore. Ver docs/respaldos.md.
+on:
+  schedule:
+    - cron: '47 9 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  respaldo:
+    name: Respaldo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Copiar la base a Firestore
+        run: curl --fail-with-body --silent --show-error --retry 3 --retry-delay 60 --max-time 150 https://arcm-gold.vercel.app/api/respaldo
