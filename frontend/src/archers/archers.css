@@ -29,3 +29,11 @@
 .editor :is(input,textarea,select){width:100%;min-width:0;scroll-margin:85px}
 .directory [role=status]{color:#135d56;background:#e6f7f2;border-radius:10px;padding:12px;margin:10px 0}
 @media(max-width:580px){.editor .inputs{grid-template-columns:1fr}.editor footer{padding:10px}.directory section{padding:14px}.directory .counts{grid-template-columns:repeat(3,1fr)}.directory .heading{margin-bottom:10px}}
+
+/* Recuadro de divisiones: el filtro que más se usa, a la vista. */
+.divisions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:12px 0;padding:6px;border:1px solid #dce6ec;border-radius:16px;background:#fff}
+.divisions button{display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;white-space:nowrap;padding:5px 2px;border:1px solid transparent;border-radius:11px;background:#eef2fb;color:#51677b;font-size:13px;font-weight:600;cursor:pointer}
+.divisions button b{color:#1d2939;font-size:17px;line-height:1.2}
+.divisions button[aria-pressed="true"]{background:#3454c5;color:#fff}
+.divisions button[aria-pressed="true"] b{color:#fff}
+@media(max-width:760px){.divisions{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}}
