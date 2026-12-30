@@ -2,7 +2,31 @@ import {ask} from './popup'
 import {useEffect,useState} from 'react'
 import {api} from './api'
 import {Account,enter} from './session'
+import {Activity,House,LayoutGrid,UsersRound,Layers,ChartNoAxesColumn,Settings,LogOut,Eye,IdCard,UserRoundX,CalendarDays} from 'lucide-react'
 import './houses.css'
+
+const symbols={schools:Layers,health:Activity,accounts:IdCard,inactive:UserRoundX}
+const charts={schools:Layers,categories:ChartNoAxesColumn,profiles:UsersRound}
+const links=[['general','Panel general',House],['academias','Academias',LayoutGrid],['schools','Atletas por academia',UsersRound],['altas','Fechas de alta y acceso',CalendarDays],['categories','Atletas por categoría',ChartNoAxesColumn],['profiles','Cuentas por perfil',IdCard],['gestion','Gestionar academias',Settings]] as const
+function Rail({reset}:{reset:()=>void}){
+ const [selected,select]=useState('general')
+ return <nav className="adminRail" aria-label="Panel de superadministración">
+  <svg className="adminMark" viewBox="0 0 64 64" aria-hidden="true">
+   <defs><linearGradient id="steel" x2=".7" y2="1"><stop stopColor="#fff"/><stop offset=".6" stopColor="#e2e3e8"/><stop offset="1" stopColor="#747888"/></linearGradient></defs>
+   <path d="M3 58 32 3 61 58H53L32 15 11 58Z" fill="url(#steel)"/>
+   <path d="M3 58Q20 30 55 43Q25 37 11 58Z" fill="#f7be50" stroke="#ffdd8a"/>
+  </svg>
+  {links.map(([id,label,Icon])=><button key={id} title={label} aria-label={label} aria-pressed={selected===id} onClick={()=>{
+   select(id)
+   if(['general','academias','gestion','altas'].includes(id))reset()
+   requestAnimationFrame(()=>{
+   document.getElementById(id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+   if(id==='gestion')document.querySelector<HTMLInputElement>('#gestion input')?.focus({preventScroll:true})
+   })
+  }}><Icon/></button>)}
+  <button title="Cerrar sesión" aria-label="Cerrar sesión" onClick={()=>document.querySelector<HTMLButtonElement>('.houses .top>div button')?.click()}><LogOut/></button>
+ </nav>
+}
 
 type Academy={id:string,name:string,active:boolean,createdAt:string,archers:number,users:number,lastLogin:string|null}
 type Data={academies:Academy[],roles:{owner:number,admin:number,coach:number,viewer?:number},categories:{name:string,total:number}[]}
@@ -18,18 +42,17 @@ const sample=():Data=>{
 }
 const day=(iso:string|null)=>iso?new Date(iso).toLocaleDateString('es-MX',{dateStyle:'medium'}):'Nunca'
 
-function Bars({house,title,items,unit}:{house:string,title:string,items:{name:string,total:number}[],unit:string}){
+function Bars({house,title,items,unit}:{house:keyof typeof charts,title:string,items:{name:string,total:number}[],unit:string}){
+ const Icon=charts[house]
  const limit=Math.max(1,...items.map(i=>i.total))
- return <section className={house}>
-  <h2 className="mb-3">{title}</h2>
+ return <section id={house} className={house}>
+  <h2 className="mb-3"><Icon/>{title}</h2>
   {!items.some(i=>i.total)?<p className="text-slate-500">Todavía no hay datos.</p>:
    <ul className="flex flex-col gap-0.5">{items.map((i,n)=>
     <li key={n} className="flex items-center gap-3 rounded px-1 py-1 text-sm hover:bg-slate-100" title={i.name+': '+i.total+' '+unit}>
      <span className="w-32 shrink-0 truncate text-slate-600">{i.name}</span>
-     <span className="flex flex-1 items-center gap-2">
-      <span className="bar h-4 rounded-r" style={{width:`calc((100% - 3rem) * ${i.total/limit})`}}/>
-      <span className="tabular-nums">{i.total}</span>
-     </span>
+     <span className="track"><span className="bar" style={{width:100*i.total/limit+'%'}}/></span>
+     <b>{i.total}</b>
     </li>)}
    </ul>}
  </section>
@@ -44,8 +67,81 @@ export default function Dashboard(){
  const load=()=>api<Data>('dashboard').then(set).catch((error:Error)=>tell(error.message))
  useEffect(()=>{load()},[])
  const data=demo??real
- const sum=(key:'archers'|'users')=>data?.academies.reduce((s,a)=>s+a[key],0)??0
-
+ const [detail,select]=useState<keyof typeof symbols>()
+ const [health,report]=useState('Verificando…')
+ const [refresh,recheck]=useState(0)
+ useEffect(()=>{
+  if(demo)return
+  let current=true
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),8000)
+  report('Verificando…')
+  fetch('/api/health',{signal:controller.signal,cache:'no-store'}).then(async r=>{
+   if(!r.ok)return r.status>=500?'Error del servidor':'Sin verificar'
+   return (await r.json()).status==='ok'?'Saludable':'Sin verificar'
+  }).catch(()=>controller.signal.aborted?'Tiempo agotado':'Sin conexión').then(value=>{
+   clearTimeout(timer)
+   if(current)report(value)
+  })
+  return ()=>{current=false;clearTimeout(timer);controller.abort()}
+ },[demo,refresh])
+ const status=demo?'Saludable':health
+ const visible=data?.academies.filter(a=>detail==='schools'?a.active:detail==='inactive'?!a.active:true)??[]
+ const directoryTitle=detail==='schools'?'Academias activas':detail==='inactive'?'Academias dadas de baja':'Academias'
+ const filtered=detail==='schools'||detail==='inactive'
+ const directory=data&&(   <section id="academias" className="directoryAdmin">
+    <h2 className="mb-3"><LayoutGrid/>{directoryTitle}</h2>
+    <form id="gestion" hidden={detail==="inactive"} style={detail==="inactive"?{display:"none"}:undefined} className="mb-3 flex flex-wrap gap-3" onSubmit={async e=>{
+     e.preventDefault()
+     const form=e.currentTarget
+     const name=String(new FormData(form).get('name')).trim()
+     if(!name)return
+     try{await create(name);form.reset();tell('Academia creada.')}
+     catch(error){tell((error as Error).message)}
+    }}>
+     <input className="flex-1 rounded-lg border border-slate-300 p-2" name="name" aria-label="Nombre de la academia" placeholder="Nombre de la nueva academia" maxLength={100} required/>
+     <button className="create">Dar de alta</button>
+    </form>
+    <div className="overflow-x-auto">
+     <table id="altas" className="w-full text-left text-sm">
+      <thead className="text-slate-500"><tr>{['Academia','Estado','Alta','Arqueros','Cuentas','Último acceso','Acciones'].map(h=><th key={h} className="p-2 font-medium">{h}</th>)}</tr></thead>
+      <tbody>{visible.map(a=><tr key={a.id} className="border-t border-slate-200">
+       <td className="p-2 font-semibold">{editing?.id!==a.id?a.name:
+        <form className="flex flex-wrap items-center gap-2" onSubmit={e=>{e.preventDefault();rename()}}>
+         <input className="min-w-48 rounded-lg border border-slate-300 p-1.5 font-normal" autoFocus required maxLength={100} aria-label={'Nuevo nombre de '+a.name} value={editing.name} onChange={e=>edit({id:a.id,name:e.target.value})}/>
+         <button className="text-blue-800">Guardar</button>
+         <button type="button" className="font-normal text-slate-600" onClick={()=>edit(undefined)}>Cancelar</button>
+        </form>}</td>
+       <td className={'p-2 '+(a.active?'text-emerald-700':'text-slate-500')}>{a.active?'✓ Activa':'Dada de baja'}</td>
+       <td className="p-2">{day(a.createdAt)}</td>
+       <td className="p-2 tabular-nums">{a.archers}</td>
+       <td className="p-2 tabular-nums">{a.users}</td>
+       <td className="p-2">{day(a.lastLogin)}</td>
+       <td className="p-2 whitespace-nowrap">
+        {!demo&&<button className="mr-3 text-blue-800" onClick={()=>enter(a.id)}>Entrar</button>}
+        <button className="mr-3 text-blue-800" onClick={()=>{tell('');edit({id:a.id,name:a.name})}}>Cambiar nombre</button>
+        <button className={a.active?'text-red-700':'text-emerald-700'} onClick={()=>toggle(a)}>{a.active?'Dar de baja':'Reactivar'}</button>
+        {!a.active&&<button className="ml-3 text-red-700" onClick={()=>{tell('');erase({id:a.id,text:''})}}>Eliminar</button>}
+       </td>
+      </tr>)}</tbody>
+     </table>
+    </div>
+    {data.academies.filter(a=>a.id===deleting?.id&&!a.active).map(a=><form key={a.id} className="mt-4 rounded-xl border border-red-300 bg-red-50 p-4" onSubmit={e=>{e.preventDefault();remove(a)}}>
+     <h3 className="font-semibold text-red-800">Eliminar definitivamente «{a.name}»</h3>
+     <p className="my-2 text-sm text-red-900">Se borran sus {a.archers} arqueros y {a.users} cuentas. No se puede deshacer. Si solo quieres que no puedan entrar, con la baja basta.</p>
+     <label className="text-sm">Escribe el nombre de la academia para confirmar
+      <input className="mt-1 block w-full max-w-md rounded-lg border border-slate-300 bg-white p-2" autoFocus autoComplete="off" value={deleting!.text} onChange={e=>erase({id:a.id,text:e.target.value})}/></label>
+     <div className="mt-3 flex gap-3">
+      <button className="rounded-lg bg-red-700 px-4 py-2 font-medium text-white disabled:opacity-40" disabled={deleting!.text.trim()!==a.name}>Eliminar para siempre</button>
+      <button type="button" onClick={()=>erase(undefined)}>Cancelar</button>
+     </div>
+    </form>)}
+    {!visible.length&&<p className="text-slate-500">No hay academias en esta sección.</p>}
+   </section>)
+ function choose(next?:keyof typeof symbols){
+  select(next);edit(undefined);erase(undefined);tell('')
+  if(next==='health')recheck(n=>n+1)
+ }
  async function create(name:string){
   if(demo)return setDemo({...demo,academies:[...demo.academies,{id:crypto.randomUUID(),name,active:true,createdAt:new Date().toISOString(),archers:0,users:0,lastLogin:null}]})
   await api('academies','POST',{name})
@@ -77,76 +173,51 @@ export default function Dashboard(){
   }catch(error){tell((error as Error).message)}
  }
 
- return <main className="houses"><div>
+ return <main id="general" className="houses"><Rail reset={()=>choose()}/><div>
   <div className="top">
-   <h1>Panel general</h1>
+   <div className="adminTitle"><h1>Panel general</h1><p>Gestión de academias y disciplinas</p></div>
    <button className="demo" aria-pressed={!!demo} onClick={()=>{tell('');edit(undefined);erase(undefined);setDemo(demo?undefined:sample())}}>
-    {demo?'Volver a mis datos':'Ver con datos de muestra'}</button>
+    <Eye size={19}/>{demo?'Volver a mis datos':'Ver con datos de muestra'}</button>
    <Account/>
   </div>
   {demo&&<p className="rounded-lg bg-violet-100 px-4 py-2 text-sm text-violet-900">Demostración: estos datos son inventados. Puedes modificarlos; nada se guarda.</p>}
   <p role="status">{message}</p>
-  {!data?<p>Cargando cifras…</p>:<>
+  {!data?<p>{message?'Estatus del servidor · '+status:'Cargando cifras…'}</p>:<>
    <div className="pennants">
-    {([['gryffindor','Academias activas',data.academies.filter(a=>a.active).length,'de '+data.academies.length+' registradas'],
-      ['slytherin','Arqueros activos',sum('archers'),'registrados'],['ravenclaw','Cuentas de academia',sum('users'),'sin contar la tuya'],
-      ['hufflepuff','Dadas de baja',data.academies.filter(a=>!a.active).length,'sin acceso']] as const).map(([house,label,value,note])=>
-     <div key={label} className={'pennant '+house}><span>{label}</span><strong>{value}</strong><small>{note}</small></div>)}
+    {([['schools','Academias activas',data.academies.filter(a=>a.active).length,'de '+data.academies.length+' registradas'],
+      ['health','Estatus de las academias',status,'Servidor compartido'],['accounts','Cuentas por academia',null,''],
+      ['inactive','Dadas de baja',data.academies.filter(a=>!a.active).length,'sin acceso']] as const).map(([house,label,value,note])=>{
+     const Icon=symbols[house]
+     return <button key={label} type="button" aria-pressed={detail===house} className={'pennant '+house} onClick={()=>choose(detail===house?undefined:house)}>
+      <span className="medal"><Icon/></span><span className="cardText"><span>{label}</span>
+      {house==='accounts'?<span className="miniAccounts">
+       {data.academies.slice(0,2).map(a=><span key={a.id}><span>{a.name}</span><b>{a.users}</b></span>)}
+       <small>{data.academies.length>2?'Ver todas':data.academies.length?'Ver detalle':'Sin academias'}</small>
+      </span>:<><strong className={house==='health'?(status==='Saludable'?'serverState ok':'serverState'):''}>{value}</strong><small>{note}</small></>}
+      </span><span className="detailArrow" aria-hidden="true">{detail===house?'⌃':'⌄'}</span></button>
+    })}
    </div>
+   {filtered&&directory}
+   {detail==='accounts'&&<section className="metricList">
+    <h2><IdCard/>Cuentas por academia</h2>
+    {data.academies.map(a=><div className="metricRow" key={a.id}><div><b>{a.name}</b><small>{a.active?'Activa':'Dada de baja'}</small></div><span>{a.users} {a.users===1?'cuenta':'cuentas'}</span></div>)}
+    {!data.academies.length&&<p>Sin academias registradas.</p>}
+   </section>}
+   {detail==='health'&&<section className="metricList">
+    <h2><Activity/>Estatus de las academias</h2>
+    <p>Servidor y base de datos compartidos. {demo?'Estado simulado.':'La comprobación es general para todas las academias.'}
+     {!demo&&<button className="retry" disabled={health==='Verificando…'} onClick={()=>recheck(n=>n+1)}>Verificar ahora</button>}
+    </p>
+    {data.academies.filter(a=>a.active).map(a=><div className="metricRow" key={a.id}><b>{a.name}</b><span className={status==='Saludable'?'ok':''}>● {status}</span></div>)}
+    {!data.academies.some(a=>a.active)&&<p>No hay academias activas.</p>}
+   </section>}
    <div className="charts">
-    <Bars house="gryffindor" title="Arqueros por academia" unit="arqueros" items={data.academies.map(a=>({name:a.name,total:a.archers})).sort((a,b)=>b.total-a.total)}/>
-    <Bars house="ravenclaw" title="Arqueros por categoría" unit="arqueros" items={data.categories.filter(c=>c.name!=='Sin categoría'||c.total)}/>
-    <Bars house="slytherin" title="Cuentas por perfil" unit="cuentas" items={[{name:'Dueños',total:data.roles.owner},{name:'Administradores',total:data.roles.admin},{name:'Entrenadores',total:data.roles.coach},{name:'Consulta',total:data.roles.viewer??0}]}/>
+    <Bars house="schools" title="Atletas por academia" unit="arqueros" items={data.academies.map(a=>({name:a.name,total:a.archers})).sort((a,b)=>b.total-a.total)}/>
+    <Bars house="categories" title="Atletas por categoría" unit="arqueros" items={data.categories.filter(c=>c.name!=='Sin categoría'||c.total)}/>
+    <Bars house="profiles" title="Cuentas por perfil" unit="cuentas" items={[{name:'Dueños',total:data.roles.owner},{name:'Administradores',total:data.roles.admin},{name:'Entrenadores',total:data.roles.coach},{name:'Consulta',total:data.roles.viewer??0}]}/>
    </div>
-   <section className="hufflepuff">
-    <h2 className="mb-3">Academias</h2>
-    <form className="mb-3 flex flex-wrap gap-3" onSubmit={async e=>{
-     e.preventDefault()
-     const form=e.currentTarget
-     const name=String(new FormData(form).get('name')).trim()
-     if(!name)return
-     try{await create(name);form.reset();tell('Academia creada.')}
-     catch(error){tell((error as Error).message)}
-    }}>
-     <input className="flex-1 rounded-lg border border-slate-300 p-2" name="name" aria-label="Nombre de la academia" placeholder="Nombre de la nueva academia" maxLength={100} required/>
-     <button className="create">Dar de alta</button>
-    </form>
-    <div className="overflow-x-auto">
-     <table className="w-full text-left text-sm">
-      <thead className="text-slate-500"><tr>{['Academia','Estado','Alta','Arqueros','Cuentas','Último acceso','Acciones'].map(h=><th key={h} className="p-2 font-medium">{h}</th>)}</tr></thead>
-      <tbody>{data.academies.map(a=><tr key={a.id} className="border-t border-slate-200">
-       <td className="p-2 font-semibold">{editing?.id!==a.id?a.name:
-        <form className="flex flex-wrap items-center gap-2" onSubmit={e=>{e.preventDefault();rename()}}>
-         <input className="min-w-48 rounded-lg border border-slate-300 p-1.5 font-normal" autoFocus required maxLength={100} aria-label={'Nuevo nombre de '+a.name} value={editing.name} onChange={e=>edit({id:a.id,name:e.target.value})}/>
-         <button className="text-blue-800">Guardar</button>
-         <button type="button" className="font-normal text-slate-600" onClick={()=>edit(undefined)}>Cancelar</button>
-        </form>}</td>
-       <td className={'p-2 '+(a.active?'text-emerald-700':'text-slate-500')}>{a.active?'✓ Activa':'Dada de baja'}</td>
-       <td className="p-2">{day(a.createdAt)}</td>
-       <td className="p-2 tabular-nums">{a.archers}</td>
-       <td className="p-2 tabular-nums">{a.users}</td>
-       <td className="p-2">{day(a.lastLogin)}</td>
-       <td className="p-2 whitespace-nowrap">
-        {!demo&&<button className="mr-3 text-blue-800" onClick={()=>enter(a.id)}>Entrar</button>}
-        <button className="mr-3 text-blue-800" onClick={()=>{tell('');edit({id:a.id,name:a.name})}}>Cambiar nombre</button>
-        <button className={a.active?'text-red-700':'text-emerald-700'} onClick={()=>toggle(a)}>{a.active?'Dar de baja':'Reactivar'}</button>
-        {!a.active&&<button className="ml-3 text-red-700" onClick={()=>{tell('');erase({id:a.id,text:''})}}>Eliminar</button>}
-       </td>
-      </tr>)}</tbody>
-     </table>
-    </div>
-    {data.academies.filter(a=>a.id===deleting?.id&&!a.active).map(a=><form key={a.id} className="mt-4 rounded-xl border border-red-300 bg-red-50 p-4" onSubmit={e=>{e.preventDefault();remove(a)}}>
-     <h3 className="font-semibold text-red-800">Eliminar definitivamente «{a.name}»</h3>
-     <p className="my-2 text-sm text-red-900">Se borran sus {a.archers} arqueros y {a.users} cuentas. No se puede deshacer. Si solo quieres que no puedan entrar, con la baja basta.</p>
-     <label className="text-sm">Escribe el nombre de la academia para confirmar
-      <input className="mt-1 block w-full max-w-md rounded-lg border border-slate-300 bg-white p-2" autoFocus autoComplete="off" value={deleting!.text} onChange={e=>erase({id:a.id,text:e.target.value})}/></label>
-     <div className="mt-3 flex gap-3">
-      <button className="rounded-lg bg-red-700 px-4 py-2 font-medium text-white disabled:opacity-40" disabled={deleting!.text.trim()!==a.name}>Eliminar para siempre</button>
-      <button type="button" onClick={()=>erase(undefined)}>Cancelar</button>
-     </div>
-    </form>)}
-    {!data.academies.length&&<p className="text-slate-500">Todavía no hay academias.</p>}
-   </section>
+
+  {!filtered&&directory}
   </>}
  </div></main>
 }

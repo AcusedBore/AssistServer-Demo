@@ -1,40 +1,100 @@
-/* Panel del superadministrador con los colores de las cuatro casas. Todo va bajo .houses: el resto de la app no cambia. */
-.houses{
- --scarlet:#7f1420;--gold:#d9ae3f;--green:#1a4d33;--silver:#d5dbd8;--blue:#17285c;--bronze:#b98a52;--yellow:#efbc2f;--ink:#1c1a17;
- --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
- min-height:100vh;padding:28px 16px 48px;background:radial-gradient(120% 60% at 50% 0,#26305a 0,#12162b 70%);background-color:#12162b;
-}
-.houses>div{max-width:64rem;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-.houses h1,.houses h2,.houses h3{font-family:var(--serif);letter-spacing:0}
-.houses h1{color:#f3dc9a;font-size:clamp(30px,5vw,44px);font-weight:700}
-.houses :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.houses{--rail:clamp(76px,8vw,136px);--gold:#ffd277;--muted:#becce0;min-height:100vh;color:#f5f7ff;padding:18px 2vw 45px calc(var(--rail) + 2vw);background:radial-gradient(ellipse 54% 290px at 71% -2%,#334968 0%,#14263e 40%,transparent 95%),#060f1f;position:relative;isolation:isolate}
+.houses:before,.houses:after{content:"";position:absolute;pointer-events:none;z-index:-1;inset:0 0 auto;height:210px;background:linear-gradient(154deg,transparent 55%,#abcfff65 55.2%,#07132380 55.5%,transparent 66%);mask-image:linear-gradient(black,transparent 86%)}
+.houses:after{background:linear-gradient(148deg,transparent 64%,#ffcd69 64.15%,#ffdc89 64.38%,#101e34 64.5%,transparent 90%)}
+.houses>div{max-width:1580px;margin:auto;display:flex;flex-direction:column;gap:clamp(15px,1.4vw,25px)}
+.houses .adminRail{position:fixed;inset:0 auto 0 0;width:var(--rail);display:flex;flex-direction:column;align-items:center;gap:10px;background:#081224f5;border-right:1px solid #2c3e59;padding:23px 0;z-index:3;overflow:auto}
+.houses .adminMark{width:46%;margin-bottom:clamp(15px,5vh,54px);flex:none}
+.houses .adminRail button{color:#a8b6ce;width:71%;min-height:46px;height:clamp(46px,3.4vw,60px);border-radius:13px;display:grid;place-items:center;transition:.2s}
+.houses .adminRail button:last-child{margin-top:auto}
+.houses .adminRail svg:not(.adminMark){height:clamp(22px,1.8vw,31px);width:auto;stroke-width:1.7}
+.houses .adminRail button:hover{background:#223552;color:white}
+.houses .adminRail button[aria-pressed=true]{color:white;background:linear-gradient(135deg,#997747,#524537 48%,#1e242c);box-shadow:inset 1px 1px 1px #ffda8259}
+.houses :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.houses .top{display:flex;align-items:center;gap:16px 3vw;flex-wrap:wrap;padding:0 0 9px 1.5vw}
+.houses h1{font-weight:700;font-size:clamp(31px,2.8vw,48px);line-height:1.1;letter-spacing:-.025em}
+.houses .adminTitle p{color:var(--muted);font-size:clamp(15px,1.2vw,21px);margin-top:7px}
+.houses .adminTitle:after{content:"";display:block;height:4px;background:linear-gradient(90deg,#ffdb80,#e29f2b);margin-top:11px;width:74px;border-radius:4px}
+.houses .top>div:last-child{color:white;font-size:14px}
+.houses .top>div button{border-left:1px solid #60718c;padding-left:18px;color:var(--gold)}
+.houses .demo{border:1px solid #5c708f;background:#071223a8;display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:24px;font-size:14px}
+.houses .demo[aria-pressed=true],.houses .demo:hover,.houses .create{background:linear-gradient(160deg,#ffe09a,#e5ac42);color:#111b2d}
+.houses [role=status]:empty{display:none}
+.houses [role=status],.houses .bg-violet-100{background:#172b46;color:var(--gold);padding:10px 16px;border-radius:10px}
+.houses .pennants,.houses .charts{display:grid;gap:clamp(12px,1.35vw,24px)}
+.houses .pennants{grid-template-columns:1fr 1.08fr 1fr .9fr;align-items:end}
+.houses .charts{grid-template-columns:1fr 1.07fr}
+.houses section,.houses .pennant{min-width:0;position:relative;isolation:isolate;overflow:hidden;border-radius:clamp(15px,1.4vw,25px);border:1px solid #344967;box-shadow:0 10px 24px #01071345,inset 0 1px #d5e6ff12;background:linear-gradient(150deg,#1b2a43 0%,#101c31 48%,#0c1729 80%,#15223a)}
+.houses .pennant{--shine:#77adff;display:flex;align-items:center;gap:1.4vw;padding:1.1vw 1.5vw;min-height:clamp(135px,10vw,176px);font-size:clamp(14px,1.14vw,20px);font-weight:500;line-height:1.17}
+.houses .pennant:after,.houses .profiles:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 105% 186% at 48% -71%,transparent 94%,color-mix(in srgb,var(--shine) 24%,transparent) 95%,var(--shine) 96%,transparent 96.7%),radial-gradient(ellipse 60% 90% at 105% 134%,var(--shine),transparent 82%)}
+.houses .pennant.inactive{--shine:#fc8277}
+.houses .pennant[aria-pressed=true]{--shine:#ffd36d;border:2px solid var(--gold);background:linear-gradient(145deg,#514532,#202631 31%,#101b2b 66%,#65502c);box-shadow:0 6px 30px #0004,inset 0 1px 1px #ffeab5}
+.houses [aria-pressed=true]:after{background:radial-gradient(ellipse 107% 160% at 15% -55%,transparent 94%,#ffc75d66 98%,#ffde89 99%,#ffbc4860 100%,transparent 106%),radial-gradient(ellipse 48% 75% at 96% 122%,#ffc65b,transparent)}
+.houses .medal{flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#415b834d,#30415d30);width:clamp(48px,5.2vw,94px);aspect-ratio:1}
+.houses [aria-pressed=true] .medal{background:#fff1c810}
+.houses .medal svg{width:56%;height:auto;stroke-width:1.5;color:#dce7fa;filter:drop-shadow(0 2px 2px #030914)}
+.houses .pennant strong{display:block;font-size:clamp(40px,3.55vw,62px);line-height:1.14;margin:5px 0;font-weight:700}
 
-.houses .top{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding-bottom:16px;border-bottom:6px solid;
- border-image:linear-gradient(90deg,var(--scarlet) 0 25%,var(--green) 0 50%,var(--blue) 0 75%,var(--yellow) 0) 1}
-.houses .top>div{color:#e8e6f0}
-.houses .top>div button{color:#f3dc9a}
-.houses .demo{border:1px solid var(--gold);color:#f3dc9a;border-radius:999px;padding:6px 16px;font-size:14px}
-.houses .demo[aria-pressed=true]{background:var(--gold);color:var(--ink)}
-.houses [role=status]:not(:empty){background:#f3dc9a;color:var(--ink);border-radius:10px;padding:8px 14px}
+.houses small,.houses .text-slate-500,.houses .text-slate-600{color:var(--muted)}
+.houses .pennant small{font-size:clamp(13px,1vw,18px);font-weight:400}
+.houses section{padding:16px 2vw 20px;scroll-margin-top:20px}
+.houses h2{color:#f9fbff;font-size:clamp(20px,1.42vw,25px);font-weight:600;padding-bottom:11px;border-bottom:1px solid #354964;margin-bottom:10px}
+.houses h2 svg{color:#dfebff;stroke-width:1.6;width:1.3em;height:1.3em}
+.houses .profiles{grid-column:1/-1}
+.houses .profiles:after{background:radial-gradient(ellipse 48% 270% at 106% 314%,transparent 94%,#ffcd6b 94.3%,#ffbd4b30 95%,transparent 108%);mask-image:linear-gradient(0deg,black,transparent 53%)}
+.houses .charts li{font-size:clamp(14px,1.04vw,18px);padding:2px 3px;gap:12px;line-height:1.35;display:grid;grid-template-columns:25% 1fr 2.3em}
+.houses .charts li:hover{background:#ffffff09}
+.houses .charts li>span:first-child{width:auto;color:#f5f8ff}
+.houses .charts li b{font-weight:500}
+.houses .track{background:#ffffff10;box-shadow:inset 0 2px 6px #0002;border-radius:30px}
+.houses .bar{display:block;border-radius:30px;height:clamp(12px,.9vw,17px);background:linear-gradient(176deg,#ffe197,#ecba58 55%,#cd8f2a);box-shadow:inset 0 1px 2px #fff9;transform-origin:left}
+.houses .categories .bar{background:linear-gradient(170deg,#b5d5fd,#709fe8 65%,#497cc9)}
+.houses .schools ul{gap:15px;margin-top:25px}
+.houses .schools .bar{height:19px}
+.houses .profiles ul{padding:4px 10% 4px 3%;gap:7px}
+.houses .profiles li{grid-template-columns:17% 1fr 2.3em}
+.houses .directoryAdmin input{background:#081428;color:white;border-color:#435879;min-width:0}
+.houses .directoryAdmin .create{padding:9px 22px;border-radius:9px;font-weight:600}
+.houses .directoryAdmin tr{border-color:#30435e}
+.houses .directoryAdmin td{padding:14px 8px}
+.houses .directoryAdmin .text-blue-800{color:#a9cdff}
+.houses .directoryAdmin .text-red-700{color:#ffa9a4}
+.houses .directoryAdmin .text-emerald-700{color:#8ae7c6}
+.houses .directoryAdmin .bg-red-50{color:#172035}
+.houses .directoryAdmin button:hover{text-decoration:underline}
+@keyframes adminGrow{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:no-preference){.houses .bar{animation:adminGrow .65s ease-out}}
+@media(max-width:1150px){.houses .top{gap:12px;padding-left:0}.houses .top>div:last-child{font-size:12px}.houses .pennant{padding:14px 11px;gap:9px}.houses .medal{width:40px}.houses .charts li{grid-template-columns:32% 1fr 26px}.houses .profiles li{grid-template-columns:150px 1fr 26px}.houses .profiles ul{padding:0 3%}}
+@media(max-width:870px){.houses .pennants{grid-template-columns:repeat(2,1fr)}.houses .pennant{min-height:128px!important;padding:15px 20px;gap:16px}.houses .medal{width:60px}.houses .top>div:last-child{margin-left:0}.houses .charts{grid-template-columns:1fr}.houses section{padding:16px 20px}.houses .charts li{grid-template-columns:minmax(120px,28%) 1fr 26px}.houses .schools ul{gap:9px;margin-top:12px}}
+@media(max-width:680px){.houses{padding:80px 14px 25px}.houses .adminRail{flex-direction:row;inset:0 0 auto;height:59px;width:100%;padding:0 8px;justify-content:space-between;gap:2px;border-bottom:1px solid #344967}.houses .adminRail button{width:38px;min-height:36px;height:36px;border-radius:9px;flex:none}.houses .adminMark{width:30px;margin:0}.houses .adminRail button:last-child{display:none}.houses section,.houses form,.houses table{scroll-margin-top:72px}.houses .top{gap:15px}.houses .top>div:last-child{width:100%;justify-content:space-between}.houses .top>div:last-child span:first-child{display:none}.houses .pennant{display:block;padding:14px;min-height:146px!important}.houses .medal{width:32px;margin-bottom:8px}.houses .pennant strong,.houses [aria-pressed=true] strong{font-size:36px}.houses .profiles ul{padding:0}.houses .charts li{grid-template-columns:105px 1fr 22px;gap:8px}.houses .charts li>span:first-child{white-space:normal;overflow-wrap:anywhere}.houses .directoryAdmin form input{flex-basis:100%}}
 
-.houses .pennants{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
-.houses .pennant{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:18px 10px 44px;
- background:var(--cloth);color:var(--thread);border-top:8px solid var(--trim);
- clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 26px),0 100%)}
-.houses .pennant strong{font-family:var(--serif);font-size:clamp(38px,6vw,56px);line-height:1;font-variant-numeric:lining-nums}
-.houses .pennant small{color:inherit;opacity:.85}
-@media(max-width:640px){.houses .pennants{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:871px) and (max-width:1050px){.houses .pennant{font-size:12.5px;padding:10px 8px;gap:6px}.houses .medal{width:34px}.houses .pennant small{font-size:11px}.houses .top>div:last-child{background:#0e1b30;border-radius:12px;padding:6px}}
+.houses button.pennant{text-align:left;cursor:pointer;color:inherit;transition:transform .18s,border-color .18s}
+.houses button.pennant:hover,.houses button.pennant:focus-visible{transform:translateY(-3px);border-color:var(--shine);outline:2px solid var(--shine);outline-offset:2px}
+.houses .detailArrow{position:absolute;top:4px;right:10px;color:var(--shine);font-size:14px}
 
-.houses .gryffindor{--cloth:var(--scarlet);--thread:#fbe6ad;--trim:var(--gold)}
-.houses .slytherin{--cloth:var(--green);--thread:#eef2f0;--trim:var(--silver)}
-.houses .ravenclaw{--cloth:var(--blue);--thread:#f0e3d2;--trim:var(--bronze)}
-.houses .hufflepuff{--cloth:var(--yellow);--thread:var(--ink);--trim:var(--ink)}
 
-.houses .charts>section:last-child{grid-column:1/-1}
-.houses section{background:#fbf8f0;border:0;border-radius:6px 6px 14px 14px;border-top:6px solid var(--cloth,var(--scarlet));box-shadow:0 10px 30px #0006}
-.houses section h2{color:var(--ink);padding-bottom:8px;border-bottom:1px solid #e4dcc6}
-.houses .bar{background:var(--cloth);box-shadow:inset -4px 0 0 var(--trim)}
-.houses .create{border:0;border-radius:8px;background:var(--scarlet);color:#fbe6ad;font-weight:600;padding:8px 20px}
-.houses input{background:white}
-.houses thead{background:var(--blue);color:#f0e3d2}
-.houses tbody tr:hover{background:#f3ecda}
+
+
+
+
+
+.houses .metricRow{padding:14px 0;border-top:1px solid #354762;overflow-wrap:anywhere}
+.houses .metricRow strong,.houses .metricRow span{color:var(--gold)}
+.houses .metricRow strong{font-size:24px}
+.houses .pennants{align-items:stretch;grid-template-columns:repeat(4,minmax(0,1fr))}
+.houses .cardText{display:block;min-width:0;flex:1;overflow-wrap:anywhere}
+.houses .pennant .cardText .serverState{font-size:clamp(16px,1.6vw,26px);margin:12px 0;color:#ffcb80}
+.houses .metricRow .ok,.houses .pennant .cardText .serverState.ok{color:#72e3bc}
+.houses .miniAccounts{display:grid;gap:3px;margin-top:7px;font-size:clamp(12px,.94vw,16px);color:#d2ddf3}
+.houses .miniAccounts>span,.houses .metricRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.houses .miniAccounts>span>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.houses .miniAccounts b,.houses .retry{color:var(--gold)}
+.houses .retry{margin-left:12px;text-decoration:underline}
+.houses .metricRow small,.houses .metricList p{display:block;font-size:14px;color:#bfcee5;margin:5px 0}
+.houses .metricRow span{flex:none}
+.houses .metricList p{margin:14px 0}
+.houses .pennant[aria-pressed=true]{transform:translateY(-3px)}
+@media(max-width:870px){.houses .pennants{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1050px){.houses .pennant .cardText{padding-top:6px}.houses .pennant .detailArrow{top:0;right:6px}}
+@media(prefers-reduced-motion:no-preference){.houses .metricList,.houses .pennants + .directoryAdmin{animation:revealAdmin .24s ease-out}}
+@keyframes revealAdmin{from{opacity:.4;transform:translateY(9px)}}
