@@ -8,7 +8,7 @@ export const canBill=()=>rights(currentRole()).billing
 import {Actions,Status} from '../Actions'
 import { Fragment,useRef, useState, useEffect } from 'react'
 import PaginatedList from '../Pagination'
-import {byDivision,sportsDivision} from '../sports/divisions'
+import {byDivision,inFilter,sportsDivision} from '../sports/divisions'
 import { Plus, ChevronRight, X } from 'lucide-react'
 import { modes, age, read, kit, gearFields, type Archer, type Fields } from './model'
 import './archers.css'
@@ -34,7 +34,7 @@ export default function Archers(){
  const [viewing,view]=useState<Archer>()
  const [query,search]=useState('')
  const ranges=categories()
- const divisions=[...(ranges[0].min||list.some(a=>!a.info.Nacimiento)?['Sin categoría']:[]),...ranges.map(c=>c.name)]
+ const divisions=[...(ranges[0].min||list.some(a=>!a.info.Nacimiento)?['Sin categoría']:[]),...inFilter(ranges)]
  const [mode,setMode]=useState('')
  const [filter,filterBy]=useState('')
  const [message,setMessage]=useState('')

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {byDivision,eventYear,sportsDivision,withDivisionDistance} from '../src/sports/divisions.ts'
+import {byDivision,eventYear,inFilter,sportsDivision,withDivisionDistance} from '../src/sports/divisions.ts'
 
 const ranges=[{name:'Sub 13',min:0},{name:'Sub 15',min:13},{name:'Sub 18',min:15},{name:'Sub 21',min:18},{name:'Sub 24',min:21},{name:'Mayor',min:24},{name:'Máster',min:30}]
 test('usa la edad del año del evento y las divisiones configuradas',()=>{
@@ -32,4 +32,9 @@ test('aplica distancia solo a los convocados de una división sin cambiar sus re
  assert.equal(JSON.stringify(rows),original)
  assert.equal(changed.length,rows.length)
  assert.deepEqual(withDivisionDistance(rows,people,2026,ranges,'Sin categoría','5 m'),rows)
+})
+
+test('el filtro de arqueros muestra solo las divisiones marcadas',()=>{
+ assert.deepEqual(inFilter(ranges),ranges.map(r=>r.name))
+ assert.deepEqual(inFilter([{name:'Sub 13',min:0},{name:'Sub 15',min:13,hidden:true},{name:'Mayor',min:24,hidden:false}]),['Sub 13','Mayor'])
 })

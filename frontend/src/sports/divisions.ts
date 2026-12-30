@@ -19,3 +19,6 @@ export function withDivisionDistance<T extends {id:string,distance:string}>(rows
  const ids=new Set(people.filter(p=>sportsDivision(p.info,year,ranges)===division).map(p=>p.id))
  return rows.map(row=>ids.has(row.id)?{...row,distance}:row)
 }
+
+// Las divisiones que la academia quiere como botón en Arqueros.
+export const inFilter=(ranges:{name:string,hidden?:boolean}[])=>ranges.filter(r=>!r.hidden).map(r=>r.name)
