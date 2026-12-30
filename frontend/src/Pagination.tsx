@@ -17,7 +17,9 @@ export default function PaginatedList<T>({items,resetKey='',label='Registros',di
    const first=rows[0].getBoundingClientRect(),end=box.getBoundingClientRect().bottom
    const main=box.closest('main')?.getBoundingClientRect().bottom??end
    const below=end-rows[rows.length-1].getBoundingClientRect().bottom+Math.min(120,Math.max(0,main-end))+16 // 16: el margen que queda fuera de la página
-   measured(fitCount(window.innerHeight-(first.top+window.scrollY)-below,first.height))
+   // Lo que hay entre fila y fila (encabezados de grupo) también ocupa lugar.
+   const between=rows[rows.length-1].getBoundingClientRect().bottom-first.top-[...rows].reduce((sum,row)=>sum+row.getBoundingClientRect().height,0)
+   measured(fitCount(window.innerHeight-(first.top+window.scrollY)-below-Math.max(0,between),first.height))
   }
   measure()
   window.addEventListener('resize',measure)
