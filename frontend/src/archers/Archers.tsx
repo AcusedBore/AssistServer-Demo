@@ -71,7 +71,8 @@ export default function Archers(){
     <select aria-label="Modalidad" value={mode} onChange={e=>setMode(e.target.value)}><option value="">Todas las modalidades</option>{modes.map(m=><option key={m}>{m}</option>)}</select>
     <select aria-label="Año de división" value={target} onChange={e=>project(+e.target.value!==year)}><option>{year}</option><option>{year+1}</option></select>
    </div>
-   <PaginatedList fit items={shown} resetKey={JSON.stringify([query,mode,filter,target,inactive])} label="Arqueros">{page=>page.map(a=><Fragment key={a.id}>
+   <PaginatedList fit items={shown} resetKey={JSON.stringify([query,mode,filter,target,inactive])} label="Arqueros">{page=>page.map((a,i)=><Fragment key={a.id}>
+    {(!i||cat(page[i-1])!==cat(a))&&<h2 className="division-head">{cat(a)} <span>{shown.filter(x=>cat(x)===cat(a)).length}</span></h2>}
     <div data-row className="archer-row flex flex-wrap items-center gap-3 border-b border-slate-100"><button type="button" style={{flex:"1 1 220px"}} className="person" aria-label={'Ver ficha de '+full(a.info)} onClick={()=>view(structuredClone(a))}>
     <span><strong>{full(a.info)}</strong><small>{(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])} · {a.info.Perfil}</small></span>
     <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div></Fragment>)}</PaginatedList>

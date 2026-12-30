@@ -17,6 +17,7 @@ import EventResults from './ResultsOverview'
 import {minimumMark,genderGroup,reference} from './eventResults'
 import './sports.css'
 import PaginatedList from '../Pagination'
+import Tabs from '../Tabs'
 
 const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
 const options=(values:string[])=>values.map(x=><option key={x}>{x}</option>)
@@ -98,6 +99,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  const [distance,select]=useState(()=>distances.includes('30 m')?'30 m':distances[0])
  const [divisionDistances,setDivisionDistances]=useState(new Map<string,string>())
  const [q,search]=useState('')
+ const [tab,show]=useState<'datos'|'minimos'|'convocados'>('datos')
  const coaches=readCoaches().filter(c=>!c.inactive||c.id===initial.coach)
  const patch=(values:Partial<Meet>)=>set({...e,...values})
  const rows=new Map(e.rows.map(r=>[r.id,r]))
@@ -115,7 +117,13 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  const division=(a:Archer)=>sportsDivision(a.info,year,ranges)
  const ordered=byDivision(list,year,ranges,true)
  const filtered=ordered.filter(a=>name(a).toLowerCase().includes(q.toLowerCase().trim()))
- return <form onSubmit={async ev=>{
+ // Un campo obligatorio puede estar en otra pestaña: se abre para que se vea el aviso.
+ return <form className="meet-form" onInvalidCapture={ev=>{
+   const field=ev.target as HTMLInputElement,where=field.closest('section')
+   if(!where?.hidden)return
+   show(where.dataset.tab as typeof tab)
+   requestAnimationFrame(()=>field.reportValidity())
+  }} onSubmit={async ev=>{
    ev.preventDefault()
    if(!e.title.trim()||!e.site.trim())return void fail('Completa nombre y sede.')
    if([e.minimum,...Object.values(e.divisionMinimums??{}).flatMap(pair=>Object.values(pair))].some(v=>v?.trim()&&minimumMark(v)===undefined))return void fail('La marca mínima debe ser una cantidad entera de puntos, mayor o igual a cero.')
@@ -124,7 +132,8 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    save({...e,title:e.title.trim(),site:e.site.trim()})
  }}>
   <h1>{initial.title?'Editar':e.kind==='Control'?'Nuevo':'Nueva'} {title}</h1>
-  <section className="meetFields">
+  <Tabs label="Secciones del evento" value={tab} pick={show} options={[['datos','Datos'],['minimos','Puntajes mínimos'],['convocados','Convocados ('+e.rows.length+')']]}/>
+  <section className="meetFields" data-tab="datos" hidden={tab!=='datos'}>
    <label>Nombre del evento<input required value={e.title} onChange={v=>patch({title:v.target.value})}/></label>
    <label>Fecha<DateField required value={e.day} onChange={v=>patch({day:v.target.value})}/></label>
    <label>Hora<input type="time" value={e.time} onChange={v=>patch({time:v.target.value})}/></label>
@@ -134,28 +143,22 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
     <option value="">Sin asignar</option>{coaches.map(c=><option key={c.id} value={c.id}>{c.info.Nombre} {c.info.Apellidos}</option>)}
    </select></label>
   </section>
-  <section>
-   <h2>Puntajes mínimos por división</h2>
-   <small>Divisiones según la edad en {year}. Cada casilla vacía usa el mínimo general. Sin mínimo general queda sin referencia. Los puntajes bajos se pueden guardar.</small>
-   <div className="meetFields my-3">
+  <section data-tab="minimos" hidden={tab!=='minimos'}>
+   <small>Divisiones según la edad en {year}. Una casilla vacía usa el mínimo general.</small>
+   <div className="meetFields generalMinimum">
     <label>Mínimo general (opcional)<input type="number" min="0" step="1" value={e.minimum??''} onChange={v=>patch({minimum:v.target.value})}/></label>
    </div>
    <div className="divisionMinimums">
-    {[...ranges].sort((a,b)=>a.min-b.min).map(({name:d})=><fieldset key={d}>
-     <legend>{d}</legend>
-     {(['Masculino','Femenino'] as const).map(g=><label key={g}>
-      <strong>{g==='Masculino'?'Hombres':'Mujeres'}</strong>
-      <span>Puntaje mínimo</span>
-      <input type="number" min="0" step="1"
+    <b>División</b><b>Hombres</b><b>Mujeres</b>
+    {[...ranges].sort((a,b)=>a.min-b.min).map(({name:d})=><Fragment key={d}>
+     <strong>{d}</strong>
+     {(['Masculino','Femenino'] as const).map(g=><input key={g} type="number" min="0" step="1"
        aria-label={'Puntaje mínimo '+(g==='Masculino'?'hombres':'mujeres')+' '+d} placeholder={e.minimum||'—'}
-       value={e.divisionMinimums?.[d]?.[g]??''} onChange={v=>patch({divisionMinimums:{...e.divisionMinimums,[d]:{...e.divisionMinimums?.[d],[g]:v.target.value}}})}/>
-     </label>)}
-    </fieldset>)}
+       value={e.divisionMinimums?.[d]?.[g]??''} onChange={v=>patch({divisionMinimums:{...e.divisionMinimums,[d]:{...e.divisionMinimums?.[d],[g]:v.target.value}}})}/>)}
+    </Fragment>)}
    </div>
-   <small className="mt-3">Se usa el género de la ficha. Si falta, solo se aplica el mínimo general.</small>
   </section>
-  <section>
-   <h2>Convocados</h2>
+  <section data-tab="convocados" hidden={tab!=='convocados'}>
    <div className="filters">
     <button className="soft" type="button" disabled={!list.length} onClick={()=>patch({rows:ordered.map(a=>rows.get(a.id)??fresh(a))})}>Convocar a todos</button>
     <select aria-label="Distancia común" value={distance} onChange={v=>select(v.target.value)}>{options(distances)}</select>
@@ -163,8 +166,6 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
      if(!e.rows.some(scored)||await ask('¿Cambiar la distancia también en los resultados capturados?'))patch({rows:e.rows.map(r=>({...r,distance}))})
     }}>Aplicar distancia a todos</button>
    </div>
-   <small>Deja los puntos vacíos si aún no ha tirado. Ajusta el máximo según la prueba.</small>
-   <small>Orden por división de edad en {year}; nombres en orden alfabético dentro de cada división.</small>
    <div className="filters"><input aria-label="Buscar arquero" type="search" placeholder="Buscar arquero" value={q} onChange={v=>search(v.target.value)}/></div>
    {!list.length&&<small>Registra arqueros en Academia para convocarlos. Puedes guardar la fecha primero.</small>}
    {!filtered.length&&!!list.length&&<small>Sin coincidencias.</small>}
@@ -175,24 +176,21 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
     const selected=e.rows.filter(row=>groupIds.has(row.id))
     const groupDistance=divisionDistances.get(groupKey)??distance
     return <Fragment key={a.id}>
-     {(index===0||division(page[index-1])!==group)&&<div className="mt-5 rounded-lg bg-blue-50 px-4 py-3 text-blue-900">
-      <h3 className="font-semibold">{group} <span className="text-sm font-normal">· {filtered.filter(x=>division(x)===group).length} alumnos visibles · {selected.length} convocados · {year}</span></h3>
-      <div className="filters mt-3">
-       <label>Distancia para {group}<select className="ml-2" aria-label={'Distancia para '+group} value={groupDistance} onChange={ev=>setDivisionDistances(new Map(divisionDistances).set(groupKey,ev.target.value))}>{options(distances)}</select></label>
+     {(index===0||division(page[index-1])!==group)&&<div className="convocadosGroup">
+      <h3>{group} <span>{selected.length} de {filtered.filter(x=>division(x)===group).length} convocados</span></h3>
+       <select aria-label={'Distancia para '+group} value={groupDistance} onChange={ev=>setDivisionDistances(new Map(divisionDistances).set(groupKey,ev.target.value))}>{options(distances)}</select>
        <button type="button" className="soft" disabled={!selected.length} onClick={async()=>{
         const changed=selected.filter(row=>row.distance!==groupDistance)
         if(!changed.length)return
         if(changed.some(row=>scored(row)||row.place)&&!await ask('¿Aplicar '+groupDistance+' a los '+selected.length+' convocados de '+group+'? Hay resultados capturados; se conservarán sus puntos y lugares.'))return
         patch({rows:withDivisionDistance(e.rows,list,year,ranges,group,groupDistance)})
-       }}>Aplicar a convocados de {group}</button>
-      </div>
-      <small>Se aplica a todos los convocados de esta división, incluso si están ocultos por la búsqueda, y a quienes convoques después. Guarda el evento para conservar los cambios.</small>
+       }}>Aplicar distancia</button>
      </div>}
      {(index===0||division(page[index-1])!==group||genderGroup(page[index-1].info)!==genderGroup(a.info))&&
-      <h4 className="mt-4 mb-2 font-semibold">{genderGroup(a.info)} · Mínimo: {reference(e,group,a.info)??'sin referencia'}</h4>}
-     <div className="border-t border-slate-200 py-4">
-     <label className="flex items-center gap-3 font-medium"><input type="checkbox" className="size-5" checked={!!r} onChange={()=>toggle(a)}/>{name(a)}</label>
-     {r&&<div className="meetFields mt-3">
+      <h4 className="convocadosGender">{genderGroup(a.info)} · Mínimo: {reference(e,group,a.info)??'sin referencia'}</h4>}
+     <div className="convocado">
+     <label className="convocadoName"><input type="checkbox" className="size-5" checked={!!r} onChange={()=>toggle(a)}/>{name(a)}</label>
+     {r&&<div className="convocadoData">
       <label>Modalidad<select value={r.mode} onChange={v=>change(a.id,{mode:v.target.value})}>{options(modes)}</select></label>
       <label>Distancia<select value={r.distance} onChange={v=>change(a.id,{distance:v.target.value})}>{options([...new Set([...distances,r.distance])])}</select></label>
       <label>Puntos<input type="number" min="0" max={r.max} value={r.score} onChange={v=>change(a.id,{score:v.target.value})}/></label>

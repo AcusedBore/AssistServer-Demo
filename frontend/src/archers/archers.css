@@ -37,3 +37,7 @@
 .divisions button[aria-pressed="true"]{background:#3454c5;color:#fff}
 .divisions button[aria-pressed="true"] b{color:#fff}
 @media(max-width:760px){.divisions{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Encabezado de cada división dentro de la lista. */
+#arqueros .division-head{display:flex;align-items:center;gap:8px;margin:0;padding:0 10px;line-height:20px;border-radius:8px;background:#eef2fb;color:#1d2939;font-size:13px;font-weight:700}
+#arqueros .division-head span{color:#51677b;font-size:12px;font-weight:600}

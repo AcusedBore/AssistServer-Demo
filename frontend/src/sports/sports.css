@@ -9,9 +9,27 @@
 .sports tr.below-minimum td{background:#fff1f2;color:#881337;border-bottom-color:#fecdd3}
 .sports tr.below-minimum td:first-child{border-left:4px solid #e11d48}
 
-.sports .divisionMinimums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:18px}
-.sports .divisionMinimums fieldset{min-width:0;border:1px solid #cbd5e1;border-radius:12px;padding:8px 16px 16px}
-.sports .divisionMinimums legend{padding:0 6px;font-size:1.1rem;font-weight:700;color:#1e40af}
-.sports .divisionMinimums label{display:block}
-.sports .divisionMinimums label+label{margin-top:14px}
-.sports .divisionMinimums span{display:block;font-size:.875rem;color:#475569;margin:3px 0}
+/* La lista: el texto toma su espacio y los botones bajan si no caben. */
+.sports .person>span:first-child{flex:1 1 240px}
+
+/* Editar evento: una pestaña a la vez y renglones compactos. */
+.sports .meet-form>section[hidden]{display:none}
+.sports .meet-form .shop-tabs{width:100%;max-width:none;margin:0}
+.sports .generalMinimum{grid-template-columns:minmax(0,220px);margin:12px 0}
+.sports .divisionMinimums{display:grid;grid-template-columns:minmax(70px,1fr) repeat(2,minmax(0,160px));align-items:center;gap:8px 14px;max-width:460px}
+.sports .divisionMinimums b{font-size:13px;color:#51677b}
+.sports .divisionMinimums input{width:100%;min-width:0;text-align:center}
+.sports .convocadosGroup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding:8px 12px;border-radius:10px;background:#eef2fb}
+.sports .convocadosGroup h3{flex:1;margin:0;font-weight:700;color:#1d2939}
+.sports .convocadosGroup h3 span{margin-left:8px;font-size:13px;font-weight:500;color:#51677b}
+.sports .convocadosGender{margin:8px 0 0;font-size:13px;font-weight:600;color:#51677b}
+.sports .convocado{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 4px;border-bottom:1px solid #edf1f6}
+.sports .meet-form .convocadoName{flex:1 1 180px;flex-direction:row;align-items:center;gap:10px;font-size:15px;font-weight:600}
+.sports .convocadoName input{width:20px;height:20px;flex:none}
+.sports .convocadoData{display:flex;flex-wrap:wrap;gap:8px}
+.sports .meet-form .convocadoData label{gap:2px;font-size:12px;color:#51677b}
+.sports .meet-form .convocadoData :is(input,select){height:38px;min-height:0;padding-block:4px}
+.sports .convocadoData input{width:80px}
+.popup.form-popup:has(.meet-form){padding-bottom:0}
+.sports .meet-form>footer{margin:0;padding:12px 0 16px;display:flex;gap:10px;z-index:2}
+.sports .convocadoData label:first-child select{width:180px}
