@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pageWindow} from '../src/pageWindow.ts'
+import {fitCount,pageWindow} from '../src/pageWindow.ts'
 import {byDivision,sportsDivision} from '../src/sports/divisions.ts'
 
 test('permite recorrer más de 100 registros sin omitir ni repetir ninguno',()=>{
@@ -47,4 +47,17 @@ test('el orden por categorías se conserva entre páginas y al cambiar el año d
  assert.equal(sportsDivision(ordered[16].info,2027,ranges),'Sub-18')
  assert.equal(ordered[0].info.Nombre,'Persona 08')
  assert.deepEqual(people,before)
+})
+
+test('cabe en la pantalla: solo las filas que entran, nunca menos de cinco',()=>{
+ assert.equal(fitCount(460,46),10)
+ assert.equal(fitCount(500,46),10)
+ assert.equal(fitCount(90,46),5)
+ assert.equal(fitCount(400,0),10)
+})
+
+test('tamaño automático usa las filas que caben',()=>{
+ assert.equal(pageWindow(23,1,0,14).size,14)
+ assert.equal(pageWindow(23,2,0,14).start,15)
+ assert.equal(pageWindow(23,1,25,14).size,25)
 })

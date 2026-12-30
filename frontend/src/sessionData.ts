@@ -16,7 +16,7 @@ export function assertDataReady(keys:Resource[]){
 
 export function pageResources(page:string):Resource[]{
  if(page==='usuarios')return []
- if(page==='entrenadores'||page==='configuracion'||page==='calendario'||page==='inventario'||page==='tienda')return ['docs']
+ if(page==='entrenadores'||page==='configuracion'||page==='calendario'||page==='inventario'||page==='tienda'||page==='productos')return ['docs']
  if(page==='importar')return ['archers']
  if(page==='arqueros')return ['archers','docs','grants']
  return ['archers','docs']

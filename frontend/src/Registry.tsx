@@ -1,7 +1,9 @@
-import {fail} from './popup'
+import {ask,fail} from './popup'
+import Modal from './Modal'
+import DateField from './DateField'
 import {meets} from './sports/model'
-import {useState,useEffect} from 'react'
-import {Actions,Status,currentRole,canVisit,canEditPeople} from './Actions'
+import {useState,useEffect,useRef} from 'react'
+import {Actions,Status,currentRole,canVisit,canEditEvents} from './Actions'
 import {records,storeKey,roles,type Entry} from './records'
 import {dateKey} from './attendance'
 import {commit} from './cloud'
@@ -20,6 +22,10 @@ export default function Registry({users}:{users:boolean}){
  const [draft,edit]=useState<RecordItem>()
  const [,refresh]=useState(0)
  const [query,search]=useState('')
+ // Un clic fuera o Esc no debe tirar lo capturado sin preguntar.
+ const dirty=useRef(false)
+ useEffect(()=>{dirty.current=false},[draft])
+ const leave=async()=>{if(!dirty.current||await ask('¿Descartar los cambios sin guardar?'))edit(undefined)}
  useEffect(()=>{
   if(users)return
   const timer=setInterval(()=>refresh(n=>n+1),60000)
@@ -37,15 +43,15 @@ export default function Registry({users}:{users:boolean}){
  const group=users?'users':'events'
  const items=users?records<RecordItem>(group).filter(x=>!!x.inactive===inactive).sort((a,b)=>a.day.localeCompare(b.day)):[]
  const role=currentRole()
- const editable=canEditPeople()
+ const editable=canEditEvents()
  if(users&&!canVisit('usuarios'))return <p>Acceso restringido.</p>
  const assignable=role==='Administrador'?['Entrenador']:roles.slice(1)
  return <main className="directory" id={users?'usuarios':'calendario'}>
   <div className="heading"><h1>{users?'Usuarios':'Eventos'}</h1>
-   {editable&&!draft&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario':'Nuevo evento'}</button>}
+   {editable&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',detail:'',day:dateKey(now),role:'Entrenador'})}>{users?'Agregar usuario':'Nuevo evento'}</button>}
   </div>
   <small>{users?'Registrar un perfil no crea una cuenta de acceso.':'La búsqueda incluye eventos pasados. Los controles y competencias se administran desde Evaluación.'}</small>
-  {editable&&draft?<section><form className="flex flex-col gap-4" onSubmit={e=>{
+  {editable&&draft&&<Modal title={draft.title?'Editar '+(users?'usuario':'evento'):users?'Agregar usuario':'Nuevo evento'} close={()=>void leave()}><form onInput={()=>dirty.current=true} onSubmit={e=>{
    e.preventDefault()
    const values=new FormData(e.currentTarget)
    const item={...draft,...Object.fromEntries(values),title:String(values.get('title')).trim()}
@@ -61,10 +67,11 @@ export default function Registry({users}:{users:boolean}){
   }}>
    <label>Nombre <input required name="title" defaultValue={draft.title}/></label>
    {users?<label>Rol <select name="role" defaultValue={draft.role}>{assignable.map(r=><option key={r}>{r}</option>)}</select></label>:
-    <label>Fecha <input required type="date" name="day" defaultValue={draft.day}/></label>}
+    <label>Fecha <DateField required name="day" defaultValue={draft.day}/></label>}
    <label>{users?'Correo':'Lugar y hora'} <input type={users?'email':'text'} name="detail" defaultValue={draft.detail}/></label>
-   <footer><button className="soft" type="button" onClick={()=>edit(undefined)}>Cancelar</button><button className="primary">Guardar</button></footer>
-  </form></section>:<section>
+   <footer className="actions"><button className="soft" type="button" onClick={()=>void leave()}>Cancelar</button><button className="primary">Guardar</button></footer>
+  </form></Modal>}
+  <section>
    {!users&&<>
     <div className="filters">
      <input type="search" aria-label="Buscar eventos" placeholder="Buscar por nombre, tipo, lugar o fecha" value={query} onChange={e=>search(e.target.value)}/>
@@ -95,6 +102,6 @@ export default function Registry({users}:{users:boolean}){
     </>}
    </div>)}</PaginatedList>}
    {users&&!items.length&&<p className="empty">Sin registros.</p>}
-  </section>}
+  </section>
  </main>
 }

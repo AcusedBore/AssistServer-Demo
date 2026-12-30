@@ -2,7 +2,7 @@ import {fail,flight} from './popup'
 import {Shot} from './PopupHost'
 import {useState,useRef} from 'react'
 import {hasPage} from './features'
-import {apply,prepare,rights,canVisitPage,storeKey,type Group,type Entry} from './records'
+import {apply,prepare,rights,canChange,canVisitPage,storeKey,type Group,type Entry} from './records'
 import {commit} from './cloud'
 import {store} from './memory'
 import {read} from './archers/model'
@@ -20,7 +20,8 @@ const db:Storage={
 let role=''
 export const setRole=(next:string)=>{role=next}
 export const currentRole=()=>role
-export const canEditPeople=()=>rights(currentRole()).toggle
+export const canEditPeople=()=>rights(currentRole()).archers
+export const canEditEvents=()=>rights(currentRole()).events
 export function Status({inactive,set}:{inactive:boolean,set:(n:boolean)=>void}){
  return <select aria-label="Estado" value={inactive?'1':'0'} onChange={e=>set(e.target.value==='1')}><option value="0">Activos</option><option value="1">Inactivos</option></select>
 }
@@ -46,7 +47,7 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
    set({toggle,plan});type('');fire(false);ref.current?.showModal()
   }catch{fail('No se pudo comprobar el registro. Recarga antes de continuar.')}
  }
- if(!access.toggle||(!reversible&&!access.remove))return null
+ if(!canChange(currentRole(),group)||(!reversible&&!access.remove))return null
  return <div className="flex flex-wrap items-center gap-3 text-sm">
   {reversible&&<button className="py-2 text-blue-800" type="button" onClick={()=>open(true)}>{action}</button>}
   {access.remove&&<button type="button" className="py-2 text-red-700" onClick={()=>open(false)}>Eliminar</button>}

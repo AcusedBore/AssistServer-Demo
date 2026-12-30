@@ -1,4 +1,5 @@
 // Vista general del perfil Consulta: todo lo de la academia, sin un solo botón que cambie datos.
+import DateField from './DateField'
 import {useEffect,useState,type ReactNode} from 'react'
 import {api} from './api'
 import {academy} from './academy'
@@ -168,7 +169,7 @@ function Attendance(){
  const days=recordedDays(Array.from({length:store.length},(_,i)=>store.key(i)!),base).filter(d=>store.getItem(keyFor(d))!=='[]')
  return <>
   <section>
-   <label>Día <input type="date" value={day} max={today} onChange={e=>{if(e.target.value)pick(e.target.value)}}/></label>
+   <label>Día <DateField required value={day} max={today} onChange={e=>{if(e.target.value)pick(e.target.value)}}/></label>
    <p className="my-3"><b className="text-4xl font-semibold">{yes.length}/{total}</b> asistencias</p>
    <h2>Asistieron ({yes.length})</h2>
    <div className="max-h-96 overflow-auto"><Table empty="Nadie registrado este día." head={['Arquero','Lugar']}
@@ -193,7 +194,7 @@ function Money(){
  const names=new Map(read().map(a=>[a.id,full(a.info)]))
  const moves=payments().filter(p=>p.month===month).sort((a,b)=>b.date.localeCompare(a.date))
  return <>
-  <section><label>Periodo <input type="month" value={month} onChange={e=>{if(e.target.value)period(e.target.value)}}/></label></section>
+  <section><label>Periodo <DateField required type="month" value={month} onChange={e=>{if(e.target.value)period(e.target.value)}}/></label></section>
   <Tiles items={[['Cobrado del mes',money(collected)],['Falta por cobrar',money(owed),debtors+' arqueros deben']]}/>
   <section>
    <h2>Mensualidades</h2>
@@ -209,7 +210,7 @@ function Money(){
 }
 
 type User={id:string,name:string,email:string,role:string}
-const roleNames:Record<string,string>={owner:'Dueño',admin:'Administrador',coach:'Entrenador',viewer:'Consulta'}
+const roleNames:Record<string,string>={owner:'Dueño',admin:'Administrador',coach:'Entrenador',seller:'Tienda',viewer:'Consulta'}
 function Rest(){
  const [users,set]=useState<User[]>([])
  const [problem,tell]=useState('')
@@ -254,7 +255,7 @@ function Stores(){
   return <section>
    <h2>{title} ({items.length})</h2>
    <div className="max-h-[32rem] overflow-auto"><Table empty="Nada registrado." head={['ID','Nombre','Categoría','Cantidad','Precio','Datos extra']}
-    rows={items.map(x=>[x.code,x.name,x.category||'—',x.quantity,money(x.price),x.extra.map(e=>(e.label||'Dato')+': '+e.value).join(' · ')||'—'])}/></div>
+    rows={items.map(x=>[x.code,x.name,x.category||'—',x.unlimited?'—':x.quantity,money(x.price),x.extra.map(e=>(e.label||'Dato')+': '+e.value).join(' · ')||'—'])}/></div>
   </section>
  }
  return <>
@@ -264,7 +265,7 @@ function Stores(){
   {has('cuentas')&&<Debts owner={false} readOnly/>}
   {has('reporte')&&<MonthReport/>}
   <section>
-   <div className="heading"><h2>Ventas del {shortDay(day)}</h2><label>Día <input type="date" value={day} onChange={e=>{if(e.target.value)show(e.target.value)}}/></label></div>
+   <div className="heading"><h2>Ventas del {shortDay(day)}</h2><label>Día <DateField required value={day} onChange={e=>{if(e.target.value)show(e.target.value)}}/></label></div>
    <SalesDay day={day}/>
   </section>
   </>}

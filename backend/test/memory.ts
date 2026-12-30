@@ -12,7 +12,7 @@ async function start(){
  await store.addAccount(null,'superadmin','Superadmin de práctica','super@practica.test',password)
  const root={id:(await db.query('SELECT id FROM central.accounts'))[0].id,role:'superadmin' as const,name:'',academyId:null,acting:null}
  const academy=await store.createAcademy(root,'Academia de práctica')
- for(const [role,name] of [['owner','Dueño'],['admin','Administrador'],['coach','Entrenador'],['viewer','Consulta']] as const)
+ for(const [role,name] of [['owner','Dueño'],['admin','Administrador'],['coach','Entrenador'],['seller','Tienda'],['viewer','Consulta']] as const)
   await store.addAccount(academy.id,role,name+' de práctica',role+'@practica.test',password)
  const app=await appFor(store,{origin:'http://localhost:5173',secureCookie:false})
  await app.listen(3000,'127.0.0.1')

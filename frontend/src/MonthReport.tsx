@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import DateField from './DateField'
 import {dateKey} from './attendance'
 import {fail} from './popup'
 import {monthReport} from './shop'
@@ -23,7 +24,7 @@ export default function MonthReport(){
  }
  return <section>
   <div className="heading"><h2>Reporte del mes</h2>
-   <div className="stock-actions"><label>Mes <input type="month" value={month} max={current} onChange={e=>{if(e.target.value)pick(e.target.value)}}/></label>
+   <div className="stock-actions"><label>Mes <DateField required type="month" value={month} max={current} onChange={e=>{if(e.target.value)pick(e.target.value)}}/></label>
     <button className="primary" disabled={busy} onClick={download}>{busy?'Generando…':'Descargar PDF'}</button></div>
   </div>
   <small>Ventas, descuentos, ganancia, abonos recibidos y quién debe.</small>

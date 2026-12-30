@@ -3,11 +3,11 @@ import {Buffer} from 'node:buffer'
 import {HttpError} from './errors.js'
 import {type Db,asAcademy} from './db.js'
 import {aad,blindIndex,derive,newKey,normalize,open,seal,unwrapKey,wrapKey,hashPassword,verifyPassword} from './crypto.js'
-import type {Role} from './permissions.js'
+import {allowedFor,type Role} from './permissions.js'
 import {defaultGrants,type Grant} from './grants.js'
 
 export type Academy={id:string,schema:string,name:string,active:boolean,key:Buffer,version:number}
-export type User={id:string,role:Role,name:string,academyId:string|null,acting:string|null}
+export type User={id:string,role:Role,name:string,academyId:string|null,acting:string|null,permissions?:string[]}
 export type ArcherData={info:Record<string,string>,kits:unknown[],primary:number}
 
 const sha=(token:string)=>createHash('sha256').update(token).digest()
@@ -38,12 +38,12 @@ export class Store{
  }
 
  // Cuentas y sesiones
- async addAccount(academyId:string|null,role:Role,name:string,email:string,password:string){
+ async addAccount(academyId:string|null,role:Role,name:string,email:string,password:string,permissions:string[]=[]){
   const id=randomUUID(),address=email.trim().toLowerCase()
   try{
-   await this.db.query(`INSERT INTO central.accounts(id,academy_id,role,name_enc,email_enc,email_index,password_hash)
-    VALUES($1,$2,$3,$4,$5,$6,$7)`,[id,academyId,role,seal(this.platform,1,name,this.account('name_enc',id)),
-    seal(this.platform,1,address,this.account('email_enc',id)),this.emailIndex(address),await hashPassword(password)])
+   await this.db.query(`INSERT INTO central.accounts(id,academy_id,role,name_enc,email_enc,email_index,password_hash,permissions)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)`,[id,academyId,role,seal(this.platform,1,name,this.account('name_enc',id)),
+    seal(this.platform,1,address,this.account('email_enc',id)),this.emailIndex(address),await hashPassword(password),JSON.stringify(permissions)])
   }catch(error){
    if(duplicate(error))throw new HttpError(409,'El correo ya existe')
    throw error
@@ -56,18 +56,21 @@ export class Store{
   if(!row)throw new HttpError(404,'Esa cuenta ya no existe')
   return row.role
  }
- async updateAccount(user:User,academyId:string,id:string,data:{name:string,email:string,role:Role,password?:string},token:string){
+ async updateAccount(user:User,academyId:string,id:string,data:{name:string,email:string,role:Role,password?:string,permissions?:string[]},token:string){
   const address=data.email.trim().toLowerCase(),before=await this.accountRole(academyId,id)
+  const [old]=await this.db.query('SELECT permissions FROM central.accounts WHERE id=$1',[id])
+  const permissions=allowedFor(data.role,data.permissions??old.permissions??[])
+  const changed=JSON.stringify(permissions)!==JSON.stringify(allowedFor(before,old.permissions??[]))
   try{
    await this.db.query(`UPDATE central.accounts SET role=$2,name_enc=$3,email_enc=$4,email_index=$5,
-    password_hash=COALESCE($6,password_hash) WHERE id=$1`,[id,data.role,seal(this.platform,1,data.name,this.account('name_enc',id)),
-    seal(this.platform,1,address,this.account('email_enc',id)),this.emailIndex(address),data.password?await hashPassword(data.password):null])
+    password_hash=COALESCE($6,password_hash),permissions=$7::jsonb WHERE id=$1`,[id,data.role,seal(this.platform,1,data.name,this.account('name_enc',id)),
+    seal(this.platform,1,address,this.account('email_enc',id)),this.emailIndex(address),data.password?await hashPassword(data.password):null,JSON.stringify(permissions)])
   }catch(error){
    if(duplicate(error))throw new HttpError(409,'El correo ya existe')
    throw error
   }
-  // Con contraseña o rol nuevos, los demás equipos tienen que volver a entrar.
-  if(data.password||data.role!==before)await this.db.query('DELETE FROM central.sessions WHERE account_id=$1 AND token_hash<>$2',[id,sha(token)])
+  // Con contraseña, rol o permisos nuevos, los demás equipos tienen que volver a entrar.
+  if(data.password||data.role!==before||changed)await this.db.query('DELETE FROM central.sessions WHERE account_id=$1 AND token_hash<>$2',[id,sha(token)])
   await this.audit(user,academyId,'usuario modificado')
  }
  async removeAccount(user:User,academyId:string,id:string){
@@ -78,8 +81,8 @@ export class Store{
  }
  async hasSuperadmin(){return (await this.db.query("SELECT 1 FROM central.accounts WHERE role='superadmin' LIMIT 1")).length>0}
  async users(academyId:string){
-  const rows=await this.db.query('SELECT id,role,name_enc,email_enc,active FROM central.accounts WHERE academy_id=$1',[academyId])
-  return rows.map(r=>({id:r.id,role:r.role,active:r.active,
+  const rows=await this.db.query('SELECT id,role,name_enc,email_enc,active,permissions FROM central.accounts WHERE academy_id=$1',[academyId])
+  return rows.map(r=>({id:r.id,role:r.role,active:r.active,permissions:allowedFor(r.role,r.permissions??[]),
    name:open(this.platform,r.name_enc,this.account('name_enc',r.id)),
    email:open(this.platform,r.email_enc,this.account('email_enc',r.id))}))
  }
@@ -108,8 +111,8 @@ export class Store{
    FROM central.accounts a LEFT JOIN central.academies c ON c.id=a.academy_id
    WHERE s.token_hash=$1 AND a.id=s.account_id AND a.active AND (a.academy_id IS NULL OR c.active)
     AND s.expires_at>now() AND s.last_seen_at>now()-interval '30 minutes'
-   RETURNING a.id,a.role,a.name_enc,a.academy_id,s.acting_academy`,[sha(token)])
-  return r?{id:r.id,role:r.role,academyId:r.academy_id,acting:r.acting_academy,
+   RETURNING a.id,a.role,a.name_enc,a.academy_id,a.permissions,s.acting_academy`,[sha(token)])
+  return r?{id:r.id,role:r.role,permissions:allowedFor(r.role,r.permissions??[]),academyId:r.academy_id,acting:r.acting_academy,
    name:open(this.platform,r.name_enc,this.account('name_enc',r.id))}:null
  }
  async logout(token:string){await this.db.query('DELETE FROM central.sessions WHERE token_hash=$1',[sha(token)])}
@@ -185,7 +188,7 @@ export class Store{
    academies.push({id:a.id,name:a.name,active:a.active,createdAt:new Date(row.created_at).toISOString(),
     archers:active.length,users:mine.reduce((sum,x)=>sum+x.total,0),lastLogin:last?new Date(last).toISOString():null})
   }
-  const roles=Object.fromEntries(['owner','admin','coach','viewer'].map(role=>[role,accounts.filter(x=>x.role===role).reduce((sum,x)=>sum+x.total,0)]))
+  const roles=Object.fromEntries(['owner','admin','coach','seller','viewer'].map(role=>[role,accounts.filter(x=>x.role===role).reduce((sum,x)=>sum+x.total,0)]))
   return {academies,roles,categories:[...categories].map(([name,total])=>({name,total}))}
  }
 

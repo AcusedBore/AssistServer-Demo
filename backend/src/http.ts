@@ -5,8 +5,8 @@ import {readFile,convertAll,targets,targetKeys,maxBytes,ImportError} from './imp
 import {HttpError} from './errors.js'
 import {canReadDoc,checkDoc,visibleDoc} from './docs.js'
 import {features,enabled} from './features.js'
-import {can,type Module as Area} from './permissions.js'
-import {visibleArcher} from './archerView.js'
+import {can,permissions,allowedFor,type Module as Area} from './permissions.js'
+import {visibleArcher,seesMoney,keepHidden} from './archerView.js'
 import type {Store,User} from './store.js'
 
 export type Options={origin:string,secureCookie:boolean,loginLimit?:number}
@@ -15,7 +15,8 @@ const email=z.string().trim().max(254).email()
 const name=z.string().trim().min(1).max(100)
 export const password=z.string().min(8).max(128)
 const credentials=z.object({email,password:z.string().min(1).max(128)}).strict()
-const account=z.object({name,email,password,role:z.enum(['owner','admin','coach','viewer'])}).strict()
+const account=z.object({name,email,password,role:z.enum(['owner','admin','coach','seller','viewer']),
+ permissions:z.array(z.enum(permissions)).max(permissions.length).optional()}).strict()
 const archer=z.object({
  id:z.string().uuid().optional(),
  info:z.record(z.string().max(60),z.string().max(2000))
@@ -79,7 +80,7 @@ export function handler(store:Store,options:Options){
  }
  async function allow(req:Request,area:Area,action:string){
   const user=await signedIn(req)
-  if(!can(user.role,area,action))throw new HttpError(403,'Forbidden')
+  if(!can(user.role,area,action,user.permissions))throw new HttpError(403,'Forbidden')
   return user
  }
  // La academia sale siempre de la sesión, nunca de la petición.
@@ -95,7 +96,7 @@ export function handler(store:Store,options:Options){
   const id=user.role==='superadmin'?user.acting:user.academyId
   const academy=id?await store.academy(id):null
   const off=academy?await disabled(academy):[]
-  return {id:user.id,name:user.name,role:user.role,medicalPrivacy:true,academy:academy?{id:academy.id,name:academy.name,...off.length?{off}:{}}:null}
+  return {id:user.id,name:user.name,role:user.role,medicalPrivacy:true,...user.permissions?.length?{permissions:user.permissions}:{},academy:academy?{id:academy.id,name:academy.name,...off.length?{off}:{}}:null}
  }
  async function disabled(academy:Parameters<Store['docs']>[0]){
   const value=(await store.docs(academy)).find(d=>d.key==='features.v1')?.value as {off?:string[]}|undefined
@@ -107,9 +108,15 @@ export function handler(store:Store,options:Options){
   if(!academy)throw new HttpError(404,'Not Found')
   return {user,academy}
  }
- async function plan(req:Request){
-  const {academy}=await inside(req,'archers','write')
+ // Importar sigue siendo del Administrador para arriba, aunque haya permiso de editar arqueros.
+ async function importer(req:Request){
+  const {user,academy}=await inside(req,'archers','write')
+  if(user.role==='coach')throw new HttpError(403,'Forbidden')
   await importing(academy)
+  return academy
+ }
+ async function plan(req:Request){
+  const academy=await importer(req)
   const {headers,rows,mapping,includeDuplicates}=parse(table,await json(req,20*1024*1024))
   const items=convertAll(headers,rows,mapping).map(item=>({...item,
    errors:item.errors.length||archer.safeParse(item.data).success?item.errors:['Hay un dato demasiado largo o no válido']}))
@@ -133,18 +140,18 @@ export function handler(store:Store,options:Options){
  // Los registros piden academia igual que lo demás; cada clave decide quién entra.
  const routes:Route[]=[
   ['GET','docs',200,async({req,url})=>{
-   const {user,academy}=await inside(req,'roster','read')
+   const {user,academy}=await inside(req,'docs','use')
    // Cada pantalla puede pedir solo sus registros: ?keys=payments,meets
    const keys=url.searchParams.get('keys')?.split(',')
-   return (await store.docs(academy)).filter(d=>canReadDoc(user.role,d.key)&&(!keys||keys.includes(d.key.split('.')[0]))).map(d=>({...d,value:visibleDoc(user.role,d.key,d.value)}))
+   return (await store.docs(academy)).filter(d=>canReadDoc(user.role,d.key,undefined,user.permissions)&&(!keys||keys.includes(d.key.split('.')[0]))).map(d=>({...d,value:visibleDoc(user.role,d.key,d.value)}))
   }],
   ['PUT','docs',200,async({req})=>{
-   const {user,academy}=await inside(req,'roster','read')
+   const {user,academy}=await inside(req,'docs','use')
    const {changes}=parse(docChanges,await json(req,5*1024*1024))
    const stored=await store.docs(academy)
    const value=(key:string)=>stored.find(d=>d.key===key)?.value as any
    const incoming=changes.find(c=>c.key==='accounts.v1')?.value
-   const rules={off:value('features.v1')?.off??[],employee:value('shop.v1')?.employee??0,
+   const rules={extra:user.permissions,off:value('features.v1')?.off??[],employee:value('shop.v1')?.employee??0,
     accounts:[...value('accounts.v1')??[],...Array.isArray(incoming)?incoming:[]]}
    return store.saveDocs(academy,changes,(key,before,after)=>checkDoc(user.role,key,before,after,undefined,rules))
   }],
@@ -229,10 +236,10 @@ export function handler(store:Store,options:Options){
    const input=parse(account,await json(req))
    // Solo el superadministrador nombra Dueños.
    if(input.role==='owner'&&user.role!=='superadmin')throw new HttpError(403,'Forbidden')
-   return store.addAccount(academy.id,input.role,input.name,input.email,input.password)
+   return store.addAccount(academy.id,input.role,input.name,input.email,input.password,allowedFor(input.role,input.permissions))
   }],
   ['POST','import/read',200,async({req,url})=>{
-   await importing((await inside(req,'archers','write')).academy)
+   await importer(req)
    if(!req.headers.get('content-type')?.includes('application/octet-stream'))throw new HttpError(400,'Envía el archivo')
    try{return {targets,sheets:await readFile(await bytes(req,maxBytes),url.searchParams.get('name')??'')}}
    catch(error){
@@ -264,16 +271,18 @@ export function handler(store:Store,options:Options){
   }],
   ['GET','archers',200,async({req})=>{
    const {user,academy}=await inside(req,'archers','read')
-   return (await store.archers(academy)).map(archer=>visibleArcher(user.role,archer))
+   return (await store.archers(academy)).map(archer=>visibleArcher(user.role,archer,user.permissions))
   }],
   ['POST','archers',201,async({req})=>{
-   const {academy}=await inside(req,'archers','write')
+   const {user,academy}=await inside(req,'archers','write')
    const {id,...data}=parse(archer,await json(req))
+   if(!seesMoney(user.role,user.permissions))data.info=keepHidden(data.info)
    return store.addArcher(academy,data,id)
   }],
   ['PUT','archers/:id',200,async({req,id})=>{
-   const {academy}=await inside(req,'archers','write')
+   const {user,academy}=await inside(req,'archers','write')
    const {id:_,...data}=parse(archer,await json(req))
+   if(!seesMoney(user.role,user.permissions))data.info=keepHidden(data.info,(await store.archers(academy)).find(a=>a.id===id)?.info)
    return store.updateArcher(academy,uuid(id),data)
   }],
   ['PATCH','archers/:id/active',200,async({req,id})=>{

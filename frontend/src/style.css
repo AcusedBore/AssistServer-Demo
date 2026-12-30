@@ -71,3 +71,25 @@ input::-webkit-date-and-time-value{min-height:1.5em;margin:0;text-align:left}
 .directory .pair>label{min-width:0}
 /* La lista se dibuja igual que la fecha para que midan lo mismo también en iPhone. */
 .directory .pair select{-webkit-appearance:none;appearance:none;padding-right:32px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2320344a' stroke-width='1.8'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
+
+/* Listas de opciones con el estilo de ARCM. Donde el navegador no lo permite (iPhone, por ejemplo) queda la del sistema. */
+@supports (appearance:base-select){
+ select,::picker(select){appearance:base-select}
+ select:not([multiple]){display:inline-flex!important;align-items:center;justify-content:space-between;gap:10px;min-height:0;line-height:1.35;white-space:nowrap}
+ .directory .pair select{appearance:base-select;padding-right:12px;background:white}
+ select::picker-icon{content:'';flex:none;width:7px;height:7px;margin:0 2px 3px auto;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg;transition:rotate .2s,translate .2s}
+ select:open::picker-icon{rotate:225deg;translate:0 3px}
+ ::picker(select){margin-block:6px;padding:6px;max-height:min(320px,60vh);overflow-y:auto;background:white;color:#20344a;border:1px solid #dce4ef;border-radius:14px;box-shadow:0 14px 34px #1d293926}
+ select option{display:flex;align-items:center;gap:10px;min-height:38px;padding:8px 12px;border-radius:9px;font-size:15px;cursor:pointer;outline:0}
+ select option::checkmark{order:1;margin-left:auto;font-size:13px}
+ select option:hover,select option:focus-visible{background:#eef3fc}
+ select option:checked{background:#344fbd;color:white}
+}
+.suggest{display:flex;flex-direction:column;gap:6px}
+.suggest>div{display:flex;flex-wrap:wrap;gap:6px}
+.suggest button{padding:5px 13px;border:1px solid #d5deea;border-radius:999px;background:white;font-size:14px;color:#3b5068}
+.suggest button:hover,.suggest button[aria-pressed=true]{border-color:#344fbd;background:#eef3fc;color:#20344a}
+
+/* Asistencia: una columna en celular; en pantallas anchas tres tarjetas y la lista debajo. */
+.roll-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+@media(min-width:1280px){.roll-grid{grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,5fr)}.roll-grid>:nth-child(n+4){grid-column:1/-1}}

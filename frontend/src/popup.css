@@ -57,3 +57,38 @@
  100%{transform:translate(284px,108px) rotate(48deg)}
 }
 @media(prefers-reduced-motion:reduce){.shot *{animation:none!important}}
+
+.popup.form-popup{width:min(26rem,calc(100vw - 24px));max-height:92dvh;overflow:auto}
+.form-popup h2{justify-content:center}
+.form-popup form{display:flex;flex-direction:column;gap:12px;text-align:left;margin-top:8px}
+.form-popup label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.form-popup .owed{text-align:center;color:#51677b}
+.form-popup .owed strong{display:block;font-size:32px;color:#1d2939;font-variant-numeric:tabular-nums}
+.form-popup .amount{width:100%;height:56px;border:1px solid #ccd6e1;border-radius:12px;padding:0 14px;font-size:28px;text-align:center}
+.form-popup .chips{justify-content:center;padding:0}
+.form-popup .chips button{padding:7px 14px;font-weight:400}
+.form-popup .chips button[aria-pressed=true]{background:#344fbd}
+.form-popup .after{text-align:center;margin:0;color:#51677b}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 2px 4px}
+.chips button{flex:none;padding:7px 16px;border:1px solid #d5deea;border-radius:999px;font-size:14px;color:#3b5068;transition:background .2s,color .2s,border-color .2s}
+.chips button:hover{border-color:#344fbd}
+.chips button[aria-pressed=true]{background:#344fbd;border-color:#344fbd;color:white}
+.popup.form-popup.wide{width:min(62rem,calc(100vw - 24px))}
+.form-popup.wide form>h1{display:none}
+.form-popup.wide form>section{padding:14px;text-align:left}
+
+/* Permisos especiales de una cuenta: una casilla por renglón. */
+.popup .permissions{display:flex;flex-direction:column;gap:2px;margin:0;padding:8px 12px;border:1px solid #dce6ec;border-radius:12px;text-align:left}
+.popup .permissions legend{padding:0 4px;font-size:13px;font-weight:600;color:#51677b}
+.popup .permissions label{display:flex;flex-direction:row;align-items:flex-start;gap:10px;margin:0;padding:6px 0;cursor:pointer}
+.popup .permissions input{width:18px;height:18px;margin:2px 0 0;flex:none}
+.popup .permissions small{display:block;font-weight:400}
+/* La cuenta se ve completa: datos en dos columnas y permisos compactos. */
+.popup.form-popup:has(.account-form){width:min(44rem,calc(100vw - 24px))}
+@media(min-width:620px){
+ .popup .account-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-items:start}
+ .popup .account-form>:is(small,.permissions,.actions,footer){grid-column:1/-1}
+ .popup .permissions label{padding:3px 0;align-items:center}
+ .popup .permissions label>span{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+ .popup .permissions input{margin:0}
+}

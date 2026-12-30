@@ -20,7 +20,7 @@ import Sports from './sports/Sports'
 
 import Coaches, { readCoaches } from './Coaches'
 import Roll from './Roll'
-import {Inventory,Shop} from './StockPages'
+import {Inventory,Products,Shop} from './StockPages'
 import WeekChart from './WeekChart'
 import Birthdays from './Birthdays'
 import Archers from './archers/Archers'
@@ -34,7 +34,9 @@ import {createPortal} from 'react-dom'
 import { offset, summarize, dateKey, visitsOn, tally } from './attendance'
 import { events } from './demo'
 import './style.css'
+import './outsideClick'
 import './inicio.css'
+import './fit.css'
 
 const format = (day: Date, options: Intl.DateTimeFormatOptions) =>
   day.toLocaleDateString('es-MX', options)
@@ -89,13 +91,14 @@ function App(){
  },[])
  useEffect(()=>{document.getElementById(hash.slice(1))?.scrollIntoView?.()},[hash])
  useEffect(()=>{
-  if(!canVisit(hash.slice(1)))location.replace(canVisit('inicio')?'#inicio':canVisit('vista')?'#vista':'#asistencia')
+  const home=['inicio','vista','tienda','asistencia'].find(canVisit)
+  if(!canVisit(hash.slice(1))&&home)location.replace('#'+home)
  },[hash])
  const [,refresh]=useState(0)
  const screen=useScreen(hash.slice(1),canVisit(hash.slice(1)))
  useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('storage',update);return ()=>window.removeEventListener('storage',update)},[])
  try{read();readCoaches();for(let i=0;i<14;i++)visitsOn(dateKey(offset(new Date(),-i)))}catch{return <p>No se pudo leer el directorio. Recarga la página.</p>}
- if(!canVisit(hash.slice(1)))return null
+ if(!canVisit(hash.slice(1)))return ['inicio','vista','tienda','asistencia'].some(canVisit)?null:<p className="p-6">Tu perfil no tiene pantallas disponibles en esta academia.</p>
  const host=document.getElementById('page-actions')
  if(!screen.ready)return <main className="p-6">{screen.problem?<><p role="alert">{screen.problem}</p><button className="mt-3 font-medium text-blue-800" onClick={screen.reload}>Reintentar</button></>:<p>Cargando…</p>}</main>
  return <>
@@ -113,6 +116,7 @@ function Screen({hash}:{hash:string}){
  if(hash==='#usuarios')return <Accounts/>
  if(hash==='#inventario')return <Inventory/>
  if(hash==='#tienda')return <Shop/>
+ if(hash==='#productos')return <Products/>
  if(hash==='#importar')return <Import/>
  if(hash==='#calendario')return <Registry key={hash} users={false}/>
  if(hash==='#entrenadores')return <Coaches/>

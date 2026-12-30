@@ -5,16 +5,41 @@ import {base} from './scope.ts'
 import {store} from './memory.ts'
 export {base}
 export const roles=['Superadministrador','Dueño','Administrador','Entrenador']
-export const rights=(role:string)=>({
- billing:['Superadministrador','Dueño','Administrador'].includes(role),
- // Resúmenes de dinero y cambios a lo que se debe; el Administrador solo registra pagos.
- finance:roles.slice(0,2).includes(role),
- remove:roles.slice(0,2).includes(role),
- toggle:roles.slice(0,3).includes(role)
-})
+// Permisos especiales que se suman al perfil. Las mismas claves que en el servidor, que es quien decide.
+export const permissions=[
+ ['vender','Vender en la tienda','Cobrar ventas y ver las del día.',['coach']],
+ ['cuentas','Cuentas por cobrar','Vender a cuenta y anotar abonos.',['coach','seller']],
+ ['inventario','Inventario','Agregar y editar productos y cosas de la academia.',['coach','seller']],
+ ['mensualidades','Mensualidades','Ver cuotas y registrar pagos.',['coach']],
+ ['arqueros','Arqueros','Agregar y editar fichas.',['coach']],
+ ['eventos','Eventos y competencias','Crear, editar y cerrar eventos, controles y competencias.',['coach']],
+ ['finanzas','Dinero y reportes','Resúmenes, costos, anular pagos y ventas, como el Dueño.',['admin']]
+] as const
+export const permissionsFor=(role:string)=>permissions.filter(p=>(p[3] as readonly string[]).includes(role))
+let extra:readonly string[]=[]
+export const setExtra=(next:readonly string[])=>{extra=next}
+const may=(permission:string)=>extra.includes(permission)
+
+export function rights(role:string){
+ const owner=roles.slice(0,2).includes(role),manager=roles.slice(0,3).includes(role)
+ return {
+  billing:manager||may('mensualidades'),
+  // Resúmenes de dinero y cambios a lo que se debe; el Administrador solo registra pagos.
+  finance:owner||may('finanzas'),
+  remove:owner,
+  toggle:manager,
+  archers:manager||may('arqueros'),
+  events:manager||may('eventos'),
+  credit:manager||may('cuentas')
+ }
+}
+const coachPages=['arqueros','asistencia','semana','controles','competencias','evaluaciones','calendario','cumpleanos']
+const extraPages:Record<string,string[]>={vender:['tienda'],cuentas:['tienda'],inventario:['productos','inventario'],mensualidades:['mensualidades','familias']}
 export function canVisitPage(role:string,page:string){
  if(page==='usuarios')return role==='Dueño'||role==='Superadministrador'
- return rights(role).toggle||role==='Entrenador'&&['arqueros','asistencia','semana','controles','competencias','evaluaciones','calendario','cumpleanos'].includes(page)
+ if(rights(role).toggle)return true
+ const base=role==='Entrenador'?coachPages:role==='Tienda'?['tienda']:null
+ return !!base&&(base.includes(page)||extra.some(p=>extraPages[p]?.includes(page)))
 }
 export type Group='archers'|'coaches'|'meets'|'events'|'users'
 export const storeKey=(group:Group)=>base+group+'.v1'
@@ -69,9 +94,12 @@ export function prepare(db:Storage,group:Group,id:string,toggle:boolean){
  }
  return {changes:[...changes],details,original:JSON.stringify(target)}
 }
-export function apply(db:Storage,group:Group,id:string,toggle:boolean,role:string,plan:ReturnType<typeof prepare>){
+export function canChange(role:string,group:Group){
  const allowed=rights(role)
- if(!(toggle?allowed.toggle:allowed.remove))throw Error()
+ return group==='archers'?allowed.archers:group==='events'||group==='meets'?allowed.events:allowed.toggle
+}
+export function apply(db:Storage,group:Group,id:string,toggle:boolean,role:string,plan:ReturnType<typeof prepare>){
+ if(!(toggle?canChange(role,group):rights(role).remove))throw Error()
  if(JSON.stringify(prepare(db,group,id,toggle))!==JSON.stringify(plan))throw Error()
  const before=new Map<string,string>()
  try{

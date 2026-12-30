@@ -1,4 +1,6 @@
 import {ask,fail} from '../popup'
+import DateField from '../DateField'
+import Suggest from '../Suggest'
 import {categories,category as division} from '../Categories'
 import {currentRole,canEditPeople} from '../Actions'
 import {rights} from '../records'
@@ -7,7 +9,7 @@ import {Actions,Status} from '../Actions'
 import { Fragment,useRef, useState, useEffect } from 'react'
 import PaginatedList from '../Pagination'
 import {byDivision,sportsDivision} from '../sports/divisions'
-import { Plus, ChevronRight, X,Target } from 'lucide-react'
+import { Plus, ChevronRight, X } from 'lucide-react'
 import { modes, age, read, kit, gearFields, type Archer, type Fields } from './model'
 import './archers.css'
 import {saveArchers} from './remote'
@@ -52,33 +54,22 @@ export default function Archers(){
  const families=!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]
  return <main id="arqueros" className="directory">
   <div className="heading"><h1>Arqueros</h1>
-  {editable&&<div className="flex flex-wrap gap-2"><a className="soft" href="#importar">Importar Excel</a>
+  {editable&&<div className="flex flex-wrap gap-2">{rights(currentRole()).toggle&&<a className="soft" href="#importar">Importar Excel</a>}
   <button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button></div>}</div>
   {!editable&&<small>Consulta las fichas personales, deportivas y médicas. Tu perfil no permite modificar arqueros.</small>}
   
   {message&&<p role="status">{message}</p>}
-  <section aria-label="Arqueros por categoría">
-   <div className="heading"><h2><Target/>Arqueros por categoría</h2><span>{visible.length} {inactive?'inactivos':'activos'} · {target}</span></div>
-   <div className="counts">
-    <button type="button" aria-pressed={!filter} onClick={()=>filterBy('')}><span>Todas las categorías</span><small>{target}</small><b>{visible.length}</b><small>{inactive?'Arqueros inactivos':'Arqueros activos'}</small></button>
-    {divisions.map(d=><button type="button" key={d} aria-pressed={filter===d} onClick={()=>filterBy(filter===d?'':d)}>
-     {d}<small>{target}</small><b>{visible.filter(a=>cat(a)===d).length}</b><small>{target+1} · {visible.filter(a=>cat(a,target+1)===d).length}</small>
-    </button>)}
-   </div>
-   <small>Selecciona una categoría para filtrar la lista. Pulsa de nuevo para quitar el filtro. Los totales corresponden a los arqueros {inactive?'inactivos':'activos'} de la academia.</small>
-  </section>
   <section>
    <div className="filters"><Status inactive={inactive} set={setInactive}/>
     <input type="search" placeholder="Buscar por nombre o apellidos" aria-label="Buscar arquero" value={query} onChange={e=>search(e.target.value)}/>
     <select aria-label="Modalidad" value={mode} onChange={e=>setMode(e.target.value)}><option value="">Todas las modalidades</option>{modes.map(m=><option key={m}>{m}</option>)}</select>
-    <select aria-label="División" value={filter} onChange={e=>filterBy(e.target.value)}><option value="">Todas las divisiones</option>{divisions.map(d=><option key={d}>{d}</option>)}</select>
+    <select aria-label="Categoría" value={filter} onChange={e=>filterBy(e.target.value)}><option value="">Todas las categorías</option>{divisions.map(d=><option key={d} value={d}>{d} ({visible.filter(a=>cat(a)===d).length})</option>)}</select>
     
     <select aria-label="Año de división" value={target} onChange={e=>project(+e.target.value!==year)}><option>{year}</option><option>{year+1}</option></select>
    </div>
    {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
-   <PaginatedList items={shown} resetKey={JSON.stringify([query,mode,filter,target,inactive])} label="Arqueros">{page=>page.map((a,index)=><Fragment key={a.id}>
-    {(index===0||cat(page[index-1])!==cat(a))&&<div className="archer-category-heading"><h3>{cat(a)}</h3><span>{shown.filter(p=>cat(p)===cat(a)).length} alumnos · {target}</span></div>}
-    <div className="flex flex-wrap items-center gap-3 border-b border-slate-100"><button type="button" style={{flex:"1 1 220px"}} className="person" aria-label={'Ver ficha de '+full(a.info)} onClick={()=>view(structuredClone(a))}>
+   <PaginatedList fit items={shown} resetKey={JSON.stringify([query,mode,filter,target,inactive])} label="Arqueros">{page=>page.map(a=><Fragment key={a.id}>
+    <div data-row className="archer-row flex flex-wrap items-center gap-3 border-b border-slate-100"><button type="button" style={{flex:"1 1 220px"}} className="person" aria-label={'Ver ficha de '+full(a.info)} onClick={()=>view(structuredClone(a))}>
     <span><strong>{full(a.info)}</strong><small>{(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])} · {a.info.Perfil}</small></span>
     <span>{cat(a)}<small>{a.info.Nacimiento?age(a.info.Nacimiento,new Date())+' años':'Sin fecha'}</small></span><ChevronRight size={18}/></button><Actions group="archers" item={a} label={full(a.info)} done={()=>{setList(read());setMessage("Directorio actualizado")}}/></div></Fragment>)}</PaginatedList>
    {!shown.length&&<p className="empty">{list.length?'No hay coincidencias.':'Aún no hay arqueros. Usa “Agregar arquero” para registrar el primero.'}</p>}
@@ -116,8 +107,8 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
   }}
   return <label key={key}>{label}{required?' *':''}
    {Array.isArray(options)?<select {...props}>{options.map(v=><option key={v} value={v}>{v||'Selecciona'}</option>)}</select>:
-    options==='area'?<textarea {...props} rows={2}/>:<input {...props} type={options} min={options==='number'?0:undefined} max={max}
-      list={key==='Familia'?'families':undefined} step={['Mensualidad','Inscripción'].includes(key)?'0.01':undefined} pattern={required&&options==='text'?'.*\\S.*':undefined}/>}
+    options==='date'?<DateField required={required} value={obj[key]||''} max={max as string|undefined} onChange={e=>{obj[key]=e.target.value;update()}}/>:
+    options==='area'?<textarea {...props} rows={2}/>:<input {...props} type={options} min={options==='number'?0:undefined} max={max} step={['Mensualidad','Inscripción'].includes(key)?'0.01':undefined} pattern={required&&options==='text'?'.*\\S.*':undefined}/>}
   </label>
  }
  function submit(){
@@ -173,7 +164,7 @@ export function Editor({initial,close,save,families}:{initial:Archer,close:()=>v
       {field(granted?'Mensualidad sin beca (MXN)':'Mensualidad (MXN)','number','Mensualidad',x,true)}
       {free?<p role="status">Mensualidad exenta · $0 MXN</p>:granted&&Number(x.BecaDescuento)>0&&<p role="status">Con beca paga ${netFee(x)||0} MXN</p>}
       {field('Días por semana','number','Semana',x,false,7)}{field('Días al mes','number','Mes',x,false,31)}
-      {field('Grupo familiar','text','Familia')}<datalist id="families">{families.map(n=><option key={n} value={n}/>)}</datalist>
+      <label>Grupo familiar<Suggest options={families} value={x.Familia||''} pick={name=>{x.Familia=name;update()}}/></label>
      </div>
      <small>Escribe un grupo nuevo o elige uno existente. Deja los días vacíos si no hay límite.</small>
     </details>}

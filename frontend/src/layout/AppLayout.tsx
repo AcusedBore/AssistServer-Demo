@@ -6,14 +6,14 @@ import {Wallet,House,Eye} from 'lucide-react'
 import { Account } from '../session'
 // Adaptación de TailAdmin Free React, véase public/TailAdmin-LICENSE.txt
 import { useEffect, useState, useRef, type ReactNode } from 'react'
-import { ClipboardList, Trophy, ChartNoAxesCombined, Contact, Target, Menu, X, LayoutGrid, Users, CalendarDays, Cake, PanelLeft, Package, ShoppingBag } from 'lucide-react'
+import { ClipboardList, Trophy, ChartNoAxesCombined, Contact, Target, Menu, X, LayoutGrid, Users, CalendarDays, Cake, PanelLeft, Package, ShoppingBag, Boxes } from 'lucide-react'
 
 const menuSections = [
   { label:'General', items:[['inicio','Inicio',LayoutGrid],['vista','Vista general',Eye]] },
   { label:'Academia', items:[['arqueros','Arqueros',Target],['entrenadores','Entrenadores',Contact],['asistencia','Asistencia',Users]] },
   { label:'Evaluación', items:[['controles','Controles',ClipboardList],['competencias','Competencias',Trophy],['evaluaciones','Evaluaciones',ChartNoAxesCombined]] },
   { label:'Cobranza', items:[['mensualidades','Mensualidades',Wallet],['familias','Familias',House]] },
-  { label:'Inventario', items:[['inventario','Cosas de la academia',Package],['tienda','Tienda',ShoppingBag]] },
+  { label:'Tienda y almacén', items:[['inventario','Cosas de la academia',Package],['tienda','Tienda',ShoppingBag],['productos','Inventario',Boxes]] },
   { label:'Sistema', items:[['usuarios','Usuarios',Users],['configuracion','Configuración de academia',Settings]] },
   { label:'Agenda', items:[['calendario','Eventos',CalendarDays],['cumpleanos','Cumpleaños',Cake]] }
 ] as const
