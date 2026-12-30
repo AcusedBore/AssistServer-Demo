@@ -6,7 +6,7 @@ import {commit} from './cloud'
 import {store} from './memory'
 
 const key=base+'categories.v1'
-type Range={name:string,min:number}
+type Range={name:string,min:number,hidden?:boolean}
 export function categories():Range[]{
  const raw=store.getItem(key)
  return raw?JSON.parse(raw):divisions.map((name,i)=>({name,min:[0,13,15,18,21,24,30][i]}))
@@ -27,7 +27,7 @@ export default function Categories(){
  }
  return <section className="age-categories">
   <h2>Categorías por edad</h2>
-  <small>Indica desde qué edad aplica cada categoría. Se usa la edad que cumple el arquero durante el año, desde el 1 de enero.</small>
+  <small>Indica desde qué edad aplica cada categoría. Se usa la edad que cumple el arquero durante el año, desde el 1 de enero. «Filtro» decide cuáles salen arriba de Arqueros.</small>
   <form onSubmit={e=>{
    e.preventDefault()
    if(!allowed())return
@@ -44,7 +44,8 @@ export default function Categories(){
    {rows.map((r,i)=><div className="category-row" key={i}>
     <input required aria-label={'Categoría '+(i+1)} maxLength={40} placeholder="Nombre" value={r.name} onChange={e=>change(i,{name:e.target.value})}/>
     <label>Desde <input style={{minWidth:0,width:58}} type="number" min="0" max="120" required value={Number.isNaN(r.min)?'':r.min} onChange={e=>change(i,{min:e.target.valueAsNumber})}/> años</label>
-    {rows.length>1&&<button type="button" className="soft" onClick={()=>{tell('');set(rows.filter((_,j)=>j!==i))}}>Quitar</button>}
+    <label><input type="checkbox" checked={!r.hidden} onChange={e=>change(i,{hidden:!e.target.checked})}/> Filtro</label>
+    {rows.length>1&&<button type="button" className="soft" aria-label={'Quitar '+(r.name||'categoría')} onClick={()=>{tell('');set(rows.filter((_,j)=>j!==i))}}>×</button>}
    </div>)}
    <footer><button type="button" className="soft" onClick={()=>{tell('');set([...rows,{name:'',min:NaN}])}}>+ Agregar categoría</button>
     <button className="primary">Guardar categorías</button></footer>
