@@ -21,11 +21,8 @@
 .sell-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;text-align:left}
 .sell-fields :is(input,select){display:block;width:100%;height:46px;margin-top:4px;border:1px solid #ccd6e1;border-radius:9px;padding:0 10px;font-size:16px;background:white}
 
-.shop-tabs{display:flex;gap:4px;margin:16px 0 14px;border-bottom:1px solid #dce6ec;overflow-x:auto}
-.shop-tabs button{padding:10px 16px;font-weight:500;color:#51677b;border-bottom:3px solid transparent;white-space:nowrap}
-.shop-tabs button[aria-selected=true]{color:#20344a;border-bottom-color:#344fbd}
-.pos{display:grid;gap:16px;align-items:start}
-@media(min-width:1100px){.pos:not([hidden]){grid-template-columns:minmax(0,7fr) minmax(320px,3fr)}.pos-cart{position:sticky;top:86px;max-height:calc(100dvh - 100px);overflow:auto;border-radius:18px}.cart-jump{display:none}}
+.stack{display:flex;flex-direction:column;gap:16px}
+.counter-search input{width:100%;height:48px;border:1px solid #ccd6e1;border-radius:999px;padding:0 20px;font-size:16px;background:white}
 .counter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px;margin:12px 0}
 .counter-grid>li{display:flex;flex-direction:column;gap:3px;height:100%;border:1px solid #dce6ec;border-radius:14px;padding:14px;overflow-wrap:anywhere}
 .counter-grid .price{font-size:22px;font-weight:600;margin-top:6px}
@@ -70,6 +67,61 @@
 .directory .pos-cart .cart-fields label{flex:1 1 8rem}
 .directory .pos-cart .cart-total{margin:8px 0}
 .directory .pos-cart .stock-actions>button{flex:1}
-@media(min-width:1100px){.directory .cart-jump{display:none}}
 
-@media(max-width:480px){.shop-tabs button{flex:1;padding:8px 4px;font-size:14px;white-space:normal;line-height:1.2}}
+.pos-cart{max-width:40rem}
+.counter-group h2{font-size:17px;margin-top:14px}
+.counter-grid>li:has(.card-stepper){border-color:#344fbd;background:#f6f8ff}
+.counter-grid button:active:not(:disabled),.chips button:active,.cart-jump:active{transform:scale(.97)}
+.card-stepper{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.counter-grid .card-stepper button{width:44px;height:40px;margin:0;border-radius:10px;background:#344fbd;color:white;font-size:22px;line-height:1}
+.counter-grid .card-stepper button:disabled{opacity:.35}
+.card-stepper b{font-size:20px;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+ .card-stepper b{animation:pop .25s ease-out}
+}
+@keyframes pop{50%{transform:scale(1.35)}}
+.stock-form label.check{display:flex;flex-direction:row;align-items:center;gap:10px}
+.stock-form label.check input{width:18px;height:18px}
+.pay-popup{width:min(26rem,calc(100vw - 24px))}
+.pay-summary{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;text-align:center;gap:10px}
+.pay-summary span{color:#51677b;font-size:14px}
+.pay-summary p{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+.pay-summary .short p{color:#b42318}
+.pay-popup .chips{justify-content:center}
+.pay-popup .actions{margin-top:16px}
+.pay-received{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:14px}
+.pay-received input{height:48px;border:1px solid #ccd6e1;border-radius:12px;padding:0 14px;font-size:22px;text-align:center}
+.bills{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.bills button{padding:11px 0;border:1px solid #d5deea;border-radius:10px;font-weight:500}
+.bills button:active{background:#e9eef7}
+.date-range{display:flex;gap:10px;flex-wrap:wrap}
+.date-range label{display:flex;align-items:center;gap:6px}
+.tickets{display:grid;gap:10px;margin-top:14px}
+.tickets>li{border:1px solid #e1e7ef;border-left:4px solid #344fbd;border-radius:12px;padding:12px 14px}
+.tickets>li.voided{border-left-color:#b9c4d2;opacity:.65}
+.tickets header{display:flex;justify-content:space-between;gap:10px}
+.tickets small{color:#51677b}
+.tickets ul li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding-top:6px}
+.tickets ul li.voided span{text-decoration:line-through}
+/* Que nada se encime: botones siempre a la vista, campos alineados y aire entre bloques. */
+@media(min-width:768px){.directory .cart-jump{display:none}}
+.counter-group:last-child .counter-grid{padding-bottom:4px}
+.stock-form .pair label{justify-content:space-between}
+.directory .account-popup{padding-bottom:0}
+.account-popup .actions{position:sticky;bottom:0;background:white;padding:12px 0 20px;margin-top:8px}
+.directory section>h2+.stock-actions{margin-top:12px}
+@media(max-width:580px){
+ .date-range{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .date-range label{flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+ .date-range input{width:100%;min-width:0}
+}
+.form-popup .stock-form{max-width:none}
+.form-popup .stock-form label.check{flex-direction:row}
+.form-popup .stock-form footer{position:sticky;bottom:0;background:white;padding:10px 0 20px;justify-content:center}
+.popup.form-popup:has(.stock-form){padding-bottom:0}
+.popup.form-popup .stock-form button.soft{display:flex;align-items:center;justify-content:center;gap:6px}
+/* Las categorías con pocos productos comparten renglón; cada una ocupa lo que miden sus tarjetas. */
+.counter-groups{--card:200px;display:flex;flex-wrap:wrap;gap:0 12px}
+.counter-group{display:flex;flex-direction:column;min-width:0;flex:0 0 min(100%,calc(var(--n)*var(--card) + (var(--n) - 1)*12px))}
+.counter-group .counter-grid{flex:1}
+@media(max-width:640px){.counter-groups{--card:calc((100% - 12px)/2)}.counter-group .counter-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr))}}

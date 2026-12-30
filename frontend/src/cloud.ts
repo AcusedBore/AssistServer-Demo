@@ -37,7 +37,7 @@ async function read(groups:string[]){
  for(const d of docs)keep(d.key,JSON.stringify(d.value),d.version)
 }
 
-const writable=(role:Me['role'],key:string)=>role==='viewer'?false:role==='coach'?/^(attendance|meets)\./.test(key):
+const writable=(role:Me['role'],key:string)=>role==='viewer'||role==='seller'?false:role==='coach'?/^(attendance|meets)\./.test(key):
  role==='admin'?key!=='categories.v1':true
 
 // Al entrar: sube lo que versiones anteriores dejaron solo en este navegador.

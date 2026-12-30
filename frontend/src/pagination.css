@@ -14,3 +14,11 @@
 @media(max-width:580px){.list-pagination{gap:12px}.pagination-navigation{width:100%;justify-content:space-between}.list-pagination label{margin-left:auto}}
 .archer-category-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 0 4px;padding:12px 15px;border:1px solid #e0e8f8;border-radius:10px;background:#f0f5ff;color:#344e8c}
 .archer-category-heading h3{font-weight:600;font-size:15px}.archer-category-heading span{font-size:12px;color:#7085ac}
+/* Arqueros: renglones bajos; con espacio, el nombre y sus datos van en una sola línea. */
+#arqueros .archer-row .person{margin:0;padding-block:6px;min-height:0}
+#arqueros .archer-row button{padding-block:4px;min-height:0}
+@media(min-width:768px){#arqueros .archer-row .person>span>small{display:inline;margin-left:10px}}
+/* Lo mismo en la lista del día. */
+#asistencia .paginated-list .roll-row{padding-block:3px}
+#asistencia .roll-row button{padding-block:4px;min-height:0}
+@media(min-width:768px){#asistencia .roll-row small{display:inline;margin-left:10px}}

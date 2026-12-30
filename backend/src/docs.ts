@@ -7,6 +7,7 @@ import {enabled} from './features.js'
 const owners:Role[]=['superadmin','owner']
 const managers:Role[]=['superadmin','owner','admin']
 const everyone:Role[]=[...managers,'coach']
+const sellers:Role[]=[...managers,'seller']
 // El perfil Consulta lee todos los registros y no escribe ninguno.
 
 const rules:[RegExp,Role[],Role[]][]=[
@@ -14,25 +15,38 @@ const rules:[RegExp,Role[],Role[]][]=[
  [/^attendance\.v[12]\.\d{4}-\d{2}-\d{2}$/,everyone,everyone],
  [/^meets\.v1$/,everyone,everyone],
  [/^(coaches|events)\.v1$/,everyone,managers],
- [/^settings\.v1$/,everyone,managers],
+ [/^settings\.v1$/,[...everyone,'seller'],managers],
  [/^categories\.v1$/,everyone,owners],
- [/^(inventory|products)\.v1$/,managers,managers],
- [/^sales\.v1\.\d{4}-\d{2}-\d{2}$/,managers,managers],
+ [/^inventory\.v1$/,managers,managers],
+ [/^products\.v1$/,sellers,sellers],
+ [/^sales\.v1\.\d{4}-\d{2}-\d{2}$/,sellers,sellers],
  [/^accounts\.v1$/,managers,managers],
  [/^costs\.v1$/,owners,owners],
- [/^shop\.v1$/,managers,owners],
+ [/^shop\.v1$/,sellers,owners],
  // Lo escribe el Superadministrador por su propia ruta, nunca por aquí.
- [/^features\.v1$/,everyone,[]]
+ [/^features\.v1$/,[...everyone,'seller'],[]]
 ]
 const rule=(key:string)=>rules.find(([match])=>match.test(key))
-// El Administrador solo ve y registra las ventas del día (hora de México).
+// Con un permiso especial, en esos registros la persona actúa como el perfil que sí puede.
+export function actingAs(role:Role,extra:readonly string[],key:string):Role{
+ const has=(permission:string,prefix:RegExp)=>extra.includes(permission)&&prefix.test(key)
+ if(role==='admin')return has('finanzas',/^(payments|sales|accounts|costs|shop)\./)?'owner':role
+ if(role!=='coach'&&role!=='seller')return role
+ if(has('mensualidades',/^payments\./)||has('eventos',/^(events|meets)\./)||has('inventario',/^(inventory|products)\./)||has('cuentas',/^accounts\./))return 'admin'
+ if(has('vender',/^(products|sales|shop)\./)||has('cuentas',/^(products|sales|shop)\./))return 'seller'
+ return role
+}
+// Administrador y Tienda solo ven y registran las ventas del día (hora de México).
 export const mexicoToday=(now=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(now)
-const pastSales=(role:Role,key:string,today:string)=>role==='admin'&&key.startsWith('sales.')&&key!=='sales.v1.'+today
-export const canReadDoc=(role:Role,key:string,today=mexicoToday())=>!!rule(key)&&(role==='viewer'||rule(key)![1].includes(role))&&!pastSales(role,key,today)
+const pastSales=(role:Role,key:string,today:string)=>(role==='admin'||role==='seller')&&key.startsWith('sales.')&&key!=='sales.v1.'+today
+export function canReadDoc(role:Role,key:string,today=mexicoToday(),extra:readonly string[]=[]){
+ const as=actingAs(role,extra,key)
+ return !!rule(key)&&(as==='viewer'||rule(key)![1].includes(as))&&!pastSales(as,key,today)
+}
 
 // El listado de entrenadores se comparte para asignar eventos; sus datos médicos no.
 export function visibleDoc(role:Role,key:string,value:unknown){
- if(role==='coach'&&key==='settings.v1'&&value&&typeof value==='object'&&!Array.isArray(value)){
+ if((role==='coach'||role==='seller')&&key==='settings.v1'&&value&&typeof value==='object'&&!Array.isArray(value)){
   const allowed=new Set(['name','address','email','phone','places','distances'])
   return Object.fromEntries(Object.entries(value).filter(([field])=>allowed.has(field)))
  }
@@ -44,9 +58,10 @@ export function visibleDoc(role:Role,key:string,value:unknown){
 }
 
 // Lo que hace falta de otros registros para decidir: funciones apagadas, descuento de empleado y cuentas.
-export type Rules={off?:string[],employee?:number,accounts?:unknown[]}
+export type Rules={off?:string[],employee?:number,accounts?:unknown[],extra?:readonly string[]}
 
-export function checkDoc(role:Role,key:string,before:unknown,after:unknown,today=mexicoToday(),context:Rules={}){
+export function checkDoc(base:Role,key:string,before:unknown,after:unknown,today=mexicoToday(),context:Rules={}){
+ const role=actingAs(base,context.extra??[],key)
  const found=rule(key)
  const stock=key==='inventory.v1'||key==='products.v1'
  const object=stock||['settings.v1','costs.v1','shop.v1','features.v1'].includes(key)
@@ -59,6 +74,7 @@ export function checkDoc(role:Role,key:string,before:unknown,after:unknown,today
  if(key==='accounts.v1')checkAccounts(role,(before??[]) as Account[],after as Account[],today,context)
  if(key==='meets.v1')checkMeets(role,before??[],after)
  if(stock)checkStock(role,before as Stock|undefined,after as Stock)
+ if(role==='seller'&&key==='products.v1')checkSold(before as Stock|undefined,after as Stock)
  if(key.startsWith('sales.'))checkSales(role,key,(before??[]) as Sold[],after as Sold[],today,context)
  // El Administrador registra pagos y abonos, pero no anula ni altera los anteriores.
  if(key==='payments.v1'&&!owners.includes(role)){
@@ -129,6 +145,17 @@ function checkStock(role:Role,before:Stock|undefined,after:Stock){
  if(!owners.includes(role)&&before?.items.some(x=>!kept.has(x.id)))throw new HttpError(403,'Solo el Dueño puede eliminar')
 }
 
+// Al vender solo baja la existencia: nada de precios, nombres ni productos nuevos.
+function checkSold(before:Stock|undefined,after:Stock){
+ const old=new Map(before?.items.map(x=>[x.id,x]))
+ const onlyLess=(x:RecordData)=>{
+  const prior=old.get(x.id as string)
+  return !!prior&&equal({...x,quantity:prior.quantity},prior)&&(x.quantity as number)<=(prior.quantity as number)
+ }
+ if(!before||!equal({...after,items:before.items},before)||after.items.length!==before.items.length||!after.items.every(onlyLess))
+  throw new HttpError(403,'Tu cuenta solo puede vender')
+}
+
 function checkSales(role:Role,key:string,before:Sold[],after:Sold[],today:string,context:Rules){
  if(records(after).some(x=>!filled(x.name)||!whole(x.quantity,1)||!whole(x.price)||!discounted(x)))throw badData()
  if(owners.includes(role))return
@@ -136,6 +163,7 @@ function checkSales(role:Role,key:string,before:Sold[],after:Sold[],today:string
  if(pastSales(role,key,today)||before.some(x=>!equal(next.get(x.id),x)))throw new HttpError(403,'Solo puedes registrar ventas de hoy')
  const known=new Set((context.accounts??[]).map(a=>(a as Account).id))
  const old=new Set(before.map(x=>x.id))
+ if(role==='seller'&&!context.extra?.includes('cuentas')&&after.some(x=>!old.has(x.id)&&x.account))throw new HttpError(403,'Tu cuenta no puede vender a cuenta')
  if(after.some(x=>!old.has(x.id)&&!known.has(x.account as string)&&overEmployee(x,context.employee??0)))throw noDiscount()
 }
 

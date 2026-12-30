@@ -1,4 +1,5 @@
 import {HeartPulse,ShieldCheck} from 'lucide-react'
+import DateField from './DateField'
 import {bloodTypes,insuranceStates,medicalKeys as keys,medicalPrivacyReady} from './medical'
 import './medical.css'
 
@@ -28,7 +29,7 @@ export default function MedicalFields({info,change}:{info:Record<string,string>,
     {insured!=='No'&&<>
      <label>Compañía o institución<input name={keys.company} maxLength={150} placeholder="Aseguradora, IMSS, ISSSTE…" value={info[keys.company]??''} onChange={e=>change(keys.company,e.target.value)}/></label>
      <label>Número de seguro o póliza<input name={keys.policy} type="text" maxLength={100} autoComplete="off" placeholder="Conserva letras y ceros iniciales" value={info[keys.policy]??''} onChange={e=>change(keys.policy,e.target.value)}/></label>
-     <label>Vigencia hasta (opcional)<input name={keys.expires} type="date" value={info[keys.expires]??''} onChange={e=>change(keys.expires,e.target.value)}/></label>
+     <label>Vigencia hasta (opcional)<DateField name={keys.expires} value={info[keys.expires]??''} onChange={e=>change(keys.expires,e.target.value)}/></label>
     </>}
    </div>
    {insured==='No'&&<small>Al guardar, se quitarán la compañía, el número y la vigencia de seguro que tuviera esta ficha.</small>}

@@ -1,4 +1,6 @@
 // Cuentas por cobrar: lo fiado y lo apartado, con sus abonos.
+import DateField from './DateField'
+import Modal from './Modal'
 import {useState} from 'react'
 import {commit} from './cloud'
 import {dateKey} from './attendance'
@@ -14,27 +16,32 @@ const labels={pendiente:'Pendiente',vencida:'Vencida',pagada:'Pagada',cancelada:
 function PayForm({account,close,done}:{account:Account,close:()=>void,done:()=>void}){
  const [busy,wait]=useState(false)
  const [id]=useState<string>(()=>crypto.randomUUID())
- return <form className="pay-form" onSubmit={async e=>{
-  e.preventDefault()
-  const fields=new FormData(e.currentTarget)
-  const amount=cents(String(fields.get('amount'))),method=String(fields.get('method')),next=String(fields.get('next')??'')
-  if(!await ask('¿Registrar un abono de '+data.money(amount)+' con '+method+' a '+account.name+'?'))return
-  wait(true)
-  const now=new Date(),day=dateKey(now)
-  try{
-   await commit(()=>{
-    const result=pay(data.readSales(day),data.readAccounts(),account.id,{id,amount,method,date:day,time:now.toTimeString().slice(0,5)},next)
-    return [data.saveAccounts(result.accounts),...result.sales.length?[data.saveSales(day,result.sales)]:[]]
-   },true)
-   close();done()
-  }catch(error){problem(error);wait(false)}
- }}>
-  <label>Abono (MXN)<input name="amount" type="number" required min="0.01" max={balance(account)/100} step="0.01" inputMode="decimal"/></label>
-  <label>Con qué paga<select name="method">{data.ways.map(w=><option key={w}>{w}</option>)}</select></label>
-  <label>Próximo pago<input name="next" type="date"/></label>
-  <button className="primary" disabled={busy}>Guardar abono</button>
-  <button type="button" className="soft" onClick={close}>Cerrar</button>
- </form>
+ const [text,type]=useState('')
+ const [method,choose]=useState(data.ways[0])
+ const owed=balance(account),amount=cents(text)
+ return <Modal title={'Abono de '+account.name} close={close}>
+  <form onSubmit={async e=>{
+   e.preventDefault()
+   const next=String(new FormData(e.currentTarget).get('next')??'')
+   if(!await ask('¿Registrar un abono de '+data.money(amount)+' con '+method+' a '+account.name+'?'))return
+   wait(true)
+   const now=new Date(),day=dateKey(now)
+   try{
+    await commit(()=>{
+     const result=pay(data.readSales(day),data.readAccounts(),account.id,{id,amount,method,date:day,time:now.toTimeString().slice(0,5)},next)
+     return [data.saveAccounts(result.accounts),...result.sales.length?[data.saveSales(day,result.sales)]:[]]
+    },true)
+    close();done()
+   }catch(error){problem(error);wait(false)}
+  }}>
+   <p className="owed">Debe<strong>{data.money(owed)}</strong></p>
+   <label>¿Cuánto abonó?<input className="amount" autoFocus type="number" required min="0.01" max={owed/100} step="0.01" inputMode="decimal" placeholder="0.00" value={text} onChange={e=>type(e.target.value)}/></label>
+   {amount>0&&amount<=owed&&<p className="after" aria-live="polite">{amount<owed?'Quedará debiendo '+data.money(owed-amount):'Con esto queda pagada'}</p>}
+   <div className="chips" role="group" aria-label="Con qué paga">{data.ways.map(w=><button type="button" key={w} aria-pressed={method===w} onClick={()=>choose(w)}>{w}</button>)}</div>
+   <label>Próximo pago (opcional)<DateField name="next"/></label>
+   <div className="actions"><button type="button" className="soft" disabled={busy} onClick={close}>Cancelar</button><button className="primary" disabled={busy}>{busy?'Guardando…':'Guardar abono'}</button></div>
+  </form>
+ </Modal>
 }
 
 export default function Debts({owner,readOnly,refresh}:{owner:boolean,readOnly?:boolean,refresh?:()=>void}){
@@ -59,7 +66,7 @@ export default function Debts({owner,readOnly,refresh}:{owner:boolean,readOnly?:
    <label>Ver <select value={view} onChange={e=>show(e.target.value as typeof view)}><option value="abiertas">Abiertas</option><option value="pagadas">Pagadas</option><option value="todas">Todas</option></select></label>
   </div>
   <p>Falta por cobrar <strong>{data.money(owed)}</strong>{!!late&&<span className="sold-out"> · {late} {late===1?'vencida':'vencidas'}</span>}</p>
-  <PaginatedList items={items} resetKey={view} label="Cuentas">{page=><ul className="stock-list">
+  <PaginatedList compact items={items} resetKey={view} label="Cuentas">{page=><ul className="stock-list">
    {page.map(a=>{const state=statusOf(a,today);return <li key={a.id}>
     <div>
      <strong>{a.name}</strong>
@@ -79,7 +86,7 @@ export default function Debts({owner,readOnly,refresh}:{owner:boolean,readOnly?:
      {!a.payments.length&&<p>Sin abonos.</p>}
     </details>
     {!readOnly&&!a.cancelled&&<div className="stock-actions">
-     {balance(a)>0&&<button className="primary" onClick={()=>choose(paying===a.id?'':a.id)}>Abonar</button>}
+     {balance(a)>0&&<button className="primary" onClick={()=>choose(a.id)}>Abonar</button>}
      {owner&&<button className="text-red-700" onClick={()=>cancel(a)}>Cancelar cuenta</button>}
     </div>}
     {paying===a.id&&balance(a)>0&&<PayForm account={a} close={()=>choose('')} done={()=>refresh?.()}/>}

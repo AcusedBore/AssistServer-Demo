@@ -1,4 +1,5 @@
 import {fail} from './popup'
+import DateField from './DateField'
 import {canEditPeople} from './Actions'
 import {category as division} from './Categories'
 import {academy,labels} from './academy'
@@ -64,7 +65,7 @@ export default function Roll(){
  }
  function row(a:Archer){
   const at=here.get(a.id)
-  return <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 py-2" key={a.id}>
+  return <div data-row className="roll-row flex flex-wrap items-center gap-3 border-t border-slate-100 py-2" key={a.id}>
    <div className="min-w-0 flex-1 break-words">{name(a)}{a.inactive?' (inactivo)':''}
     <small>{at?'✓ Asistió en '+placeName(at):a.info.Categoría??division(a.info.Nacimiento,Number(day.slice(0,4)))}</small></div>
    {at!==field&&<button type="button" className="primary" onClick={()=>mark(a,field,true)}>{at?'Cambiar a '+placeName(field):'Registrar'}</button>}
@@ -81,12 +82,13 @@ export default function Roll(){
   <div className="heading"><h1>Asistencia</h1>
    {canEditPeople()&&<button className="primary" onClick={()=>edit(newArcher())}><Plus size={18}/>Agregar arquero</button>}
   </div>
-  <div className="flex flex-col items-start xl:flex-row xl:gap-5">
-   <section className="w-full xl:w-2/5">
+  {/* Arriba tres tarjetas (registrar, resumen del día y semana) y debajo la lista completa. */}
+  <div className="roll-grid">
+   <section>
     <h2><UserCheck/>Registrar asistencia</h2>
     <div className="pair">
-     <label>Cuándo<input className="block" type="date" value={day} max={today} onChange={e=>{
-      if(e.target.value&&e.target.validity.valid){date(e.target.value);tell('')}
+     <label>Cuándo<DateField required className="block" value={day} max={today} onChange={e=>{
+      if(e.target.value){date(e.target.value);tell('')}
      }}/></label>
      <label>Dónde<select className="block" value={field} onChange={e=>pick(e.target.value)}>
       {active.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
@@ -99,8 +101,7 @@ export default function Roll(){
     {!words.length&&<small>Escribe un nombre para registrar a quien llegó.</small>}
     {!!words.length&&!found.length&&<p>{list.length?'No hay coincidencias.':'Aún no hay arqueros.'}</p>}
    </section>
-   <div className="flex w-full min-w-0 flex-col xl:w-3/5">
-    <section aria-live="polite">
+    <section aria-live="polite" className="flex flex-col justify-center">
      <p className="text-slate-600 first-letter:uppercase">{when}</p>
      <p className="my-1"><b className="text-5xl font-semibold">{yes.length}/{total}</b> asistencias</p>
      <div className="flex flex-wrap gap-3 text-sm">
@@ -110,8 +111,6 @@ export default function Roll(){
      </div>
     </section>
     <WeekChart date={new Date()} onPick={picked=>{date(picked);tell('')}}/>
-   </div>
-  </div>
   <section>
    <div className="heading">
     <h2><ClipboardCheck/>Lista del día</h2>
@@ -119,7 +118,7 @@ export default function Roll(){
      <select aria-label="Periodo del PDF" value={monthly?'month':'day'} onChange={e=>{monthMode(e.target.value==='month');period(day.slice(0,7))}}>
       <option value="day">Día seleccionado</option><option value="month">Mes completo</option>
      </select>
-     {monthly&&<input aria-label="Mes del PDF" type="month" max={today.slice(0,7)} value={month} onChange={e=>period(e.target.value)}/>}
+     {monthly&&<DateField required aria-label="Mes del PDF" type="month" max={today.slice(0,7)} value={month} onChange={e=>period(e.target.value)}/>}
      <button className="soft" disabled={busy||(monthly&&(!month||month>today.slice(0,7)))} onClick={download}>{busy?'Preparando…':'Descargar PDF'}</button>
     </div>
    </div>
@@ -128,10 +127,11 @@ export default function Roll(){
     <button aria-pressed={tab==='no'} className={tab==='no'?'primary':'soft'} onClick={()=>show('no')}>Faltaron ({no.length})</button>
    </div>
    <div>
-    <PaginatedList items={listed} resetKey={JSON.stringify([day,tab])} label="Asistencia">{page=>page.map(row)}</PaginatedList>
+    <PaginatedList fit items={listed} resetKey={JSON.stringify([day,tab])} label="Asistencia">{page=>page.map(row)}</PaginatedList>
     {!listed.length&&<p className="empty">{tab==='yes'?'Nadie registrado este día.':'No falta nadie.'}</p>}
    </div>
   </section>
+  </div>
   {canEditPeople()&&draft&&<Editor initial={draft} close={()=>edit(undefined)} save={add} families={!canBill()?[]:[...new Set(list.map(a=>a.info.Familia).filter(Boolean))]}/>}
  </main>
 }

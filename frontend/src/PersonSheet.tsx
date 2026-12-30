@@ -57,12 +57,12 @@ export default function PersonSheet({person,kind,close,onEdit}:{person:Person,ki
     return <section key={section.title} className={'sheet-card sheet-tone-'+tone}>
      <div className="sheet-card-heading"><span className="sheet-card-icon"><Icon size={20}/></span><div><h3>{section.title}</h3><p>{subtitle}</p></div></div>
      <dl>{section.rows.map(([label,value])=>{
-      const empty=value==='Sin informar',long=value.length>65||/Observaciones|Domicilio|Alergias|Condiciones|Lesiones|Medicamentos/.test(label)
+      const empty=value==='Sin informar',long=value.length>65||/Observaciones|Domicilio|Correo|Alergias|Condiciones|Lesiones|Medicamentos/.test(label)
       return <div key={label} className={'sheet-field'+(long?' sheet-field-wide':'')}><dt>{label.replace(/^Médico · /,'')}</dt><dd className={empty?'sheet-empty':undefined}>{displayValue(label,value)}</dd></div>
      })}</dl>
     </section>
    })}</div>
   </div>
-  <footer className="sheet-footer"><span><FileText size={16}/> Ficha completa</span><div>{onEdit&&rights(currentRole()).toggle?<button type="button" className="sheet-secondary" disabled={busy} onClick={onEdit}><Pencil size={16}/>Editar ficha</button>:<button type="button" className="sheet-secondary" onClick={close}>Cerrar</button>}<button type="button" className="sheet-download" disabled={busy} onClick={()=>void download()}><Download size={17}/>{busy?'Generando…':'Descargar PDF'}</button></div></footer>
+  <footer className="sheet-footer"><span><FileText size={16}/> Ficha completa</span><div>{onEdit&&rights(currentRole())[kind==='Arquero'?'archers':'toggle']?<button type="button" className="sheet-secondary" disabled={busy} onClick={onEdit}><Pencil size={16}/>Editar ficha</button>:<button type="button" className="sheet-secondary" onClick={close}>Cerrar</button>}<button type="button" className="sheet-download" disabled={busy} onClick={()=>void download()}><Download size={17}/>{busy?'Generando…':'Descargar PDF'}</button></div></footer>
  </dialog>
 }

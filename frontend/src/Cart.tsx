@@ -1,11 +1,15 @@
 // Carrito: varias cosas juntas, con descuento; se cobra o se deja a la cuenta de una persona.
+import DateField from './DateField'
 import {useRef,useState} from 'react'
 import {commit} from './cloud'
+import {rights} from './records'
+import {currentRole} from './Actions'
 import {dateKey} from './attendance'
-import {ask,fail} from './popup'
+import {fail} from './popup'
 import {has} from './features'
 import {cartTotals,checkout,openAccount,type Discount,type Pick} from './shop'
-import {cents} from './stock'
+import {available,cents} from './stock'
+import Payment from './Payment'
 import * as data from './shopData'
 
 const problem=(error:unknown)=>void fail('No se pudo guardar. '+(error as Error).message)
@@ -14,7 +18,7 @@ const clock=()=>new Date().toTimeString().slice(0,5)
 export default function Cart({cart,set,owner,done}:{cart:Pick[],set:(cart:Pick[])=>void,owner:boolean,done:()=>void}){
  const [kind,choose]=useState<Discount['kind']>('none')
  const [value,type]=useState('')
- const [method,pay]=useState(data.ways[0])
+ const [paying,charging]=useState(false)
  const [account,open]=useState(false)
  const [busy,wait]=useState(false)
  const ticket=useRef<string>(crypto.randomUUID())
@@ -24,7 +28,7 @@ export default function Cart({cart,set,owner,done}:{cart:Pick[],set:(cart:Pick[]
  let sum:ReturnType<typeof cartTotals>|undefined,wrong=''
  try{sum=cartTotals(stock,cart,discount)}catch(error){wrong=(error as Error).message}
  const count=(product:string,quantity:number)=>set(cart.map(x=>x.product===product?{...x,quantity}:x))
- const reset=()=>{ticket.current=crypto.randomUUID();set([]);choose('none');type('');open(false);done()}
+ const reset=()=>{ticket.current=crypto.randomUUID();set([]);choose('none');type('');open(false);charging(false);done()}
  // Se vuelve a calcular con la existencia actual por si otra persona vendió antes.
  async function save(run:(day:string)=>Parameters<typeof commit>[0]){
   wait(true)
@@ -32,8 +36,7 @@ export default function Cart({cart,set,owner,done}:{cart:Pick[],set:(cart:Pick[]
   catch(error){problem(error)}
   finally{wait(false)}
  }
- async function charge(){
-  if(!sum||!await ask('¿Cobrar '+data.money(sum.total)+' con '+method+'?'))return
+ async function charge(method:string){
   await save(day=>()=>{
    const next=checkout(data.readStock('products'),data.readSales(day),{ticket:ticket.current,lines:cart,discount,method,time:clock()})
    return [data.saveStock('products',next.stock),data.saveSales(day,next.sales)]
@@ -45,12 +48,12 @@ export default function Cart({cart,set,owner,done}:{cart:Pick[],set:(cart:Pick[]
   <ul className="cart-lines">{cart.map(line=>{
    const item=stock.items.find(x=>x.id===line.product)
    return <li key={line.product}>
-    <span className="sale-what"><strong>{item?.name??'Ya no está'}</strong><small>{data.money(item?.price??0)} · hay {item?.quantity??0}</small></span>
+    <span className="sale-what"><strong>{item?.name??'Ya no está'}</strong><small>{data.money(item?.price??0)}{item&&!item.unlimited&&' · hay '+item.quantity}</small></span>
     <button className="remove" aria-label={'Quitar '+(item?.name??'producto')} onClick={()=>set(cart.filter(x=>x.product!==line.product))}>×</button>
     <span className="stepper">
      <button aria-label={'Una menos de '+(item?.name??'producto')} disabled={line.quantity<=1} onClick={()=>count(line.product,line.quantity-1)}>−</button>
      <b>{line.quantity}</b>
-     <button aria-label={'Una más de '+(item?.name??'producto')} disabled={line.quantity>=(item?.quantity??0)} onClick={()=>count(line.product,line.quantity+1)}>+</button>
+     <button aria-label={'Una más de '+(item?.name??'producto')} disabled={!item||line.quantity>=available(item)} onClick={()=>count(line.product,line.quantity+1)}>+</button>
     </span>
     <span className="sale-amount">{data.money((item?.price??0)*line.quantity)}</span>
    </li>
@@ -63,7 +66,6 @@ export default function Cart({cart,set,owner,done}:{cart:Pick[],set:(cart:Pick[]
     {owner&&<option value="amount">Cantidad en pesos</option>}
    </select></label>}
    {(kind==='percent'||kind==='amount')&&<label>{kind==='percent'?'Porcentaje (%)':'Pesos a descontar'}<input type="number" min="0" max={kind==='percent'?100:undefined} step={kind==='percent'?1:0.01} inputMode="decimal" value={value} onChange={e=>type(e.target.value)}/></label>}
-   <label>Pagó con<select value={method} onChange={e=>pay(e.target.value)}>{data.ways.map(w=><option key={w}>{w}</option>)}</select></label>
   </div>
   {sum?<dl className="cart-total">
    <div><dt>Subtotal</dt><dd>{data.money(sum.subtotal)}</dd></div>
@@ -71,10 +73,11 @@ export default function Cart({cart,set,owner,done}:{cart:Pick[],set:(cart:Pick[]
    <div className="grand"><dt>Total</dt><dd>{data.money(sum.total)}</dd></div>
   </dl>:<p role="alert" className="sold-out">{wrong}</p>}
   <div className="stock-actions">
-   <button className="primary" disabled={!sum||busy} onClick={charge}>Cobrar</button>
-   {has('cuentas')&&<button className="soft" disabled={!sum||busy} onClick={()=>open(true)}>Dejar a cuenta</button>}
+   <button className="primary" disabled={!sum||busy} onClick={()=>charging(true)}>Cobrar</button>
+   {has('cuentas')&&rights(currentRole()).credit&&<button className="soft" disabled={!sum||busy} onClick={()=>open(true)}>Dejar a cuenta</button>}
   </div>
   </>}
+  {paying&&sum&&<Payment total={sum.total} busy={busy} close={()=>charging(false)} charge={charge}/>}
   {account&&sum&&<AccountDialog total={sum.total} close={()=>open(false)} save={form=>save(day=>()=>{
    const next=openAccount(data.readStock('products'),data.readSales(day),data.readAccounts(),
     {...form,id:ticket.current,lines:cart,discount,today:day,time:clock()})
@@ -102,8 +105,8 @@ function AccountDialog({total,close,save}:{total:number,close:()=>void,save:(for
     <label>Tipo<select name="type"><option value="fiado">Fiado: se lo lleva ya</option><option value="apartado">Apartado: al terminar de pagar</option></select></label>
     <label>Abona hoy (MXN)<input name="amount" type="number" min="0" max={total/100} step="0.01" inputMode="decimal"/></label>
     <label>Con qué paga<select name="method">{data.ways.map(w=><option key={w}>{w}</option>)}</select></label>
-    <label>Próximo pago<input name="next" type="date"/></label>
-    <label>Fecha límite<input name="due" type="date"/></label>
+    <label>Próximo pago<DateField name="next"/></label>
+    <label>Fecha límite<DateField name="due"/></label>
     <label className="wide">Nota<input name="note" maxLength={200}/></label>
    </div>
    <div className="actions"><button type="button" className="soft" onClick={close}>Cancelar</button><button className="primary">Guardar cuenta</button></div>

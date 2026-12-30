@@ -1,6 +1,6 @@
 .settings-general-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
 .settings-general-fields input{margin-top:5px}
-.settings-training-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.settings-training-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
 .settings-training-grid.single{grid-template-columns:1fr}
 .settings-training-grid section{padding:20px}
 .settings-training-grid h2{font-size:18px}

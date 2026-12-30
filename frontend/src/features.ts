@@ -12,5 +12,5 @@ export const enabled=(off:readonly string[],name:string):boolean=>{
 let off:readonly string[]=[]
 export const setOff=(next:readonly string[])=>{off=next}
 export const has=(name:string)=>enabled(off,name)
-const alias:Record<string,string>={semana:'asistencia',familias:'mensualidades'}
+const alias:Record<string,string>={semana:'asistencia',familias:'mensualidades',productos:'tienda'}
 export const hasPage=(page:string)=>has(alias[page]??page)

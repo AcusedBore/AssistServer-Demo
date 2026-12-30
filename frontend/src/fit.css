@@ -1,0 +1,83 @@
+/* Pantallas anchas: todo más junto para ver cada página sin bajar. En celular no cambia nada. */
+@media(min-width:1280px){
+ body main h1{font-size:24px}
+ body header.sticky{padding-block:9px}
+ body aside nav>div{margin-bottom:12px}
+ body aside nav>div>p{margin-bottom:4px}
+ body aside .menu-item{margin-bottom:0;padding-block:6px}
+ body header.sticky+div{padding-block:14px}
+ body main section{padding:16px}
+ body main h2{font-size:17px}
+ body main .dashboard-grid{margin-top:12px;gap:14px}
+ body main .row{margin-top:8px;padding-top:8px}
+
+ /* Inicio en tres columnas: el día arriba, el dinero y los cumpleaños abajo. */
+ #inicio .dashboard-grid{grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,4fr);grid-auto-flow:row dense}
+ #inicio .monthly{grid-column:1/3}
+ #inicio #cumpleanos{grid-column:3}
+ #inicio #eventos,#inicio #cumpleanos{max-height:330px;overflow:auto}
+ #inicio .summary{gap:10px}
+ #inicio .fields{padding-top:10px}
+ #inicio .bars{margin:10px 0 8px}
+ #inicio .bars i{max-height:92px}
+ #inicio .stamp{padding:2px 5px}
+ #inicio .ledger{margin:10px 0 8px;padding:12px 4%}
+ #inicio .dial{width:168px}
+ #inicio .numbers{margin:12px 0}
+
+ /* Las listas van de un registro por fila; la paginación, solo arriba. */
+ body main .paginated-list>.pagination-top+*~.list-pagination{display:none}
+ body main .list-pagination.pagination-top{margin:4px 0;padding:4px 0 8px}
+
+ #inicio #eventos,#inicio #cumpleanos{max-height:296px}
+ #mensualidades,.directory .paginated-list .pagination-top{min-width:0}
+
+ /* Tarjetas de categorías y tipos más bajas. */
+ .directory .counts{margin:8px 0}
+ .directory .counts button{padding:5px 4px;line-height:1.25}
+ .directory .counts b{font-size:20px}
+ .directory section .counts+small{display:none}
+ body main .billing-types p.mt-2,body main .billing-types small.mt-3{display:none}
+ body main .billing-type-card{padding-block:10px;min-height:0}
+ body main .tiles{margin-top:10px;gap:10px}
+ body main .tiles>div{padding:12px 16px}
+ body main .charts{gap:12px;margin-top:10px}
+ body main .person{padding-block:6px}
+ body main .filters{margin-block:4px}
+
+ /* Configuración en dos columnas. */
+ .settings-training-grid{gap:14px;margin-top:12px}
+
+ /* Tienda: las categorías se acomodan una al lado de otra. */
+ body main .counter-group{margin:0}
+
+ /* Configuración en dos columnas. */
+
+ /* Filas y tablas más bajas. */
+ body main table :is(td,th){padding-block:4px}
+ body main table td small{display:inline;margin-left:6px}
+ #asistencia .bars{margin:6px 0}
+ #asistencia .bars i{max-height:70px}
+ :is(#arqueros,#asistencia) .paginated-list .archer-category-heading{margin:6px 0 0;padding:4px 12px}
+ :is(#arqueros,#asistencia) .paginated-list>div{padding-block:2px}
+ #asistencia .paginated-list>div{margin:0}
+
+ :is(#arqueros,#asistencia) .paginated-list .person{padding-block:2px;margin:0}
+ :is(#arqueros,#asistencia) .paginated-list>div>div,:is(#asistencia) .paginated-list>div{padding-block:3px}
+ :is(#arqueros,#asistencia,#evaluaciones)>section{margin-block:0}
+ :is(#arqueros,#asistencia,#evaluaciones)>section+section{margin-top:10px}
+ #asistencia .detail{padding:6px}
+ #asistencia button:is(.primary,.soft){padding-block:6px}
+
+ body main .counter-group>*{margin-block:2px}
+ body main .counter-group :is(article,li){padding:8px 10px;gap:2px}
+ body main .counter-group button{padding-block:5px;min-height:0}
+ #evaluaciones .counts button{padding-block:2px}
+ #evaluaciones table td small{display:none}
+ #evaluaciones .filters{margin:0}
+ #asistencia .chart, #asistencia section.chart{padding-block:8px}
+ #asistencia .pair{margin:6px 0}
+ #asistencia h2{margin-bottom:0}
+
+ #asistencia .roll-grid>section{margin:0}
+}

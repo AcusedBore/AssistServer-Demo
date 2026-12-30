@@ -1,4 +1,5 @@
 // Captura sin internet: solo lo que se puede guardar sin ver cuotas ni deudas.
+import DateField from '../DateField'
 import {useEffect,useState} from 'react'
 import {ask,fail} from '../popup'
 import {dateKey,visitsOn} from '../attendance'
@@ -8,7 +9,7 @@ import {describe,money} from './describe'
 import type {Kit} from './kit'
 import type {Op} from './ops'
 
-const ways=['Efectivo','Transferencia','Tarjeta','Otro']
+const ways=['Efectivo','Transferencia','Tarjeta de débito','Tarjeta de crédito','Otro']
 const clean=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
 const input='block w-full rounded-lg border border-slate-300 p-2'
 // Lo que ya se había visto de la base antes de perder la conexión, si la página seguía abierta.
@@ -66,7 +67,7 @@ function Attendance({kit,ops,save}:Props){
  const list=kit.archers.filter(a=>words.every(w=>clean(a.name).includes(w)))
  return <section>
   <div className="pair">
-   <label>Cuándo<input className={input} type="date" max={today} value={day} onChange={e=>e.target.value&&date(e.target.value)}/></label>
+   <label>Cuándo<DateField required className={input} max={today} value={day} onChange={e=>e.target.value&&date(e.target.value)}/></label>
    <label>Dónde<select className={input} value={field} onChange={e=>pick(e.target.value)}>{kit.places.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
   </div>
   <input className={input} type="search" aria-label="Buscar arquero" placeholder="Busca por nombre" value={query} onChange={e=>search(e.target.value)}/>
@@ -138,7 +139,7 @@ function Payments({kit,save}:{kit:Kit,save:Props['save']}){
    pick('');type('');choose('');tell('Pago anotado en este equipo.')
   }}>
    <label className="col-span-2">Arquero<select className={input} value={archer} onChange={e=>{pick(e.target.value);tell('')}}><option value="">Elige</option>{kit.archers.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-   <label className="col-span-2 sm:col-span-1">Mes<input className={input} type="month" value={month} onChange={e=>period(e.target.value)}/></label>
+   <label className="col-span-2 sm:col-span-1">Mes<DateField required className={input} type="month" value={month} onChange={e=>period(e.target.value)}/></label>
    <label className="col-span-2 sm:col-span-1">Cantidad<input className={input} type="number" min="0.01" step="0.01" value={amount} onChange={e=>type(e.target.value)}/></label>
    <div className="col-span-2 grid grid-cols-2 gap-2">{ways.map(w=><label key={w} className="flex items-center gap-2 rounded-lg border border-slate-200 p-3"><input type="radio" name="way" checked={method===w} onChange={()=>choose(w)}/>{w}</label>)}</div>
    <button className="primary col-span-2">Anotar pago</button>

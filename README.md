@@ -4,11 +4,11 @@ Gestión de academias de tiro con arco y reportes digitales. ARCUM es la primera
 
 ## Estado del proyecto
 
-El código actual incluye gestión de varias academias, sesiones y permisos por rol. El panel ofrece arqueros, entrenadores, asistencia, controles, competencias, evaluaciones, cobranza, configuración de academia, becas, eventos y cumpleaños. También permite importar arqueros desde Excel o CSV y generar reportes de asistencia en PDF.
+El código actual incluye gestión de varias academias, sesiones y permisos por rol. El panel ofrece arqueros, entrenadores, asistencia, controles, competencias, evaluaciones, cobranza, configuración de academia, becas, eventos y cumpleaños. Incluye además cosas de la academia, inventario y tienda con carrito, ventas, cuentas por cobrar y abonos, costos con reporte mensual en PDF, y un menú del Superadministrador para activar o desactivar funciones por academia. También permite importar arqueros desde Excel o CSV y generar reportes de asistencia en PDF.
 
 El frontend usa React y TypeScript con Vite y Tailwind. La API propia está escrita en TypeScript: corre con Node.js en desarrollo y como función de Supabase en el despliegue descrito en este repositorio. No utiliza NestJS.
 
-Postgres en Supabase guarda cuentas, sesiones, academias, arqueros y becas. La sincronización incorporada también guarda pagos, asistencia, entrenadores, eventos, registros deportivos, categorías y configuración de academia. El navegador mantiene una copia para las pantallas; en academias de práctica, parte de los registros se conserva únicamente en el navegador.
+Postgres en Supabase guarda cuentas, sesiones, academias, arqueros y becas. La sincronización incorporada también guarda pagos, asistencia, entrenadores, eventos, registros deportivos, categorías y configuración de academia. Las pantallas leen una copia que vive solo en memoria; en el equipo queda, cifrado, únicamente lo capturado sin internet que falta por subir.
 
 Al iniciar sesión se intenta subir lo que se había capturado solo en ese equipo y cargar lo que existe en la base. Esto no confirma una migración de cuentas o datos desde la beta anterior: esa migración debe verificarse por separado.
 
@@ -20,6 +20,8 @@ Este resumen describe lo implementado en el repositorio. No certifica qué versi
 - **Dueño:** gestiona cuentas de su academia y puede modificar becas y categorías. Una academia puede tener varios dueños; el superadministrador asigna ese rol.
 - **Administrador:** gestiona arqueros y registra pagos y abonos; no puede alterar o quitar pagos anteriores ni modificar becas.
 - **Entrenador:** consulta las fichas personales, deportivas y médicas de los arqueros, incluidos contactos y seguro, y puede ver eventos y cumpleaños. No puede crear, editar, importar, desactivar ni borrar fichas de arqueros. La API excluye becas, cuotas, pagos y otros campos económicos de su respuesta. Conserva el acceso existente a asistencia y funciones deportivas. Los datos médicos de otros entrenadores permanecen restringidos.
+- **Tienda:** solo vende en la tienda y ve las ventas del día. No entra a fichas, asistencia ni cobranza.
+- **Permisos especiales:** el Dueño y el Superadministrador pueden sumar a una persona permisos sueltos (vender, cuentas por cobrar, inventario, mensualidades, arqueros, eventos; y dinero y reportes para un Administrador) sin cambiarle el perfil.
 - **Consulta:** solo lectura. Ve todos los datos de su academia en la Vista general (incluidos contactos, datos médicos y dinero) y el servidor le rechaza cualquier cambio. La crea el Dueño o el Superadministrador.
 - **Sin internet:** Dueño, Administrador y Entrenador pueden capturar; se guarda cifrado en el equipo y se sube al volver la conexión.
 
@@ -59,6 +61,10 @@ La configuración del repositorio contempla el frontend en Vercel y la API y Pos
 El inicio de sesión de una academia carga arqueros, becas y registros sincronizados. Requiere una API compatible, incluidas las rutas `/api/grants` y `/api/docs`, y las migraciones correspondientes. Publicar solo el frontend cuando faltan esas rutas o tablas puede impedir el acceso.
 
 Consulta [la guía del backend](backend/README.md) para preparar la base y publicar. Los documentos de diseño y planes anteriores están en `docs/superpowers/`; describen etapas del trabajo y pueden no reflejar todas las funciones actuales.
+
+## Respaldos
+
+La situación de los respaldos y lo que hace falta para restaurar está en [docs/respaldos.md](docs/respaldos.md).
 
 ## Comprobaciones automáticas
 

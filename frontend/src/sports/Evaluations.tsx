@@ -1,6 +1,5 @@
 import {categories,category as division} from '../Categories'
 import {useState} from 'react'
-import {Target} from 'lucide-react'
 import {modes, type Archer} from '../archers/model'
 import {results,type Meet} from './model'
 import PaginatedList from '../Pagination'
@@ -28,14 +27,6 @@ export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
  return <main id="evaluaciones" className="directory sports">
   <div className="heading"><h1>Evaluaciones</h1><button className="soft" onClick={reset}>Restablecer filtros</button></div>
   <section>
-   <div className="heading"><h2><Target/>Alumnos por división</h2>
-   </div>
-   <div className="counts">{divisions.map(d=><button key={d} aria-pressed={filter===d} onClick={()=>{filterBy(filter===d?'':d);pick('')}}>
-    {d}<small>{year}</small><b>{list.filter(a=>!a.inactive&&cat(a,year)===d).length}</b><small>{year+1} · {list.filter(a=>!a.inactive&&cat(a,year+1)===d).length}</small>
-   </button>)}</div>
-   <small>Selecciona una división para filtrar los resultados por división actual.</small>
-  </section>
-  <section>
    <div className="filters">
     <input type="search" aria-label="Buscar por arquero, distancia o puntaje máximo" placeholder="Buscar arquero, distancia o máximo…" value={query} onChange={e=>{search(e.target.value);pick('')}}/>
     <select aria-label="Tipo" value={kind} onChange={e=>{type(e.target.value);meet('')}}>
@@ -47,7 +38,9 @@ export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
     <select aria-label="Modalidad" value={mode} onChange={e=>bow(e.target.value)}>
      <option value="">Todas las modalidades</option>{modes.map(m=><option key={m}>{m}</option>)}
     </select>
-    {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
+    <select aria-label="Categoría" value={filter} onChange={e=>{filterBy(e.target.value);pick('')}}>
+     <option value="">Todas las categorías</option>{divisions.map(d=><option key={d} value={d}>{d} ({list.filter(a=>!a.inactive&&cat(a,year)===d).length})</option>)}
+    </select>
    </div>
    <div className="heading"><h2>{id?names.get(id):'Resultados generales'}</h2>{id&&<button type="button" className="soft" onClick={()=>pick('')}>Ver todos los resultados</button>}</div>
    {!rows.length?<p className="empty">{data.length?'Sin puntajes capturados para esta selección.':'Captura puntajes en Controles o Competencias para verlos aquí.'}</p>:<>
@@ -74,6 +67,5 @@ export default function Evaluations({list,data}:{list:Archer[],data:Meet[]}){
    </>}
    <div className="filters"><a className="soft" href="#controles">Controles</a><a className="soft" href="#competencias">Competencias</a></div>
   </section>
-
  </main>
 }

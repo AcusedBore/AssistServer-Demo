@@ -1,5 +1,5 @@
 // Carrito, cuentas por cobrar, costos y reporte del mes. Dinero en centavos.
-import type {Stock,Sale} from './stock.ts'
+import {available,type Stock,type Sale} from './stock.ts'
 
 export type Pick={product:string,quantity:number}
 export type Discount={kind:'none'|'empleado'|'percent'|'amount',value:number}
@@ -19,7 +19,8 @@ export function cartTotals(stock:Stock,cart:Pick[],discount:Discount){
   const item=stock.items.find(x=>x.id===product)
   if(!item)throw Error('Un producto del carrito ya no está en la tienda.')
   if(!whole(quantity,1))throw Error('Revisa las piezas de '+item.name+'.')
-  if(quantity>item.quantity)throw Error('No alcanza '+item.name+': quedan '+item.quantity+'.')
+  if(item.inactive)throw Error(item.name+' está inactivo.')
+  if(quantity>available(item))throw Error('No alcanza '+item.name+': quedan '+item.quantity+'.')
   return {product,code:item.code,name:item.name,quantity,price:item.price,discount:0}
  })
  const subtotal=sum(lines,l=>l.quantity*l.price)
@@ -40,7 +41,7 @@ export function cartTotals(stock:Stock,cart:Pick[],discount:Discount){
 
 const take=(stock:Stock,lines:{product:string,quantity:number}[],sign:1|-1):Stock=>({...stock,items:stock.items.map(item=>{
  const moved=sum(lines.filter(l=>l.product===item.id),l=>l.quantity)
- return moved?{...item,quantity:item.quantity+sign*moved}:item
+ return moved&&!item.unlimited?{...item,quantity:item.quantity+sign*moved}:item
 })})
 const asSales=(lines:Line[],ticket:string,method:string,time:string,account?:string):Sale[]=>lines.map((l,i)=>(
  {id:ticket+'-'+i,ticket,product:l.product,code:l.code,name:l.name,quantity:l.quantity,price:l.price,method,time,
@@ -131,4 +132,29 @@ export function monthReport(month:string,sales:Record<string,Sale[]>,accounts:Ac
  for(const account of accounts)for(const p of account.payments)if(p.date.startsWith(month))add(report.installments,p.method,p.amount)
  report.products=[...products.values()].sort((a,b)=>b.sold-a.sold)
  return report
+}
+
+// Lo que sobra (o falta, si es negativo). Sin capturar lo recibido se toma como pago exacto.
+export const changeFor=(total:number,received?:number)=>received===undefined?0:received-total
+
+export type Ticket={id:string,day:string,folio:string,time:string,method:string,client:string,lines:Sale[],total:number,voided:boolean}
+// Una venta por ticket. El folio es la fecha y el número de venta de ese día.
+export function tickets(days:Record<string,Sale[]>,from:string,to:string,accounts:{id:string,name:string}[]){
+ const list:Ticket[]=[]
+ for(const day of Object.keys(days).filter(d=>d>=from&&d<=to).sort()){
+  const found=new Map<string,Sale[]>()
+  for(const sale of days[day]){
+   const id=sale.ticket??sale.id
+   found.set(id,[...found.get(id)??[],sale])
+  }
+  const [y,m,d]=day.split('-')
+  let n=0
+  for(const [id,lines] of found){
+   const kept=lines.filter(l=>!l.voided)
+   list.push({id,day,folio:d+m+y.slice(2)+'-'+(++n),time:lines[0].time,method:lines[0].method,
+    client:accounts.find(a=>a.id===lines[0].account)?.name??'Público en general',lines,
+    total:sum(kept,l=>l.quantity*l.price-(l.discount??0)),voided:!kept.length})
+  }
+ }
+ return list.sort((a,b)=>(b.day+b.time).localeCompare(a.day+a.time))
 }

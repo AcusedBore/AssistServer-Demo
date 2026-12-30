@@ -83,7 +83,7 @@ test('API',async t=>{
   const {body}=await call('GET','dashboard',root)
   assert.deepEqual(body.academies.map((a:any)=>[a.name,a.archers,a.users]),[['Academia Uno',1,3],['Academia Dos',0,1]])
   assert.ok(body.academies[0].lastLogin)
-  assert.deepEqual(body.roles,{owner:2,admin:1,coach:1,viewer:0})
+  assert.deepEqual(body.roles,{owner:2,admin:1,coach:1,seller:0,viewer:0})
   assert.equal(body.categories.find((c:any)=>c.name==='Sub 15').total,1)
   assert.ok(!JSON.stringify(body).includes('Xiomara'))
  })
@@ -118,6 +118,20 @@ test('API',async t=>{
   assert.equal((await call('POST','context',owner,{academyId:academies[1]})).status,403)
   assert.equal((await call('POST','users',owner,{name:'X',email:'x@prueba.test',password:secret,role:'owner'})).status,403)
   assert.equal((await call('GET','archers')).status,401)
+ })
+ await t.test('dos ventas a la vez desde distintos equipos no descuentan de más',async()=>{
+  const put=(who:string,...changes:[string,number,unknown][])=>call('PUT','docs',who,{changes:changes.map(([key,version,value])=>({key,version,value}))})
+  const day='sales.v1.2026-12-20'
+  const item={id:'p',code:'PR-0001',name:'Cuerda',category:'Refacciones',quantity:1,price:100,history:[],extra:[]}
+  const stock=(quantity:number)=>({next:2,items:[{...item,quantity}]})
+  const sold=(sale:string)=>[{id:sale,product:'p',code:'PR-0001',name:'Cuerda',quantity:1,price:100,method:'Efectivo',time:'10:00'}]
+  assert.equal((await put(owner,['products.v1',0,stock(1)])).status,200)
+  // Los dos equipos leyeron la misma versión y queda una sola pieza.
+  const both=await Promise.all(['uno','dos'].map(sale=>put(owner,['products.v1',1,stock(0)],[day,0,sold(sale)])))
+  assert.deepEqual(both.map(r=>r.status).sort(),[200,409])
+  const docs=(await call('GET','docs',owner)).body
+  assert.equal(docs.find((d:any)=>d.key===day).value.length,1)
+  assert.equal(docs.find((d:any)=>d.key==='products.v1').version,2)
  })
  await t.test('pagos y demás registros viven en la base',async()=>{
   const payment={id,month:'2026-12',date:'2026-12-26',amount:20000,method:'Efectivo',rate:0,partial:true}

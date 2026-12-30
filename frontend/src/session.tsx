@@ -3,6 +3,7 @@ import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
 import {api,ApiError,profile,type Me} from './api'
 import {setRole} from './Actions'
 import {setOff} from './features'
+import {setExtra} from './records'
 import Dashboard from './Dashboard'
 import {loadArchers,uploadLocal} from './archers/remote'
 import {read} from './archers/model'
@@ -18,9 +19,10 @@ import OfflineCapture from './offline/OfflineCapture'
 import SyncBar from './offline/SyncBar'
 import ConnectionNotice from './offline/ConnectionNotice'
 
-const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador',viewer:'Consulta'}
+const labels={superadmin:'Superadministrador',owner:'Dueño',admin:'Administrador',coach:'Entrenador',seller:'Tienda',viewer:'Consulta'}
 const idle=30*60*1000
 const Current=createContext<Me|null>(null)
+const Exit=createContext<(()=>unknown)|null>(null)
 
 // Las claves del navegador se calculan al cargar la página, así que cambiar de academia la recarga.
 function scoped(me:Me){
@@ -57,6 +59,7 @@ export default function Session({children}:{children:ReactNode}){
   resetDataAccess()
   setMedicalPrivacyReady(next.medicalPrivacy===true)
   setRole(labels[next.role])
+  setExtra(next.permissions??[])
   setOff(next.academy?.off??[])
   if(!scoped(next))return
   const keeper=captures(next)&&!isDemo(next.academy!.name)?next:null
@@ -66,7 +69,7 @@ export default function Session({children}:{children:ReactNode}){
    else await forget()
   }catch{/* el navegador no permite guardar: se trabaja solo con internet */}
   if(next.academy)try{
-   if(next.role!=='coach'&&next.role!=='viewer')await uploadLocal()
+   if(!['coach','seller','viewer'].includes(next.role))await uploadLocal()
    await connect(next.role,isDemo(next.academy.name))
    // Las academias de prueba se llenan en memoria con datos ficticios.
    if(isDemo(next.academy.name)){await loadArchers(next.role==='coach');seed(base,read())}
@@ -136,23 +139,22 @@ export default function Session({children}:{children:ReactNode}){
  if(me===undefined)return <main className="p-6">{problem?<><h1>No se pudo comprobar la sesión</h1><p role="alert">{problem}</p><button className="mt-4 underline" onClick={()=>void start()}>Reintentar</button></>:<p>Cargando…</p>}</main>
  if(!me)return <Login key={problem} done={accept} problem={problem}/>
  if(!me.academy)return <Current.Provider value={me}>{me.role==='superadmin'?<Dashboard/>:<p className="p-6">Tu cuenta no tiene academia.</p>}</Current.Provider>
- return <Current.Provider value={me}>
-  {me.role==='superadmin'&&<div className="flex flex-wrap items-center justify-center gap-3 bg-amber-100 px-4 py-2 text-sm text-amber-900">
-   Viendo {me.academy.name} como Superadministrador
-   <button className="font-semibold underline" onClick={()=>enter(null)}>Salir de la academia</button>
-  </div>}
+ // El Superadministrador sale de la academia desde la barra, junto a su nombre.
+ return <Current.Provider value={me}><Exit.Provider value={me.role==='superadmin'?()=>enter(null):null}>
   {captures(me)&&!isDemo(me.academy.name)&&<SyncBar user={me.id} capture={()=>{connected(false);go({...me,seen:Date.now()})}}/>}
   {children}
- </Current.Provider>
+ </Exit.Provider></Current.Provider>
 }
 
 export function Account(){
  const me=useContext(Current)
+ const exit=useContext(Exit)
  if(!me)return null
- return <div className="ml-auto flex items-center gap-3 text-xs text-slate-600">
+ return <div className="ml-auto flex flex-wrap items-center justify-end gap-3 text-xs text-slate-600">
   <span id="page-actions"/>
   <span>{me.name} · {labels[me.role]}</span>
-  <button className="font-medium text-blue-800" onClick={async()=>{
+  {exit&&<button className="shrink-0 whitespace-nowrap rounded-lg bg-amber-100 px-3 py-1.5 font-semibold text-amber-900" onClick={()=>exit()}>Salir de la academia</button>}
+  <button className="shrink-0 whitespace-nowrap font-medium text-blue-800" onClick={async()=>{
    const waiting=me.id?(await pending(me.id).catch(()=>[])).length:0
    if(await ask(waiting?'Tienes '+waiting+' capturas por subir. Se quedan cifradas en este equipo hasta que vuelvas a entrar con esta cuenta. ¿Cerrar sesión?':'¿Cerrar sesión? Se perderán los cambios sin guardar.'))leave()
   }}>Cerrar sesión</button>

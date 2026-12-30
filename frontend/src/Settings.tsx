@@ -1,3 +1,5 @@
+import Modal from './Modal'
+import Tabs from './Tabs'
 import Categories from './Categories'
 import Grants from './AcademyGrants'
 import {useState} from 'react'
@@ -16,6 +18,7 @@ export default function Settings(){
  const owner=rights(currentRole()).finance
  const [draft,edit]=useState<Place>()
  const [message,tell]=useState('')
+ const [view,look]=useState<'general'|'deporte'|'lugares'|'becas'>('general')
  const places=saved.places
  function save(next:typeof saved){
   if(!manage())return
@@ -39,9 +42,10 @@ export default function Settings(){
   save({...saved,places:list})
  }
  return <main className="directory">
-  <h1>Configuración de academia</h1>
+  <div className="heading"><h1>Configuración de academia</h1></div>
+  <Tabs label="Partes de la configuración" value={view} options={[['general','General'],['deporte','Deporte'],['lugares','Lugares'],['becas','Becas']] as const} pick={look}/>
   {message&&<p role="status" className="my-3 text-blue-800">{message}</p>}
-  <section><h2>Información general</h2>
+  {view==='general'&&<section><h2>Información general</h2>
    <form onSubmit={e=>{
     e.preventDefault()
     try{
@@ -58,8 +62,8 @@ export default function Settings(){
     <small className="mb-4">Estos importes se proponen al registrar nuevos alumnos. No cambian las cuotas, inscripciones ni pagos ya guardados.</small>
     <button className="primary" disabled={!!draft||!info.name.trim()}>Guardar información</button>
    </form>
-  </section>
-  <div className={'settings-training-grid'+(!owner?' single':'')}>
+  </section>}
+  {view==='deporte'&&<div className={'settings-training-grid'+(!owner?' single':'')}>
   <Categories/>
   <section>
    <h2>Distancias de tiro</h2>
@@ -87,24 +91,24 @@ export default function Settings(){
     {!owner&&<small>El dueño y el superadministrador pueden modificar estos valores.</small>}
    </form>
   </section>
-  </div>
-  <section>
+  </div>}
+  {view==='lugares'&&<section>
    <div className="heading"><h2>Lugares de entrenamiento</h2>
     {!draft&&<button className="primary" onClick={()=>{tell('');edit({id:'',name:'',address:'',active:true})}}>+ Agregar lugar</button>}</div>
    <small>Desactivar un lugar conserva las asistencias anteriores. Al cambiar su nombre también se actualiza el historial.</small>
-   {draft&&<form className="filters" onSubmit={e=>{e.preventDefault();change(draft)}}>
+   {draft&&<Modal title={draft.id?'Editar lugar':'Nuevo lugar'} close={()=>{edit(undefined);tell('')}}><form onSubmit={e=>{e.preventDefault();change(draft)}}>
     <input autoFocus required maxLength={50} aria-label="Nombre del lugar" placeholder="Nombre del lugar" value={draft.name} onChange={e=>edit({...draft,name:e.target.value})}/>
     <input maxLength={160} aria-label="Dirección del lugar" placeholder="Dirección (opcional)" value={draft.address} onChange={e=>edit({...draft,address:e.target.value})}/>
-    <button className="primary">Guardar lugar</button>
-    <button className="soft" type="button" onClick={()=>{edit(undefined);tell('')}}>Cancelar</button>
-   </form>}
+    <footer className="actions"><button className="primary">Guardar lugar</button>
+    <button className="soft" type="button" onClick={()=>{edit(undefined);tell('')}}>Cancelar</button></footer>
+   </form></Modal>}
    {places.map(p=><div className="flex items-center flex-wrap gap-3 border-t border-slate-200 py-4" key={p.id}>
     <div className="flex-1 break-words"><strong>{p.name}</strong><p>{p.address}</p></div>
     <span className={p.active?'text-emerald-700':'text-slate-500'}>{p.active?'Activo':'Inactivo'}</span>
     {!draft&&<><button className="soft" onClick={()=>{tell('');edit(p)}}>Editar</button>
      <button className="soft" onClick={()=>change({...p,active:!p.active})}>{p.active?'Desactivar':'Activar'}</button></>}
    </div>)}
-  </section>
-  <Grants/>
+  </section>}
+  {view==='becas'&&<Grants/>}
  </main>
 }

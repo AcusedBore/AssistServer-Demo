@@ -1,7 +1,9 @@
+import Modal from '../Modal'
 import {ask,fail} from '../popup'
+import DateField from '../DateField'
 import {academy} from '../academy'
-import {Actions,canEditPeople,currentRole} from '../Actions'
-import { Fragment, useState } from 'react'
+import {Actions,canEditEvents,currentRole} from '../Actions'
+import { Fragment, useState ,useRef,useEffect} from 'react'
 import {categories} from '../Categories'
 import {byDivision,eventYear,sportsDivision,withDivisionDistance} from './divisions'
 import { Plus } from 'lucide-react'
@@ -23,11 +25,14 @@ export default function Sports({page}:{page:string}){
  const [capture,openScores]=useState<Meet>()
  const [draft,edit]=useState<Meet>()
  const [view,showResults]=useState<string>()
+ const dirty=useRef(false)
+ useEffect(()=>{dirty.current=false},[draft])
  const [note,tell]=useState('')
  const list=[...read()].sort((a,b)=>name(a).localeCompare(name(b),'es'))
  const kind=page==='controles'?'Control':'Competencia'
- const manage=canEditPeople()
- const canClose=['Administrador','Dueño'].includes(currentRole())
+ const manage=canEditEvents()
+ // Cerrar y reabrir: Administrador, Dueño o quien tenga el permiso de eventos.
+ const canClose=currentRole()!=='Superadministrador'&&manage
  const data=meets()
  async function toggleClosed(event:Meet){
   const action=event.closed?'Reabrir':'Cerrar'
@@ -58,8 +63,10 @@ export default function Sports({page}:{page:string}){
   }).then(()=>{openScores(undefined);edit(undefined);tell(item.title+' · Guardado')})
    .catch((error:Error)=>fail('No se pudo guardar. '+error.message))
  }
+ // Un clic fuera o Esc no debe tirar lo capturado sin preguntar.
+ const leave=async()=>{if(!dirty.current||await ask('¿Descartar los cambios sin guardar?'))edit(undefined)}
  return <main className="directory sports" id={page}>
-  {view?(viewed?<EventResults event={viewed} people={list} close={()=>showResults(undefined)}/>:<section>El evento ya no está disponible. <button type="button" className="soft" onClick={()=>showResults(undefined)}>Volver</button></section>):capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:draft?<Editor initial={draft} list={list.filter(a=>!a.inactive||draft.rows.some(r=>r.id===a.id))} save={save} close={()=>edit(undefined)}/>:<>
+  {view?(viewed?<EventResults event={viewed} people={list} close={()=>showResults(undefined)}/>:<section>El evento ya no está disponible. <button type="button" className="soft" onClick={()=>showResults(undefined)}>Volver</button></section>):capture?<Scores initial={capture} list={list} save={save} close={()=>openScores(undefined)}/>:<>
    <div className="heading"><h1>{kind==='Control'?'Controles':'Competencias'}</h1>
     {manage&&<button className="primary" onClick={()=>edit({id:crypto.randomUUID(),title:'',day:dateKey(new Date()),kind,site:academy().places.find(p=>p.active)?.name||'',time:'',coach:'',rows:[]})}>
      <Plus size={18}/>{kind==='Control'?'Nuevo control':'Nueva competencia'}</button>}
@@ -77,6 +84,9 @@ export default function Sports({page}:{page:string}){
       </div></div>)}</PaginatedList>
     {!items.length&&<p className="empty">Sin registros por ahora.</p>}
    </section>
+   {draft&&manage&&<Modal wide title={(draft.title?'Editar ':draft.kind==='Control'?'Nuevo ':'Nueva ')+draft.kind.toLowerCase()} close={()=>void leave()}>
+    <div onInput={()=>dirty.current=true} onClickCapture={e=>{if((e.target as Element).closest('[type=checkbox]'))dirty.current=true}}><Editor initial={draft} list={list.filter(a=>!a.inactive||draft.rows.some(r=>r.id===a.id))} save={save} close={()=>void leave()}/></div>
+   </Modal>}
    <a className="soft mt-4" href="#evaluaciones">Ver evaluaciones →</a>
   </>}
  </main>
@@ -116,7 +126,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
   <h1>{initial.title?'Editar':e.kind==='Control'?'Nuevo':'Nueva'} {title}</h1>
   <section className="meetFields">
    <label>Nombre del evento<input required value={e.title} onChange={v=>patch({title:v.target.value})}/></label>
-   <label>Fecha<input required type="date" value={e.day} onChange={v=>patch({day:v.target.value})}/></label>
+   <label>Fecha<DateField required value={e.day} onChange={v=>patch({day:v.target.value})}/></label>
    <label>Hora<input type="time" value={e.time} onChange={v=>patch({time:v.target.value})}/></label>
    <label>Sede<input required value={e.site} onChange={v=>patch({site:v.target.value})}/></label>
 

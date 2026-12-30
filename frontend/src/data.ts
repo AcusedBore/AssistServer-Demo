@@ -41,7 +41,7 @@ export function ensure(page:string,force:boolean){
   try{
    await Promise.all([
     names.includes('archers')?loadArchers(coach):null,
-    names.includes('grants')&&!coach?loadGrants():null,
+    names.includes('grants')&&rights(currentRole()).billing?loadGrants():null,
     docs.length?load(docs):null
    ])
   }catch(error){touched.forEach(r=>setDataAccess(r,false));throw error}

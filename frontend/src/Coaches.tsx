@@ -1,4 +1,5 @@
 import {ask,fail} from './popup'
+import DateField from './DateField'
 import {academy} from './academy'
 import {base} from './scope.ts'
 import {commit} from './cloud'
@@ -100,7 +101,7 @@ function CoachForm({initial,close,save}:{initial:Coach,close:()=>void,save:(info
         <h3>Información general</h3>
         <div className="inputs">
           {input('Nombre','text',true)}{input('Apellidos','text',true)}
-          <label>Fecha de nacimiento<input type="date" name="Nacimiento" value={birth} max={dateKey(new Date())}
+          <label>Fecha de nacimiento<DateField name="Nacimiento" value={birth} max={dateKey(new Date())}
             onChange={e=>setBirth(e.target.value)}/>{birth&&<small>{age(birth,new Date())} años</small>}</label>
           <label>Género<select name="Género" defaultValue={initial.info.Género||''}>
             <option value="">Selecciona</option><option>Masculino</option><option>Femenino</option>

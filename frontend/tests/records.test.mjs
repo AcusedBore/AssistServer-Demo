@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {apply,prepare,storeKey,records,base,rights,canVisitPage} from '../src/records.ts'
+import {apply,prepare,storeKey,records,base,rights,canVisitPage,setExtra} from '../src/records.ts'
 function init(){
  const values=new Map()
  const db={get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}
@@ -50,4 +50,30 @@ test('el administrador cobra pero no ve los resúmenes de dinero',()=>{
  assert.equal(rights('Dueño').finance,true)
  assert.equal(rights('Superadministrador').finance,true)
  assert.equal(rights('Entrenador').finance,false)
+})
+
+test('Tienda solo entra a la tienda y no edita nada más',()=>{
+ setExtra([])
+ assert.equal(canVisitPage('Tienda','tienda'),true)
+ for(const page of ['inicio','arqueros','asistencia','mensualidades','productos','inventario','usuarios','configuracion','calendario',''])assert.equal(canVisitPage('Tienda',page),false,page)
+ const r=rights('Tienda')
+ for(const key of ['billing','finance','remove','toggle','archers','events','credit'])assert.equal(r[key],false,key)
+})
+test('los permisos especiales suman al perfil sin cambiar lo demás',()=>{
+ setExtra(['arqueros','eventos','vender'])
+ assert.equal(rights('Entrenador').archers,true)
+ assert.equal(rights('Entrenador').events,true)
+ for(const key of ['billing','finance','remove','toggle','credit'])assert.equal(rights('Entrenador')[key],false,key)
+ assert.equal(canVisitPage('Entrenador','tienda'),true)
+ assert.equal(canVisitPage('Entrenador','mensualidades'),false)
+ setExtra(['mensualidades','inventario','cuentas'])
+ assert.equal(rights('Entrenador').billing,true)
+ assert.equal(rights('Entrenador').credit,true)
+ for(const page of ['mensualidades','familias','productos','inventario','tienda'])assert.equal(canVisitPage('Entrenador',page),true,page)
+ assert.equal(canVisitPage('Entrenador','configuracion'),false)
+ setExtra(['finanzas'])
+ assert.equal(rights('Administrador').finance,true)
+ assert.equal(rights('Administrador').remove,false)
+ setExtra([])
+ assert.equal(rights('Entrenador').archers,false)
 })

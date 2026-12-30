@@ -34,7 +34,7 @@ export function build(archers:Person[],today:Date){
    const late=roll(i,back+7)<15
    const day=Math.min(late?8:3,back?28:today.getDate()),rate=day>5?20:0
    payments.push({id:a.id,month,date:month+'-'+two(day),amount:Math.round(cents*(100+rate)/100),
-    method:['Efectivo','Transferencia','Tarjeta'][i%3],rate})
+    method:['Efectivo','Transferencia','Tarjeta de débito'][i%3],rate})
   })
  }
  if(payments.length)data['payments.v1']=payments

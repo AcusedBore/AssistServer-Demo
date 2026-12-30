@@ -14,6 +14,7 @@ const pages:Record<string,string[]>={
  configuracion:['categories','grants','settings'],
  vista:['archers','grants','payments','attendance','meets','coaches','events','categories','settings','inventory','products','sales','accounts','costs'],
  inventario:['inventory','settings'],tienda:['products','sales','accounts','costs','shop','settings'],
+ productos:['products','costs','settings'],
  usuarios:['settings'],importar:['settings'],
  kit:['archers','meets','categories','settings']
 }

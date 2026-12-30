@@ -9,7 +9,7 @@ const read=<T>(name:string,empty:T):T=>{const raw=store.getItem(base+name);retur
 const change=(name:string,value:unknown):Change=>[base+name,JSON.stringify(value)]
 
 export const money=(n:number)=>(n/100).toLocaleString('es-MX',{style:'currency',currency:'MXN'})
-export const ways=['Efectivo','Transferencia','Tarjeta','Otro']
+export const ways=['Efectivo','Transferencia','Tarjeta de débito','Tarjeta de crédito','Otro']
 export const shortDay=(day:string)=>day.split('-').reverse().join('/')
 export const readStock=(group:'inventory'|'products'):Stock=>parseStock(store.getItem(base+group+'.v1'))
 export const saveStock=(group:'inventory'|'products',stock:Stock)=>change(group+'.v1',stock)
@@ -21,6 +21,7 @@ export const readCosts=()=>read<Costs>('costs.v1',{})
 export const saveCosts=(costs:Costs)=>change('costs.v1',costs)
 export const employeeDiscount=()=>read<{employee:number}>('shop.v1',{employee:0}).employee
 export const saveEmployeeDiscount=(employee:number)=>change('shop.v1',{employee})
+// month puede ser '2026-12' o vacío para traer todos los días.
 export function monthSales(month:string){
  const days:Record<string,Sale[]>={},prefix=base+'sales.v1.'+month
  for(let i=0;i<store.length;i++){
