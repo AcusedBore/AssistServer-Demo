@@ -2,6 +2,7 @@ import {ask,fail} from './popup'
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
 import {api,ApiError,profile,type Me} from './api'
 import {setRole} from './Actions'
+import {setOff} from './features'
 import Dashboard from './Dashboard'
 import {loadArchers,uploadLocal} from './archers/remote'
 import {read} from './archers/model'
@@ -56,6 +57,7 @@ export default function Session({children}:{children:ReactNode}){
   resetDataAccess()
   setMedicalPrivacyReady(next.medicalPrivacy===true)
   setRole(labels[next.role])
+  setOff(next.academy?.off??[])
   if(!scoped(next))return
   const keeper=captures(next)&&!isDemo(next.academy!.name)?next:null
   try{

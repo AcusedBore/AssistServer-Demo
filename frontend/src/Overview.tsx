@@ -16,6 +16,9 @@ import Evaluations from './sports/Evaluations'
 import Birthdays from './Birthdays'
 import WeekChart from './WeekChart'
 import {readStock,SalesDay} from './StockPages'
+import Debts from './Debts'
+import MonthReport from './MonthReport'
+import {has} from './features'
 
 const tabs=['Resumen','Arqueros','Controles','Competencias','Evaluaciones','Asistencia','Pagos','Inventario','Más'] as const
 type Tab=typeof tabs[number]
@@ -240,6 +243,10 @@ function Rest(){
  </>
 }
 
+// Apartados que dependen de una función de la academia.
+const needsOf:Partial<Record<Tab,()=>boolean>>={Controles:()=>has('controles'),Competencias:()=>has('competencias'),Evaluaciones:()=>has('evaluaciones'),
+ Asistencia:()=>has('asistencia'),Pagos:()=>has('mensualidades'),Inventario:()=>has('inventario')||has('tienda')}
+
 function Stores(){
  const [day,show]=useState(dateKey(new Date()))
  const list=(title:string,group:'inventory'|'products')=>{
@@ -251,12 +258,16 @@ function Stores(){
   </section>
  }
  return <>
-  {list('Cosas de la academia','inventory')}
+  {has('inventario')&&list('Cosas de la academia','inventory')}
+  {has('tienda')&&<>
   {list('Productos de la tienda','products')}
+  {has('cuentas')&&<Debts owner={false} readOnly/>}
+  {has('reporte')&&<MonthReport/>}
   <section>
    <div className="heading"><h2>Ventas del {shortDay(day)}</h2><label>Día <input type="date" value={day} onChange={e=>{if(e.target.value)show(e.target.value)}}/></label></div>
    <SalesDay day={day}/>
   </section>
+  </>}
  </>
 }
 
@@ -265,7 +276,7 @@ export default function Overview(){
  return <div className="directory">
   <div className="heading"><h1>Vista general</h1><span>Solo consulta</span></div>
   <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Apartados">
-   {tabs.map(t=><button key={t} aria-pressed={tab===t} className={tab===t?'primary':'soft'} onClick={()=>show(t)}>{t}</button>)}
+   {tabs.filter(t=>needsOf[t]?.()??true).map(t=><button key={t} aria-pressed={tab===t} className={tab===t?'primary':'soft'} onClick={()=>show(t)}>{t}</button>)}
   </div>
   {tab==='Resumen'&&<Summary/>}
   {tab==='Arqueros'&&<Archers/>}

@@ -98,3 +98,29 @@
 @media(max-width:1050px){.houses .pennant .cardText{padding-top:6px}.houses .pennant .detailArrow{top:0;right:6px}}
 @media(prefers-reduced-motion:no-preference){.houses .metricList,.houses .pennants + .directoryAdmin{animation:revealAdmin .24s ease-out}}
 @keyframes revealAdmin{from{opacity:.4;transform:translateY(9px)}}
+.houses .rowActions{display:flex;align-items:center;gap:8px}
+.houses .directoryAdmin .enter{background:linear-gradient(160deg,#ffe09a,#e5ac42);color:#111b2d;font-weight:600;font-size:15px;padding:10px 30px;border-radius:10px}
+.houses .directoryAdmin .enter:hover{text-decoration:none;filter:brightness(1.07)}
+.houses .dots{width:40px;height:40px;display:grid;place-items:center;border:1px solid #435879;border-radius:10px;color:#dfebff}
+.houses .dots[aria-expanded=true],.houses .dots:hover{background:#223552}
+.houses .menuShade{position:fixed;inset:0;z-index:5}
+.houses .rowMenu{position:fixed;z-index:6;min-width:13rem;padding:6px;border:1px solid #435879;border-radius:14px;background:#101c31;box-shadow:0 14px 34px #0007}
+.houses .rowMenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:9px;color:#f5f7ff;text-decoration:none}
+.houses .rowMenu button:hover{background:#223552;text-decoration:none}
+.houses .rowMenu .danger{color:#ffa9a4}
+.houses .featureDialog{margin:auto;width:min(34rem,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px 22px;color:#f5f7ff;border:1px solid #435879;border-radius:22px;background:linear-gradient(150deg,#1b2a43,#101c31 48%,#0c1729 80%,#15223a);box-shadow:0 20px 60px #0009}
+.houses .featureDialog::backdrop{background:#02081799}
+.houses .featureDialog header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.houses .featureDialog header p{color:var(--gold);overflow-wrap:anywhere}
+.houses .featureDialog header button{padding:6px;border-radius:9px;color:#dfebff}
+.houses .featureDialog h2{border:0;margin:0;padding:0}
+.houses .featureDialog .hint{color:var(--muted);font-size:14px;margin:10px 0}
+.houses .featureDialog li{border-top:1px solid #30435e}
+.houses .featureDialog li.inside{padding-left:22px}
+.houses .featureDialog label{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;cursor:pointer}
+.houses .featureDialog label.blocked{opacity:.45;cursor:default}
+.houses .featureDialog small{display:block}
+.houses .featureDialog input{appearance:none;flex:none;width:46px;height:26px;border-radius:30px;background:#33425c;position:relative;cursor:inherit;transition:background .18s}
+.houses .featureDialog input:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:white;transition:transform .18s}
+.houses .featureDialog input:checked{background:#e5ac42}
+.houses .featureDialog input:checked:after{transform:translateX(20px)}
