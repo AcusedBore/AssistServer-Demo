@@ -16,8 +16,7 @@
 .houses .adminTitle:after{content:"";display:block;height:4px;background:linear-gradient(90deg,#ffdb80,#e29f2b);margin-top:11px;width:74px;border-radius:4px}
 .houses .top>div:last-child{color:white;font-size:14px}
 .houses .top>div button{border-left:1px solid #60718c;padding-left:18px;color:var(--gold)}
-.houses .demo{border:1px solid #5c708f;background:#071223a8;display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:24px;font-size:14px}
-.houses .demo[aria-pressed=true],.houses .demo:hover,.houses .create{background:linear-gradient(160deg,#ffe09a,#e5ac42);color:#111b2d}
+.houses .create{background:linear-gradient(160deg,#ffe09a,#e5ac42);color:#111b2d}
 .houses [role=status]:empty{display:none}
 .houses [role=status],.houses .bg-violet-100{background:#172b46;color:var(--gold);padding:10px 16px;border-radius:10px}
 .houses .pennants,.houses .charts{display:grid;gap:clamp(12px,1.35vw,24px)}
