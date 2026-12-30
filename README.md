@@ -66,6 +66,10 @@ Consulta [la guía del backend](backend/README.md) para preparar la base y publi
 
 La situación de los respaldos y lo que hace falta para restaurar está en [docs/respaldos.md](docs/respaldos.md).
 
+## Versiones y entregas
+
+La versión conjunta está en `VERSION` y se comprueba contra los paquetes de frontend y backend en CI. Consulta [el historial](CHANGELOG.md) y [la guía de entregas](docs/entregas.md) para preparar una versión, etiquetar el código aprobado y registrar por separado lo publicado en Vercel y Supabase. Una versión preparada no certifica una publicación de producción.
+
 ## Comprobaciones automáticas
 
 El workflow [CI](.github/workflows/ci.yml) ejecuta dos comprobaciones en cada pull request dirigido a `main` y en cada actualización de `main`:

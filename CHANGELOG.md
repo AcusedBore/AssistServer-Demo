@@ -1,0 +1,18 @@
+# Historial de entregas
+
+## 0.2.0 — Preparada, pendiente de aprobación y publicación
+
+Primera entrega identificada de forma conjunta para frontend y backend. Agrupa la base de `main` hasta el PR #44 y añade control de versiones y documentación. El número no certifica que esté publicado en producción.
+
+- Academia: fichas y seguros, familias, becas, mensualidades y horas extra; filtros por división y paginación.
+- Deporte: controles y competencias, mínimos por división y género, resultados PDF y cierre/reapertura.
+- Tienda: inventario, carrito, ventas, cuentas por cobrar, abonos y reporte mensual PDF.
+- Acceso: perfiles Entrenador, Consulta y Tienda, permisos especiales y funciones configurables por academia.
+- Almacenamiento: lecturas en memoria, captura pendiente sin conexión y sincronización posterior; carga por pantalla.
+- Operación: comprobación automática de versiones, guía de entregas y documentación actualizada del backend.
+
+Este PR no modifica rutas, permisos, tablas ni el comportamiento de la aplicación. Las funciones anteriores describen la base ya integrada, no funcionalidades nuevas de este PR.
+
+## 0.1.0 — Histórico sin etiquetas de entrega
+
+Los paquetes usaban este número antes de establecer el control conjunto. Para identificar esas publicaciones hay que consultar sus commits y los registros de Vercel y Supabase; no se les asignan retrospectivamente fechas o etiquetas.
