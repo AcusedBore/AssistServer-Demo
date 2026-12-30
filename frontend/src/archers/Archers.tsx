@@ -43,7 +43,9 @@ export default function Archers(){
  const cat=(a:Archer,y=target)=>sportsDivision(a.info,y,ranges)
  const [inactive,setInactive]=useState(false)
  const visible=list.filter(p=>!!p.inactive===inactive)
- const shown=byDivision(visible.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])===mode)&&(!filter||cat(a)===filter)),target,ranges)
+ // Los números de cada división respetan lo buscado, para saber cuántos saldrán al tocarla.
+ const found=visible.filter(a=>normalize(full(a.info)).includes(normalize(query))&&(!mode||(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])===mode))
+ const shown=byDivision(found.filter(a=>!filter||cat(a)===filter),target,ranges)
  async function save(a:Archer){
   if(!editable)return
   let duplicated=false
@@ -59,15 +61,16 @@ export default function Archers(){
   {!editable&&<small>Consulta las fichas personales, deportivas y médicas. Tu perfil no permite modificar arqueros.</small>}
   
   {message&&<p role="status">{message}</p>}
+  <div className="divisions" role="group" aria-label="División">
+   {['',...divisions].map(d=><button key={d} type="button" aria-pressed={filter===d} onClick={()=>filterBy(filter===d?'':d)}>
+    <span>{d||'Todas'}</span><b>{d?found.filter(a=>cat(a)===d).length:found.length}</b></button>)}
+  </div>
   <section>
    <div className="filters"><Status inactive={inactive} set={setInactive}/>
     <input type="search" placeholder="Buscar por nombre o apellidos" aria-label="Buscar arquero" value={query} onChange={e=>search(e.target.value)}/>
     <select aria-label="Modalidad" value={mode} onChange={e=>setMode(e.target.value)}><option value="">Todas las modalidades</option>{modes.map(m=><option key={m}>{m}</option>)}</select>
-    <select aria-label="Categoría" value={filter} onChange={e=>filterBy(e.target.value)}><option value="">Todas las categorías</option>{divisions.map(d=><option key={d} value={d}>{d} ({visible.filter(a=>cat(a)===d).length})</option>)}</select>
-    
     <select aria-label="Año de división" value={target} onChange={e=>project(+e.target.value!==year)}><option>{year}</option><option>{year+1}</option></select>
    </div>
-   {filter&&<button className="soft" onClick={()=>filterBy('')}>{filter} ×</button>}
    <PaginatedList fit items={shown} resetKey={JSON.stringify([query,mode,filter,target,inactive])} label="Arqueros">{page=>page.map(a=><Fragment key={a.id}>
     <div data-row className="archer-row flex flex-wrap items-center gap-3 border-b border-slate-100"><button type="button" style={{flex:"1 1 220px"}} className="person" aria-label={'Ver ficha de '+full(a.info)} onClick={()=>view(structuredClone(a))}>
     <span><strong>{full(a.info)}</strong><small>{(a.kits[a.primary]?.mode||a.info.Modalidad||modes[0])} · {a.info.Perfil}</small></span>
