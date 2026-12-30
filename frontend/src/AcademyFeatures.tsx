@@ -4,23 +4,20 @@ import {X} from 'lucide-react'
 import {api} from './api'
 import {enabled,features} from './features'
 
-export default function AcademyFeatures({academy,sample,close}:{academy:{id:string,name:string},sample?:{off:string[],keep:(off:string[])=>void},close:()=>void}){
- const [off,set]=useState<string[]|undefined>(sample?.off)
+export default function AcademyFeatures({academy,close}:{academy:{id:string,name:string},close:()=>void}){
+ const [off,set]=useState<string[]>()
  const [message,tell]=useState('')
  // Un cambio a la vez: cada envío lleva la lista completa y el anterior podría pisar al nuevo.
  const [saving,wait]=useState(false)
- const demo=!!sample
  useEffect(()=>{
-  if(demo)return
   let current=true
   api<{off:string[]}>('academies/'+academy.id+'/features').then(r=>{if(current)set(r.off)}).catch((error:Error)=>{if(current)tell(error.message)})
   return ()=>{current=false}
- },[academy.id,demo])
+ },[academy.id])
  async function toggle(key:string,on:boolean){
   if(!off||saving)return
   const next=on?off.filter(x=>x!==key):[...off,key]
   set(next)
-  if(sample){sample.keep(next);return tell('Demostración: nada se guarda.')}
   tell('Guardando…');wait(true)
   try{await api('academies/'+academy.id+'/features','PUT',{off:next});tell('Guardado. Se aplica cuando la academia recargue la página.')}
   catch(error){set(off);tell((error as Error).message)}

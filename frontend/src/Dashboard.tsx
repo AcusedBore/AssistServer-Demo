@@ -2,7 +2,7 @@ import {ask} from './popup'
 import {useEffect,useState} from 'react'
 import {api} from './api'
 import {Account,enter} from './session'
-import {Activity,House,LayoutGrid,UsersRound,Layers,ChartNoAxesColumn,Settings,LogOut,Eye,IdCard,UserRoundX,CalendarDays} from 'lucide-react'
+import {Activity,House,LayoutGrid,UsersRound,Layers,ChartNoAxesColumn,Settings,LogOut,IdCard,UserRoundX,CalendarDays} from 'lucide-react'
 import './houses.css'
 import AcademyFeatures from './AcademyFeatures'
 import RowMenu from './RowMenu'
@@ -33,15 +33,6 @@ function Rail({reset}:{reset:()=>void}){
 type Academy={id:string,name:string,active:boolean,createdAt:string,archers:number,users:number,lastLogin:string|null}
 type Data={academies:Academy[],roles:{owner:number,admin:number,coach:number,viewer?:number},categories:{name:string,total:number}[]}
 
-// Datos inventados para enseñar el panel. Viven solo en memoria y nunca se envían al servidor.
-const sample=():Data=>{
- const rows:[string,number,number,boolean][]=[['Flecha Norte',48,6,true],['Diana del Golfo',35,4,true],['Arqueros Huasteca',27,3,true],['Centro Tiro Azul',19,3,true],['Club Saeta',8,2,false]]
- return {
-  academies:rows.map(([name,archers,users,active],i)=>({id:'muestra-'+i,name,archers,users,active,createdAt:new Date(2026,i*2,12).toISOString(),lastLogin:active?new Date(2026,11,24-i*3).toISOString():null})),
-  roles:{owner:5,admin:6,coach:7},
-  categories:['Sub 13','Sub 15','Sub 18','Sub 21','Sub 24','Mayor','Máster'].map((name,i)=>({name,total:[22,31,28,19,12,17,8][i]}))
- }
-}
 const day=(iso:string|null)=>iso?new Date(iso).toLocaleDateString('es-MX',{dateStyle:'medium'}):'Nunca'
 
 function Bars({house,title,items,unit}:{house:keyof typeof charts,title:string,items:{name:string,total:number}[],unit:string}){
@@ -61,21 +52,17 @@ function Bars({house,title,items,unit}:{house:keyof typeof charts,title:string,i
 }
 
 export default function Dashboard(){
- const [real,set]=useState<Data>()
- const [demo,setDemo]=useState<Data>()
+ const [data,set]=useState<Data>()
  const [message,tell]=useState('')
  const [editing,edit]=useState<{id:string,name:string}>()
  const [deleting,erase]=useState<{id:string,text:string}>()
  const [choosing,pick]=useState('')
- const [samples,keep]=useState<Record<string,string[]>>({})
  const load=()=>api<Data>('dashboard').then(set).catch((error:Error)=>tell(error.message))
  useEffect(()=>{load()},[])
- const data=demo??real
  const [detail,select]=useState<keyof typeof symbols>()
  const [health,report]=useState('Verificando…')
  const [refresh,recheck]=useState(0)
  useEffect(()=>{
-  if(demo)return
   let current=true
   const controller=new AbortController()
   const timer=setTimeout(()=>controller.abort(),8000)
@@ -88,8 +75,7 @@ export default function Dashboard(){
    if(current)report(value)
   })
   return ()=>{current=false;clearTimeout(timer);controller.abort()}
- },[demo,refresh])
- const status=demo?'Saludable':health
+ },[refresh])
  const visible=data?.academies.filter(a=>detail==='schools'?a.active:detail==='inactive'?!a.active:true)??[]
  const directoryTitle=detail==='schools'?'Academias activas':detail==='inactive'?'Academias dadas de baja':'Academias'
  const filtered=detail==='schools'||detail==='inactive'
@@ -123,7 +109,7 @@ export default function Dashboard(){
        <td className="p-2">{day(a.lastLogin)}</td>
        <td className="p-2">
         <div className="rowActions">
-         <button type="button" className="enter" onClick={()=>demo?tell('En la demostración no se puede entrar a una academia.'):enter(a.id)}>Entrar</button>
+         <button type="button" className="enter" onClick={()=>enter(a.id)}>Entrar</button>
          <RowMenu label={'Opciones de '+a.name} items={[
           {text:'Editar funciones',run:()=>{tell('');pick(a.id)}},
           {text:'Cambiar nombre',run:()=>{tell('');edit({id:a.id,name:a.name})}},
@@ -151,13 +137,11 @@ export default function Dashboard(){
   if(next==='health')recheck(n=>n+1)
  }
  async function create(name:string){
-  if(demo)return setDemo({...demo,academies:[...demo.academies,{id:crypto.randomUUID(),name,active:true,createdAt:new Date().toISOString(),archers:0,users:0,lastLogin:null}]})
   await api('academies','POST',{name})
   await load()
  }
  async function toggle(a:Academy){
   if(!await ask(a.active?'¿Dar de baja '+a.name+'? Sus usuarios no podrán entrar. No se borra nada y puedes reactivarla.':'¿Reactivar '+a.name+'?'))return
-  if(demo)return setDemo({...demo,academies:demo.academies.map(x=>x.id===a.id?{...x,active:!x.active}:x)})
   try{await api('academies/'+a.id+'/active','PATCH',{active:!a.active});await load()}
   catch(error){tell((error as Error).message)}
  }
@@ -165,14 +149,12 @@ export default function Dashboard(){
  async function rename(){
   const name=editing?.name.trim()
   if(!editing||!name)return
-  if(demo){setDemo({...demo,academies:demo.academies.map(x=>x.id===editing.id?{...x,name}:x)});return edit(undefined)}
   try{await api('academies/'+editing.id+'/name','PATCH',{name});await load();edit(undefined);tell('Nombre actualizado.')}
   catch(error){tell((error as Error).message)}
  }
 
  async function remove(a:Academy){
   if(deleting?.text.trim()!==a.name)return
-  if(demo){setDemo({...demo,academies:demo.academies.filter(x=>x.id!==a.id)});return erase(undefined)}
   try{
    await api('academies/'+a.id,'DELETE',{name:a.name})
    // Asistencia, pagos y eventos de esa academia que quedaban en este navegador.
@@ -184,16 +166,13 @@ export default function Dashboard(){
  return <main id="general" className="houses"><Rail reset={()=>choose()}/><div>
   <div className="top">
    <div className="adminTitle"><h1>Panel general</h1><p>Gestión de academias y disciplinas</p></div>
-   <button className="demo" aria-pressed={!!demo} onClick={()=>{tell('');edit(undefined);erase(undefined);setDemo(demo?undefined:sample())}}>
-    <Eye size={19}/>{demo?'Volver a mis datos':'Ver con datos de muestra'}</button>
    <Account/>
   </div>
-  {demo&&<p className="rounded-lg bg-violet-100 px-4 py-2 text-sm text-violet-900">Demostración: estos datos son inventados. Puedes modificarlos; nada se guarda.</p>}
   <p role="status">{message}</p>
-  {!data?<p>{message?'Estatus del servidor · '+status:'Cargando cifras…'}</p>:<>
+  {!data?<p>{message?'Estatus del servidor · '+health:'Cargando cifras…'}</p>:<>
    <div className="pennants">
     {([['schools','Academias activas',data.academies.filter(a=>a.active).length,'de '+data.academies.length+' registradas'],
-      ['health','Estatus de las academias',status,'Servidor compartido'],['accounts','Cuentas por academia',null,''],
+      ['health','Estatus de las academias',health,'Servidor compartido'],['accounts','Cuentas por academia',null,''],
       ['inactive','Dadas de baja',data.academies.filter(a=>!a.active).length,'sin acceso']] as const).map(([house,label,value,note])=>{
      const Icon=symbols[house]
      return <button key={label} type="button" aria-pressed={detail===house} className={'pennant '+house} onClick={()=>choose(detail===house?undefined:house)}>
@@ -201,7 +180,7 @@ export default function Dashboard(){
       {house==='accounts'?<span className="miniAccounts">
        {data.academies.slice(0,2).map(a=><span key={a.id}><span>{a.name}</span><b>{a.users}</b></span>)}
        <small>{data.academies.length>2?'Ver todas':data.academies.length?'Ver detalle':'Sin academias'}</small>
-      </span>:<><strong className={house==='health'?(status==='Saludable'?'serverState ok':'serverState'):''}>{value}</strong><small>{note}</small></>}
+      </span>:<><strong className={house==='health'?(health==='Saludable'?'serverState ok':'serverState'):''}>{value}</strong><small>{note}</small></>}
       </span><span className="detailArrow" aria-hidden="true">{detail===house?'⌃':'⌄'}</span></button>
     })}
    </div>
@@ -213,10 +192,10 @@ export default function Dashboard(){
    </section>}
    {detail==='health'&&<section className="metricList">
     <h2><Activity/>Estatus de las academias</h2>
-    <p>Servidor y base de datos compartidos. {demo?'Estado simulado.':'La comprobación es general para todas las academias.'}
-     {!demo&&<button className="retry" disabled={health==='Verificando…'} onClick={()=>recheck(n=>n+1)}>Verificar ahora</button>}
+    <p>Servidor y base de datos compartidos. La comprobación es general para todas las academias.
+     <button className="retry" disabled={health==='Verificando…'} onClick={()=>recheck(n=>n+1)}>Verificar ahora</button>
     </p>
-    {data.academies.filter(a=>a.active).map(a=><div className="metricRow" key={a.id}><b>{a.name}</b><span className={status==='Saludable'?'ok':''}>● {status}</span></div>)}
+    {data.academies.filter(a=>a.active).map(a=><div className="metricRow" key={a.id}><b>{a.name}</b><span className={health==='Saludable'?'ok':''}>● {health}</span></div>)}
     {!data.academies.some(a=>a.active)&&<p>No hay academias activas.</p>}
    </section>}
    <div className="charts">
@@ -226,8 +205,7 @@ export default function Dashboard(){
    </div>
 
   {!filtered&&directory}
-   {data.academies.filter(a=>a.id===choosing).map(a=><AcademyFeatures key={a.id} academy={a} close={()=>pick('')}
-    sample={demo?{off:samples[a.id]??[],keep:off=>keep({...samples,[a.id]:off})}:undefined}/>)}
+   {data.academies.filter(a=>a.id===choosing).map(a=><AcademyFeatures key={a.id} academy={a} close={()=>pick('')}/>)}
   </>}
  </div></main>
 }
