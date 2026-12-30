@@ -4,7 +4,8 @@ export type Item={id:string,code:string,name:string,category:string,quantity:num
  history:{price:number,date:string}[],extra:Extra[]}
 export type Stock={next:number,items:Item[]}
 export type Draft=Pick<Item,'id'|'name'|'category'|'quantity'|'price'|'extra'>
-export type Sale={id:string,product:string,code:string,name:string,quantity:number,price:number,method:string,time:string,voided?:boolean}
+export type Sale={id:string,product:string,code:string,name:string,quantity:number,price:number,method:string,time:string,voided?:boolean,
+ discount?:number,ticket?:string,account?:string}
 
 export const parseStock=(raw:string|null):Stock=>raw?JSON.parse(raw):{next:1,items:[]}
 export const cents=(text:string)=>text.trim()?Math.round(Number(text)*100):NaN
@@ -42,13 +43,14 @@ export function sell(stock:Stock,sales:Sale[],order:{id:string,product:string,qu
 export function voidSale(stock:Stock,sales:Sale[],id:string){
  const sale=sales.find(x=>x.id===id)
  if(!sale||sale.voided)throw Error('Esa venta ya no se puede anular.')
+ if(sale.account)throw Error('Esta venta es de una cuenta: cancela la cuenta.')
  return {stock:move(stock,sale.product,sale.quantity),sales:sales.map(x=>x.id===id?{...x,voided:true}:x)}
 }
-export function totals(sales:{quantity:number,price:number,method:string,voided?:boolean}[]){
+export function totals(sales:{quantity:number,price:number,method:string,voided?:boolean,discount?:number}[]){
  const result={pieces:0,cents:0,methods:{} as Record<string,number>}
  for(const sale of sales){
   if(sale.voided)continue
-  const amount=sale.quantity*sale.price
+  const amount=sale.quantity*sale.price-(sale.discount??0)
   result.pieces+=sale.quantity;result.cents+=amount
   result.methods[sale.method]=(result.methods[sale.method]??0)+amount
  }

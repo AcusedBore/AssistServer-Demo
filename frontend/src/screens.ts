@@ -12,8 +12,8 @@ const pages:Record<string,string[]>={
  entrenadores:['coaches','meets','settings'],
  cumpleanos:['archers','coaches','settings'],
  configuracion:['categories','grants','settings'],
- vista:['archers','grants','payments','attendance','meets','coaches','events','categories','settings','inventory','products','sales'],
- inventario:['inventory','settings'],tienda:['products','sales','settings'],
+ vista:['archers','grants','payments','attendance','meets','coaches','events','categories','settings','inventory','products','sales','accounts','costs'],
+ inventario:['inventory','settings'],tienda:['products','sales','accounts','costs','shop','settings'],
  usuarios:['settings'],importar:['settings'],
  kit:['archers','meets','categories','settings']
 }

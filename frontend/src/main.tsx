@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import MonthlySummary from './MonthlySummary'
 import {rights} from './records'
+import {has} from './features'
 import {currentRole} from './Actions'
 import PopupHost from './PopupHost'
 import {clean} from './cleanup'
@@ -63,17 +64,17 @@ function Dashboard(){
     <main id="inicio">
       <div className="heading"><h1>Inicio</h1><span>{format(date,{dateStyle:'full'})}</span></div>
       <div className="dashboard-grid">
-        <section id="resumen" className="summary">
+        {has('asistencia')&&<section id="resumen" className="summary">
           <h2><Users/>Asistencia de hoy</h2>
           <div><b>{yes.length}/{total}</b> asistencias</div>
           <div className="fields">{labels(today).map(s=><strong key={s}>{s}</strong>)}</div>
           <a href="#asistencia" className="rounded-lg bg-white px-4 py-2 text-center font-medium text-slate-800">Pasar lista →</a>
-        </section>
-        <WeekChart date={date}/>
-        <Agenda title="Eventos del mes" date={date}
-          items={localEvents(date).filter(e=>e.days>=0 && e.day.startsWith(dateKey(date).slice(0,7)))}/>
-        <Agenda title="Próximos cumpleaños" date={date} items={upcoming([...read(),...readCoaches()].filter(p=>!p.inactive),date)}/>
-        {rights(currentRole()).finance&&<MonthlySummary date={date}/>}
+        </section>}
+        {has('asistencia')&&<WeekChart date={date}/>}
+        {has('calendario')&&<Agenda title="Eventos del mes" date={date}
+          items={localEvents(date).filter(e=>e.days>=0 && e.day.startsWith(dateKey(date).slice(0,7)))}/>}
+        {has('cumpleanos')&&<Agenda title="Próximos cumpleaños" date={date} items={upcoming([...read(),...readCoaches()].filter(p=>!p.inactive),date)}/>}
+        {rights(currentRole()).finance&&has('mensualidades')&&<MonthlySummary date={date}/>}
       </div>
     </main>
   </>

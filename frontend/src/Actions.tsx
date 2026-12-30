@@ -1,6 +1,7 @@
 import {fail,flight} from './popup'
 import {Shot} from './PopupHost'
 import {useState,useRef} from 'react'
+import {hasPage} from './features'
 import {apply,prepare,rights,canVisitPage,storeKey,type Group,type Entry} from './records'
 import {commit} from './cloud'
 import {store} from './memory'
@@ -87,6 +88,7 @@ export function Actions({group,item,label,done}:{group:Group,item:Entry,label:st
 }
 
 export function canVisit(page:string){
+ if(!hasPage(page))return false
 // Consulta solo tiene la Vista general.
  const role=currentRole()
  if(role==='Consulta'||page==='vista')return role==='Consulta'&&page==='vista'

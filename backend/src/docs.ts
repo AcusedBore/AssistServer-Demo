@@ -2,6 +2,7 @@ import {isDeepStrictEqual as equal} from 'node:util'
 // Quién puede ver y cambiar cada registro de la academia.
 import {HttpError} from './errors.js'
 import type {Role} from './permissions.js'
+import {enabled} from './features.js'
 
 const owners:Role[]=['superadmin','owner']
 const managers:Role[]=['superadmin','owner','admin']
@@ -16,7 +17,12 @@ const rules:[RegExp,Role[],Role[]][]=[
  [/^settings\.v1$/,everyone,managers],
  [/^categories\.v1$/,everyone,owners],
  [/^(inventory|products)\.v1$/,managers,managers],
- [/^sales\.v1\.\d{4}-\d{2}-\d{2}$/,managers,managers]
+ [/^sales\.v1\.\d{4}-\d{2}-\d{2}$/,managers,managers],
+ [/^accounts\.v1$/,managers,managers],
+ [/^costs\.v1$/,owners,owners],
+ [/^shop\.v1$/,managers,owners],
+ // Lo escribe el Superadministrador por su propia ruta, nunca por aquí.
+ [/^features\.v1$/,everyone,[]]
 ]
 const rule=(key:string)=>rules.find(([match])=>match.test(key))
 // El Administrador solo ve y registra las ventas del día (hora de México).
@@ -37,15 +43,23 @@ export function visibleDoc(role:Role,key:string,value:unknown){
  })
 }
 
-export function checkDoc(role:Role,key:string,before:unknown,after:unknown,today=mexicoToday()){
+// Lo que hace falta de otros registros para decidir: funciones apagadas, descuento de empleado y cuentas.
+export type Rules={off?:string[],employee?:number,accounts?:unknown[]}
+
+export function checkDoc(role:Role,key:string,before:unknown,after:unknown,today=mexicoToday(),context:Rules={}){
  const found=rule(key)
  const stock=key==='inventory.v1'||key==='products.v1'
- if(!found||(stock||key==='settings.v1'?!after||typeof after!=='object'||Array.isArray(after):!Array.isArray(after)))
+ const object=stock||['settings.v1','costs.v1','shop.v1','features.v1'].includes(key)
+ if(!found||(object?!after||typeof after!=='object'||Array.isArray(after):!Array.isArray(after)))
   throw new HttpError(400,'Revisa los datos enviados')
  if(!found[2].includes(role))throw new HttpError(403,'Forbidden')
+ checkFeatures(context.off??[],key,before,after)
+ if(key==='costs.v1')checkCosts(after as Record<string,unknown>)
+ if(key==='shop.v1'&&!(whole((after as RecordData).employee)&&(after as {employee:number}).employee<=100))throw badData()
+ if(key==='accounts.v1')checkAccounts(role,(before??[]) as Account[],after as Account[],today,context)
  if(key==='meets.v1')checkMeets(role,before??[],after)
  if(stock)checkStock(role,before as Stock|undefined,after as Stock)
- if(key.startsWith('sales.'))checkSales(role,key,(before??[]) as Sold[],after as Sold[],today)
+ if(key.startsWith('sales.'))checkSales(role,key,(before??[]) as Sold[],after as Sold[],today,context)
  // El Administrador registra pagos y abonos, pero no anula ni altera los anteriores.
  if(key==='payments.v1'&&!owners.includes(role)){
   const kept=new Set((after as unknown[]).map(x=>JSON.stringify(x)))
@@ -115,9 +129,74 @@ function checkStock(role:Role,before:Stock|undefined,after:Stock){
  if(!owners.includes(role)&&before?.items.some(x=>!kept.has(x.id)))throw new HttpError(403,'Solo el Dueño puede eliminar')
 }
 
-function checkSales(role:Role,key:string,before:Sold[],after:Sold[],today:string){
- if(records(after).some(x=>!filled(x.name)||!whole(x.quantity,1)||!whole(x.price)))throw badData()
+function checkSales(role:Role,key:string,before:Sold[],after:Sold[],today:string,context:Rules){
+ if(records(after).some(x=>!filled(x.name)||!whole(x.quantity,1)||!whole(x.price)||!discounted(x)))throw badData()
  if(owners.includes(role))return
  const next=new Map(after.map(x=>[x.id,x]))
  if(pastSales(role,key,today)||before.some(x=>!equal(next.get(x.id),x)))throw new HttpError(403,'Solo puedes registrar ventas de hoy')
+ const known=new Set((context.accounts??[]).map(a=>(a as Account).id))
+ const old=new Set(before.map(x=>x.id))
+ if(after.some(x=>!old.has(x.id)&&!known.has(x.account as string)&&overEmployee(x,context.employee??0)))throw noDiscount()
+}
+
+const off=(x:RecordData)=>(x.discount??0) as number
+const amount=(x:RecordData)=>(x.quantity as number)*(x.price as number)
+const discounted=(x:RecordData)=>whole(off(x))&&off(x)<=amount(x)
+// Un centavo de holgura por el reparto del descuento entre varias líneas.
+const overEmployee=(x:RecordData,percent:number)=>off(x)>Math.round(amount(x)*percent/100)+1
+const noDiscount=()=>new HttpError(403,'Solo puedes dar el descuento de empleado')
+
+type Account=RecordData&{id:string,lines:RecordData[],payments:RecordData[],total:number}
+const date=(v:unknown)=>v===''||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)
+
+function checkAccounts(role:Role,before:Account[],after:Account[],today:string,context:Rules){
+ for(const account of records(after) as Account[]){
+  const lines=account.lines
+  if(!filled(account.name)||!['fiado','apartado'].includes(account.type as string)||!date(account.created)||!date(account.due)||!date(account.next)
+   ||!Array.isArray(lines)||!lines.length||lines.some(x=>!filled(x.name)||!whole(x.quantity,1)||!whole(x.price)||!discounted(x)))throw badData()
+  if(account.total!==lines.reduce((sum,x)=>sum+amount(x)-off(x),0))throw badData()
+  const payments=records(account.payments)
+  if(payments.some(p=>!whole(p.amount,1)||!date(p.date))||payments.reduce((sum,p)=>sum+(p.amount as number),0)>account.total)throw badData()
+ }
+ if(owners.includes(role))return
+ const denied=()=>new HttpError(403,'Solo puedes abrir cuentas y registrar abonos')
+ const next=new Map(after.map(x=>[x.id,x]))
+ const known=new Set(before.map(x=>x.id))
+ for(const old of before){
+  const account=next.get(old.id)
+  if(!account||!equal({...account,payments:old.payments,next:old.next},old))throw denied()
+  const added=account.payments.slice(old.payments.length)
+  if(!equal(account.payments.slice(0,old.payments.length),old.payments)||added.some(p=>p.date!==today)||added.length&&old.cancelled)throw denied()
+ }
+ for(const account of after.filter(x=>!known.has(x.id))){
+  if(account.cancelled||account.payments.some(p=>p.date!==today))throw denied()
+  if(account.lines.some(x=>overEmployee(x,context.employee??0)))throw noDiscount()
+ }
+}
+
+function checkCosts(costs:Record<string,unknown>){
+ const bad=Object.values(costs).some(list=>!Array.isArray(list)||list.some(x=>!Array.isArray(x)||!date(x[0])||!whole(x[1])))
+ if(bad)throw badData()
+}
+
+const areas:[string,string][]=[['attendance.','asistencia'],['payments.','mensualidades'],['events.','calendario'],['coaches.','entrenadores'],
+ ['inventory.','inventario'],['products.','tienda'],['sales.','tienda'],['shop.','tienda'],['costs.','tienda'],['accounts.','cuentas']]
+function checkFeatures(list:string[],key:string,before:unknown,after:unknown){
+ if(!list.length)return
+ const closed=()=>new HttpError(403,'Esa función está desactivada en tu academia')
+ const need=(name:string)=>{if(!enabled(list,name))throw closed()}
+ const area=areas.find(([prefix])=>key.startsWith(prefix))
+ if(area)need(area[1])
+ // Controles y competencias comparten registro: se revisa lo que cambió.
+ if(key==='meets.v1'){
+  const old=new Map(records(before??[]).map(e=>[e.id,e]))
+  const changed=records(after).filter(e=>{const prior=old.get(e.id);old.delete(e.id);return !prior||!equal(prior,e)})
+  for(const event of [...changed,...old.values()])need(event.kind==='Control'?'controles':'competencias')
+ }
+ if(key==='accounts.v1'||key.startsWith('sales.')){
+  // Los descuentos ya dados se conservan; lo que no se puede es dar nuevos.
+  const count=(value:unknown)=>JSON.stringify(((value??[]) as RecordData[]).flatMap(x=>key==='accounts.v1'?(x.lines as RecordData[]).filter(off):off(x)?[x]:[]).map(off).sort())
+  const had=((before??[]) as RecordData[]).length
+  if(count(((after??[]) as RecordData[]).slice(had))!=='[]')need('descuentos')
+ }
 }

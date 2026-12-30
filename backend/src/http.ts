@@ -4,6 +4,7 @@ import {z} from 'zod'
 import {readFile,convertAll,targets,targetKeys,maxBytes,ImportError} from './importer.js'
 import {HttpError} from './errors.js'
 import {canReadDoc,checkDoc,visibleDoc} from './docs.js'
+import {features,enabled} from './features.js'
 import {can,type Module as Area} from './permissions.js'
 import {visibleArcher} from './archerView.js'
 import type {Store,User} from './store.js'
@@ -93,10 +94,22 @@ export function handler(store:Store,options:Options){
  async function profile(user:User){
   const id=user.role==='superadmin'?user.acting:user.academyId
   const academy=id?await store.academy(id):null
-  return {id:user.id,name:user.name,role:user.role,medicalPrivacy:true,academy:academy?{id:academy.id,name:academy.name}:null}
+  const off=academy?await disabled(academy):[]
+  return {id:user.id,name:user.name,role:user.role,medicalPrivacy:true,academy:academy?{id:academy.id,name:academy.name,...off.length?{off}:{}}:null}
+ }
+ async function disabled(academy:Parameters<Store['docs']>[0]){
+  const value=(await store.docs(academy)).find(d=>d.key==='features.v1')?.value as {off?:string[]}|undefined
+  return value?.off??[]
+ }
+ async function target(req:Request,id:string){
+  const user=await allow(req,'academies','manage')
+  const academy=await store.academy(uuid(id))
+  if(!academy)throw new HttpError(404,'Not Found')
+  return {user,academy}
  }
  async function plan(req:Request){
   const {academy}=await inside(req,'archers','write')
+  await importing(academy)
   const {headers,rows,mapping,includeDuplicates}=parse(table,await json(req,20*1024*1024))
   const items=convertAll(headers,rows,mapping).map(item=>({...item,
    errors:item.errors.length||archer.safeParse(item.data).success?item.errors:['Hay un dato demasiado largo o no válido']}))
@@ -104,6 +117,10 @@ export function handler(store:Store,options:Options){
   const found=await store.duplicates(academy,good.map(i=>i.data))
   const duplicate=new Map(good.map((item,i)=>[item,found[i]]))
   return {academy,includeDuplicates,items:items.map(item=>({...item,duplicate:duplicate.get(item)??null}))}
+ }
+
+ async function importing(academy:Parameters<Store['docs']>[0]){
+  if(!enabled(await disabled(academy),'importar'))throw new HttpError(403,'Importar está desactivado en tu academia')
  }
 
  // El Dueño solo lo toca el Superadministrador (o él mismo, sin borrarse).
@@ -124,7 +141,12 @@ export function handler(store:Store,options:Options){
   ['PUT','docs',200,async({req})=>{
    const {user,academy}=await inside(req,'roster','read')
    const {changes}=parse(docChanges,await json(req,5*1024*1024))
-   return store.saveDocs(academy,changes,(key,before,after)=>checkDoc(user.role,key,before,after))
+   const stored=await store.docs(academy)
+   const value=(key:string)=>stored.find(d=>d.key===key)?.value as any
+   const incoming=changes.find(c=>c.key==='accounts.v1')?.value
+   const rules={off:value('features.v1')?.off??[],employee:value('shop.v1')?.employee??0,
+    accounts:[...value('accounts.v1')??[],...Array.isArray(incoming)?incoming:[]]}
+   return store.saveDocs(academy,changes,(key,before,after)=>checkDoc(user.role,key,before,after,undefined,rules))
   }],
   ['GET','health',200,()=>store.health()],
   ['GET','latido',200,()=>store.heartbeat()],
@@ -170,6 +192,17 @@ export function handler(store:Store,options:Options){
    await store.removeAcademy(user,uuid(id),parse(z.object({name}).strict(),await json(req)).name)
    return {ok:true}
   }],
+  ['GET','academies/:id/features',200,async({req,id})=>{
+   const {academy}=await target(req,id)
+   return {off:await disabled(academy)}
+  }],
+  ['PUT','academies/:id/features',200,async({req,id})=>{
+   const {academy}=await target(req,id)
+   const {off}=parse(z.object({off:z.array(z.enum(features)).max(features.length)}).strict(),await json(req))
+   const version=(await store.docs(academy)).find(d=>d.key==='features.v1')?.version??0
+   await store.saveDocs(academy,[{key:'features.v1',version,value:{off}}],()=>{})
+   return {off}
+  }],
   ['GET','users',200,async({req})=>{
    const {user,academy}=await inside(req,'users','read')
    return (await store.users(academy.id)).map(u=>({...u,...rights(user,u)}))
@@ -199,7 +232,7 @@ export function handler(store:Store,options:Options){
    return store.addAccount(academy.id,input.role,input.name,input.email,input.password)
   }],
   ['POST','import/read',200,async({req,url})=>{
-   await inside(req,'archers','write')
+   await importing((await inside(req,'archers','write')).academy)
    if(!req.headers.get('content-type')?.includes('application/octet-stream'))throw new HttpError(400,'Envía el archivo')
    try{return {targets,sheets:await readFile(await bytes(req,maxBytes),url.searchParams.get('name')??'')}}
    catch(error){

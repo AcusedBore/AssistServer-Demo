@@ -4,6 +4,8 @@ import {api} from './api'
 import {Account,enter} from './session'
 import {Activity,House,LayoutGrid,UsersRound,Layers,ChartNoAxesColumn,Settings,LogOut,Eye,IdCard,UserRoundX,CalendarDays} from 'lucide-react'
 import './houses.css'
+import AcademyFeatures from './AcademyFeatures'
+import RowMenu from './RowMenu'
 
 const symbols={schools:Layers,health:Activity,accounts:IdCard,inactive:UserRoundX}
 const charts={schools:Layers,categories:ChartNoAxesColumn,profiles:UsersRound}
@@ -64,6 +66,8 @@ export default function Dashboard(){
  const [message,tell]=useState('')
  const [editing,edit]=useState<{id:string,name:string}>()
  const [deleting,erase]=useState<{id:string,text:string}>()
+ const [choosing,pick]=useState('')
+ const [samples,keep]=useState<Record<string,string[]>>({})
  const load=()=>api<Data>('dashboard').then(set).catch((error:Error)=>tell(error.message))
  useEffect(()=>{load()},[])
  const data=demo??real
@@ -117,11 +121,15 @@ export default function Dashboard(){
        <td className="p-2 tabular-nums">{a.archers}</td>
        <td className="p-2 tabular-nums">{a.users}</td>
        <td className="p-2">{day(a.lastLogin)}</td>
-       <td className="p-2 whitespace-nowrap">
-        {!demo&&<button className="mr-3 text-blue-800" onClick={()=>enter(a.id)}>Entrar</button>}
-        <button className="mr-3 text-blue-800" onClick={()=>{tell('');edit({id:a.id,name:a.name})}}>Cambiar nombre</button>
-        <button className={a.active?'text-red-700':'text-emerald-700'} onClick={()=>toggle(a)}>{a.active?'Dar de baja':'Reactivar'}</button>
-        {!a.active&&<button className="ml-3 text-red-700" onClick={()=>{tell('');erase({id:a.id,text:''})}}>Eliminar</button>}
+       <td className="p-2">
+        <div className="rowActions">
+         <button type="button" className="enter" onClick={()=>demo?tell('En la demostración no se puede entrar a una academia.'):enter(a.id)}>Entrar</button>
+         <RowMenu label={'Opciones de '+a.name} items={[
+          {text:'Editar funciones',run:()=>{tell('');pick(a.id)}},
+          {text:'Cambiar nombre',run:()=>{tell('');edit({id:a.id,name:a.name})}},
+          {text:a.active?'Dar de baja':'Reactivar',danger:a.active,run:()=>void toggle(a)},
+          ...a.active?[]:[{text:'Eliminar',danger:true,run:()=>{tell('');erase({id:a.id,text:''})}}]]}/>
+        </div>
        </td>
       </tr>)}</tbody>
      </table>
@@ -218,6 +226,8 @@ export default function Dashboard(){
    </div>
 
   {!filtered&&directory}
+   {data.academies.filter(a=>a.id===choosing).map(a=><AcademyFeatures key={a.id} academy={a} close={()=>pick('')}
+    sample={demo?{off:samples[a.id]??[],keep:off=>keep({...samples,[a.id]:off})}:undefined}/>)}
   </>}
  </div></main>
 }

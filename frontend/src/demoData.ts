@@ -72,6 +72,11 @@ export function build(archers:Person[],today:Date){
   thing('prueba-cosa-2','AC-0002','Arco de iniciación 24 lb','Arcos',4,240000,[['Marca','Genérica'],['Estado','Bueno']])]}
  const string=thing('prueba-prod-1','PR-0001','Cuerda 68"','Refacciones',8,28000)
  data['products.v1']={next:3,items:[string,thing('prueba-prod-2','PR-0002','Playera de la academia','Ropa',12,25000,[['Talla','M']])]}
+ data['shop.v1']={employee:10}
+ data['costs.v1']={[string.id]:[[key(ago(40)),15000]],'prueba-prod-2':[[key(ago(40)),14000]]}
+ data['accounts.v1']=[{id:'prueba-cuenta-1',name:'Laura Méndez',phone:'000 000 3000',note:'Dato ficticio de prueba',type:'fiado',
+  lines:[{product:'prueba-prod-2',code:'PR-0002',name:'Playera de la academia',quantity:2,price:25000,discount:0}],total:50000,
+  created:key(ago(9)),due:key(ago(-20)),next:key(ago(-6)),payments:[{id:'prueba-abono-1',date:key(ago(9)),time:'10:00',amount:20000,method:'Efectivo'}]}]
  data['sales.v1.'+key(today)]=[{id:'prueba-venta-1',product:string.id,code:string.code,name:string.name,quantity:1,price:string.price,method:'Efectivo',time:'10:15'}]
  return data
 }
