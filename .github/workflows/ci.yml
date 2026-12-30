@@ -36,6 +36,10 @@ jobs:
           cache-dependency-path: 'workspace with spaces/backend/package-lock.json'
       - name: Instalar dependencias
         run: npm ci
+      - name: Comprobar versiones y herramienta de entregas
+        run: |
+          node ../scripts/version.mjs check
+          node --test ../scripts/version.test.mjs
       - name: Compilar y ejecutar pruebas con Postgres en memoria
         run: npm test
       - name: Generar la función de Supabase en una ruta con espacios
