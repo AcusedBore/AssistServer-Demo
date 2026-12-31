@@ -236,7 +236,7 @@
 [data-academy-theme="arcum"] #inicio .monthly .ledger:before{content:none}
 [data-academy-theme="arcum"] #inicio .monthly :is(h2,h3){color:#f5f3ed}
 [data-academy-theme="arcum"] #inicio .monthly small{color:#c5c9d0}
-[data-academy-theme="arcum"] #inicio .monthly .heading h2 svg{color:var(--arcum-gold);background:#ffd00012}
+[data-academy-theme="arcum"] #inicio .dashboard-grid section.monthly .heading h2 svg{color:var(--arcum-gold);background:transparent;padding:0;width:24px;height:24px;border-radius:0}
 [data-academy-theme="arcum"] #inicio .monthly button{color:#e4e8ee;background:#ffffff09;border:1px solid #ffffff14}
 [data-academy-theme="arcum"] #inicio .monthly button:hover{background:#ffffff12}
 [data-academy-theme="arcum"] #inicio .monthly .numbers>div{background:transparent;box-shadow:none;border-color:#ffffff12}
