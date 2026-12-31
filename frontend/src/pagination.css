@@ -1,19 +1,19 @@
 .paginated-list{min-width:0;scroll-margin-top:100px}
-.list-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 0 2px;margin-top:16px;border-top:1px solid #e6ebf2;font-size:12px;color:#6c7c94}
-.list-pagination.pagination-top{margin-top:8px;margin-bottom:12px;padding:8px 0 14px;border-top:0;border-bottom:1px solid #e6ebf2}
-.paginated-list .list-pagination .pagination-summary{margin:0;padding:0;background:none;color:#6c7c94;border-radius:0}
-.list-pagination .pagination-summary strong{color:#354765;font-weight:600}
+.list-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 0 2px;margin-top:16px;border-top:1px solid light-dark(#e6ebf2,#3b3f47);font-size:12px;color:light-dark(#5f6f88,#98a9c2)}
+.list-pagination.pagination-top{margin-top:8px;margin-bottom:12px;padding:8px 0 14px;border-top:0;border-bottom:1px solid light-dark(#e6ebf2,#3b3f47)}
+.paginated-list .list-pagination .pagination-summary{margin:0;padding:0;background:none;color:light-dark(#5f6f88,#98a9c2);border-radius:0}
+.list-pagination .pagination-summary strong{color:light-dark(#354765,#a7bde0);font-weight:600}
 .list-pagination label{display:flex;align-items:center;gap:8px;font-size:12px;white-space:nowrap}
-.list-pagination select{padding:6px 9px;min-height:32px;width:auto;font-size:12px;border:1px solid #dce4ef;border-radius:8px}
+.list-pagination select{padding:6px 9px;min-height:32px;width:auto;font-size:12px;border:1px solid light-dark(#dce4ef,#3c424b);border-radius:8px}
 .pagination-navigation{display:flex;align-items:center;gap:10px}
-.list-pagination button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:7px 10px;border:1px solid #dce4ef;border-radius:8px;background:white;color:#405b91;font-weight:500;font-size:12px}
-.list-pagination button:hover:not(:disabled){background:#eef3ff;border-color:#a8bae8}
+.list-pagination button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:7px 10px;border:1px solid light-dark(#dce4ef,#3c424b);border-radius:8px;background:light-dark(white,#191d23);color:light-dark(#405b91,#89a8e3);font-weight:500;font-size:12px}
+.list-pagination button:hover:not(:disabled){background:light-dark(#eef3ff,#20232d);border-color:light-dark(#a8bae8,#45506d)}
 .list-pagination button:disabled{opacity:.4;cursor:default}
 .list-pagination :is(button,select):focus-visible{outline:2px solid #6689df;outline-offset:3px}
-.pagination-current{min-width:44px;text-align:center;font-variant-numeric:tabular-nums;color:#344d7d}
+.pagination-current{min-width:44px;text-align:center;font-variant-numeric:tabular-nums;color:light-dark(#344d7d,#96b3ea)}
 @media(max-width:580px){.list-pagination{gap:12px}.pagination-navigation{width:100%;justify-content:space-between}.list-pagination label{margin-left:auto}}
-.archer-category-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 0 4px;padding:12px 15px;border:1px solid #e0e8f8;border-radius:10px;background:#f0f5ff;color:#344e8c}
-.archer-category-heading h3{font-weight:600;font-size:15px}.archer-category-heading span{font-size:12px;color:#7085ac}
+.archer-category-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 0 4px;padding:12px 15px;border:1px solid light-dark(#e0e8f8,#3a404d);border-radius:10px;background:light-dark(#f0f5ff,#1f232a);color:light-dark(#344e8c,#8eaef4)}
+.archer-category-heading h3{font-weight:600;font-size:15px}.archer-category-heading span{font-size:12px;color:light-dark(#7085ac,#92a8d1)}
 /* Arqueros: renglones bajos; con espacio, el nombre y sus datos van en una sola línea. */
 #arqueros .archer-row .person{margin:0;padding-block:6px;min-height:0}
 #arqueros .archer-row button{padding-block:4px;min-height:0}

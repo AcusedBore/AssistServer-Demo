@@ -4,6 +4,8 @@
 
 Cambios adicionales preparados para revisión:
 
+- Modo claro y modo oscuro en todas las pantallas, con la opción «Según el dispositivo» (por defecto). La elección se recuerda en una cookie del equipo. El panel general de Superadministrador conserva su diseño.
+
 - Familias de ARCUM: tarjetas más amplias, nombres e importes separados y estados más visibles. Totales familiares con fondo carbón y cantidades de alto contraste, sin paginación dentro de cada familia.
 
 - ARCUM: paleta propia, barra superior y menú con desplazamiento integrado; diseño de tienda y tarjeta completa de cobranza. Mensualidades incorpora contraste explícito en tarjetas seleccionadas y no seleccionadas, indicadores, gráficas y lista de alumnos. El panel de ARCM y las otras academias conservan su tema.
