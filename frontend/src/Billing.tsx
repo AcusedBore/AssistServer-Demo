@@ -5,6 +5,7 @@ import Modal from './Modal'
 import DateField from './DateField'
 import PaginatedList from './Pagination'
 import {academy} from './academy'
+import {academyTheme} from './academyTheme'
 import {Fragment,useState} from 'react'
 import {billingType} from './billingTypes'
 import './billingTypes.css'
@@ -26,6 +27,7 @@ const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
 const norm=(s:string)=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 const ways=['Efectivo','Transferencia','Tarjeta de débito','Tarjeta de crédito','Otro']
 export default function Billing({families}:{families:boolean}){
+ const arcum=academyTheme(academy().name)==='arcum'
  const today=dateKey(new Date())
  // Agrupar familias cambia fichas: hace falta poder editar arqueros.
  const {finance,archers:organize}=rights(currentRole())
@@ -230,8 +232,11 @@ export default function Billing({families}:{families:boolean}){
    {families?<PaginatedList items={visible} resetKey={JSON.stringify([query,month])} label="Familias">{page=><div className="family-card-grid">{page.map(g=>{
     const members=rows.filter(x=>x.a.info.Familia===g)
     const assigned=all.filter(a=>a.info.Familia===g),paid=total(members.map(x=>x.paid)),due=total(members.map(x=>x.due))
-    return <section key={g} className="family-card">
-     <div className="family-card-header"><span className="family-card-icon"><UsersRound size={21}/></span><div><h2>{g}</h2><p>{assigned.length} {assigned.length===1?'integrante':'integrantes'}</p></div>{organize&&<button type="button" className="family-edit" aria-label={'Editar familia '+g} onClick={()=>start(g)}><Pencil size={15}/><span>Editar</span></button>}</div>
+    const review=members.some(x=>x.status==='Sin cuota')
+    return <section key={g} className="family-card" data-balance={arcum&&finance?(due?'due':review?'review':'clear'):undefined}>
+     <div className="family-card-header"><span className="family-card-icon"><UsersRound size={21}/></span><div><h2>{g}</h2><p>{assigned.length} {assigned.length===1?'integrante':'integrantes'}</p>
+      {arcum&&finance&&<span className="family-balance">{due?'Saldo pendiente':review?'Cuotas por definir':members.length?'Sin saldo pendiente':'Sin cargos en este mes'}</span>}
+     </div>{organize&&<button type="button" className="family-edit" aria-label={'Editar familia '+g} onClick={()=>start(g)}><Pencil size={15}/><span>Editar</span></button>}</div>
      <div className="family-card-members">{assigned.map(a=>{
       const account=members.find(x=>x.a.id===a.id)
       return <div className="family-member" key={a.id}><span className="family-member-avatar" aria-hidden="true">{a.info.Nombre.trim().slice(0,1)||<UserRound size={16}/>}</span><div className="family-member-info"><strong>{name(a)}</strong><div><span className={'family-member-status '+(account?tones[account.status]:'bg-slate-100 text-slate-500')}>{account?.status||'Inactivo'}</span>{a.inactive&&account&&<span className="family-inactive">Inactivo</span>}</div></div><div className="family-member-amount">{account?.due?<><strong className="family-due">{money(account.due)}</strong><span>Pendiente</span></>:account?.paid?<><strong>{money(account.paid)}</strong><span>Pagado</span></>:null}</div></div>
