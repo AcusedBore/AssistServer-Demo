@@ -193,7 +193,7 @@ function Login({done,problem}:{done:(me:Me)=>Promise<void>,problem:string}){
     <button className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-50" disabled={busy}>Entrar</button>
     <p role="alert" className="text-sm text-red-700">{message}</p>
    </form>
-   <label className="mt-2 flex items-center justify-between gap-3 text-sm text-slate-600">Tema<ThemeSelect/></label>
+   <div className="mt-2 flex justify-center"><ThemeSelect/></div>
   </section>
  </main>
 }

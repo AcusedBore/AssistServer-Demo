@@ -7,6 +7,10 @@ export const themeFrom=(cookies:string):Theme=>
 export const themeCookie=(theme:Theme)=>
  `${name}=${theme==='auto'?'':theme}; Max-Age=${theme==='auto'?0:31536000}; Path=/; SameSite=Lax`
 
+// Elegir lo que ya muestra el dispositivo es volver a seguirlo.
+export const choose=(wanted:'light'|'dark',systemDark:boolean):Theme=>
+ wanted===(systemDark?'dark':'light')?'auto':wanted
+
 // Sin atributo manda el dispositivo (color-scheme en theme.css), y cambia solo cuando cambia el sistema.
 export function setTheme(theme:Theme){
  document.cookie=themeCookie(theme)
