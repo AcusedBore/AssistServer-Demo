@@ -304,3 +304,68 @@
  [data-academy-theme="arcum"] .billing-directory .billing-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  [data-academy-theme="arcum"] .billing-directory .billing-metrics>div{padding:14px}
 }
+
+/* Familias: nombres completos, estados claros e importes en su propio renglón. */
+[data-academy-theme="arcum"] .families-directory>.heading>.primary{background:linear-gradient(#ffdc38,#f4c700);color:#282300;border:1px solid #dfb800}
+[data-academy-theme="arcum"] .families-directory .family-overview{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#191c21,#252d36);color:#f5f3ed;border-color:#343c45;box-shadow:0 8px 22px #19202912}
+[data-academy-theme="arcum"] .families-directory .family-overview:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(120deg,transparent 57%,#0a79db0f 57.2% 65%,transparent 65.2% 69%,#ffd00009 69.2% 70%,transparent 70.2%)}
+[data-academy-theme="arcum"] .families-directory .family-overview-icon{width:58px;height:58px;border-radius:17px;border-color:#ffd00030;background:#ffd0000b;color:#ffdc45}
+[data-academy-theme="arcum"] .families-directory .family-overview h2{color:#f5f3ed;font-size:22px}
+[data-academy-theme="arcum"] .families-directory .family-overview p{color:#c2c9d3;font-size:13px;max-width:38rem}
+[data-academy-theme="arcum"] .families-directory .family-overview-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(100%,365px)}
+[data-academy-theme="arcum"] .families-directory .family-overview-metrics>div{padding:12px 14px;border:1px solid #ffffff13;background:#ffffff04;border-radius:12px}
+[data-academy-theme="arcum"] .families-directory .family-overview-metrics strong{color:#ffdc45;font-size:27px}
+[data-academy-theme="arcum"] .families-directory .family-overview-metrics span{color:#c2c9d3;font-size:11px;line-height:1.4}
+[data-academy-theme="arcum"] .families-directory .family-filters{border-color:#d7d0c5;background:var(--arcum-paper);box-shadow:0 3px 10px #30281d05;padding:16px 20px;gap:18px}
+[data-academy-theme="arcum"] .families-directory .family-search{padding:9px 12px;border:1px solid #dcd5ca;border-radius:11px;background:#f7f4ee;color:#796c51}
+[data-academy-theme="arcum"] .families-directory .family-search input{background:transparent;padding:0;color:#292d33;font-size:14px}
+[data-academy-theme="arcum"] .families-directory .family-period{color:#4f5761;font-size:13px}
+[data-academy-theme="arcum"] .families-directory .family-matches{padding:6px 10px;border:1px solid #e0d9cd;background:#f4f0e8;border-radius:999px;color:#585447;font-size:12px}
+[data-academy-theme="arcum"] .families-directory .family-card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;align-items:start}
+[data-academy-theme="arcum"] .families-directory .family-card{padding:0;border:1px solid #d4ccbd;border-top:3px solid #c4ac56;border-radius:18px;background:var(--arcum-paper);box-shadow:0 6px 18px #30281d09;color:#252a30}
+[data-academy-theme="arcum"] .families-directory .family-card[data-balance=due]{border-top-color:#b65447}
+[data-academy-theme="arcum"] .families-directory .family-card[data-balance=review]{border-top-color:#b08626}
+[data-academy-theme="arcum"] .families-directory .family-card-header{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:start;gap:12px;padding:20px;border-bottom:1px solid #dfd8cc;background:transparent}
+[data-academy-theme="arcum"] .families-directory .family-card-icon{width:42px;height:44px;border:1px solid #e0cf91;border-radius:13px;background:#faf1cc;color:#74601c}
+[data-academy-theme="arcum"] .families-directory .family-card h2{color:#24282e;font-size:18px;line-height:1.4;font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}
+[data-academy-theme="arcum"] .families-directory .family-card-header p{color:#626771;font-size:12px;margin-top:5px}
+[data-academy-theme="arcum"] .families-directory .family-edit{margin:0;padding:8px 10px;gap:5px;background:#eee9df;border:1px solid #dcd3c1;color:#51482e;font-size:12px;border-radius:9px}
+[data-academy-theme="arcum"] .families-directory .family-edit:hover{background:#e5ddcd;border-color:#c5b98e}
+[data-academy-theme="arcum"] .families-directory .family-balance{display:inline-flex;margin-top:9px;padding:3px 8px;border:1px solid #d7cfb4;background:#f1eddf;color:#5d522b;border-radius:6px;font-size:11px;font-weight:600;line-height:1.5}
+[data-academy-theme="arcum"] .families-directory .family-card[data-balance=due] .family-balance{background:#f9e9e4;color:#963d32;border-color:#e7c4ba}
+[data-academy-theme="arcum"] .families-directory .family-card[data-balance=review] .family-balance{background:#fff0ca;color:#785715;border-color:#e1c98f}
+[data-academy-theme="arcum"] .families-directory .family-card-members{padding:0 20px}
+[data-academy-theme="arcum"] .families-directory .family-member{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;gap:7px 11px;padding:18px 0}
+[data-academy-theme="arcum"] .families-directory .family-member+.family-member{border-color:#e2dcd1}
+[data-academy-theme="arcum"] .families-directory .family-member-avatar{grid-column:1;grid-row:1;width:32px;height:32px;border-color:#d8d1c3;background:#f0ece3;color:#665a3d;font-weight:600}
+[data-academy-theme="arcum"] .families-directory .family-member-info{grid-column:2;min-width:0}
+[data-academy-theme="arcum"] .families-directory .family-member-info>strong{color:#2d3239;font-size:14px;line-height:1.5;font-weight:550;overflow-wrap:anywhere}
+[data-academy-theme="arcum"] .families-directory .family-member-info>div{margin-top:6px;gap:6px}
+[data-academy-theme="arcum"] .families-directory .family-member-status{padding:3px 8px;font-size:11px;font-weight:600;line-height:1.5;border-radius:6px}
+[data-academy-theme="arcum"] .families-directory .family-inactive{color:#666972;font-size:11px}
+[data-academy-theme="arcum"] .families-directory .family-member-amount{grid-column:2;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;max-width:none;padding:8px 11px;margin-top:3px;border:1px solid #e3dccf;border-radius:9px;background:#f4f0e8;text-align:left}
+[data-academy-theme="arcum"] .families-directory .family-member-amount:empty{display:none}
+[data-academy-theme="arcum"] .families-directory .family-member-amount strong{font-size:16px;font-weight:600;color:#256047}
+[data-academy-theme="arcum"] .families-directory .family-member-amount span{font-size:11px;color:#59624f;font-weight:500}
+[data-academy-theme="arcum"] .families-directory .family-member-amount:has(.family-due){background:#faeeea;border-color:#e8d0c8}
+[data-academy-theme="arcum"] .families-directory .family-member-amount .family-due{color:#a43e33}
+[data-academy-theme="arcum"] .families-directory .family-member-amount:has(.family-due) span{color:#80534b}
+[data-academy-theme="arcum"] .families-directory .family-card-totals{gap:14px;padding:20px;background:#1d2229;border-color:#3d444d;box-shadow:inset 0 1px 0 #ffffff0a}
+[data-academy-theme="arcum"] .families-directory .family-card-totals>div+div{border-color:#ffffff24;padding-left:16px}
+[data-academy-theme="arcum"] .families-directory .family-card-totals span{color:#e0e3e8;font-size:12px;font-weight:600;gap:7px}
+[data-academy-theme="arcum"] .families-directory .family-card-totals svg{color:#ffd74a}
+[data-academy-theme="arcum"] .families-directory .family-card-totals strong{color:#ffdc45;font-size:clamp(22px,2vw,27px);font-weight:650;letter-spacing:-.03em}
+[data-academy-theme="arcum"] .families-directory .family-card-totals>div+div strong{color:#f2f3f5}
+[data-academy-theme="arcum"] .families-directory .family-card-totals .family-due{color:#ff9889}
+[data-academy-theme="arcum"] .families-directory .family-card-note{padding:11px 20px;background:#faf0d4;border-color:#e7d7a9;color:#735723;font-size:12px;line-height:1.5}
+[data-academy-theme="arcum"] .families-directory :is(.pagination-summary,.pagination-current){color:#575347}
+@media(max-width:600px){
+ [data-academy-theme="arcum"] .families-directory .family-overview{padding:20px}
+ [data-academy-theme="arcum"] .families-directory .family-overview-metrics{gap:8px;padding-top:14px;border-color:#ffffff17}
+ [data-academy-theme="arcum"] .families-directory .family-overview-metrics>div{padding:11px 10px}
+ [data-academy-theme="arcum"] .families-directory .family-overview-metrics strong{font-size:25px}
+ [data-academy-theme="arcum"] .families-directory .family-filters{padding:14px;gap:12px}
+ [data-academy-theme="arcum"] .families-directory .family-card-grid{gap:16px}
+ [data-academy-theme="arcum"] .families-directory .family-card-header{padding:18px;gap:10px}
+ [data-academy-theme="arcum"] .families-directory .family-card-members{padding:0 18px}
+}
