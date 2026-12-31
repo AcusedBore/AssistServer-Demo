@@ -18,6 +18,7 @@ import {resetDataAccess} from './sessionData'
 import {academyTheme} from './academyTheme'
 import ThemeSelect from './ThemeSelect'
 import {InstallApp} from './PwaControls'
+import ArcmLogo from './ArcmLogo'
 import OfflineCapture from './offline/OfflineCapture'
 import SyncBar from './offline/SyncBar'
 import ConnectionNotice from './offline/ConnectionNotice'
@@ -180,7 +181,7 @@ function Login({done,problem}:{done:(me:Me)=>Promise<void>,problem:string}){
  const [busy,wait]=useState(false)
  return <main className="mx-auto mt-16 max-w-sm px-4">
   <section>
-   <h1>ARCM</h1>
+   <h1 className="mb-4 flex items-center gap-3"><ArcmLogo size={56}/>ARCM</h1>
    <p className="mb-5 text-slate-600">Inicia sesión para continuar.</p>
    <form className="flex flex-col gap-4" onSubmit={async e=>{
     e.preventDefault()

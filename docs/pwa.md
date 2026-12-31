@@ -2,6 +2,8 @@
 
 La PWA instala el frontend de ARCM en una ventana propia, con icono y acceso desde el dispositivo. Cada cuenta sigue viendo su academia, sus permisos y su diseño. No se distribuye en tiendas de aplicaciones.
 
+El logo de ARCM es la A plateada con arco dorado del panel general. Se comparte en el acceso y la navegación y se incluye como favicon e icono de instalación (también para iOS y recorte maskable). Si ya estaba instalada con el icono provisional, el navegador puede tardar en renovarlo; reinstalar la app puede ser necesario para verlo inmediatamente. No borres los datos del sitio para cambiar el icono, especialmente si hay capturas pendientes.
+
 ## Instalación
 
 Abre la página publicada mediante HTTPS y pulsa **Instalar app**. Si el navegador ofrece instalación directa, confirma el diálogo. Si no la ofrece, el botón muestra instrucciones:

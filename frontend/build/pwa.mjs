@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 
 // Se genera al compilar: cada versión guarda su propia página y sus archivos exactos.
-export const publicFiles=['/manifest.webmanifest','/favicon.svg','/campo.svg','/icons/arcm-192.png','/icons/arcm-512.png','/icons/arcm-maskable-512.png','/icons/apple-touch-icon.png']
+export const publicFiles=['/manifest.webmanifest','/favicon.svg','/arcm-logo.svg','/campo.svg','/icons/arcm-logo-192.png','/icons/arcm-logo-512.png','/icons/arcm-logo-maskable-512.png','/icons/arcm-logo-apple-touch.png']
 export default function pwa(){
  return {name:'arcm-pwa',enforce:'post',generateBundle(_options,bundle){
   const source=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8')
