@@ -12,6 +12,7 @@
     "memory": "npm run build && node dist/test/memory.js",
     "setup": "npm run build && node dist/src/setup.js",
     "restaurar": "npm run build && node dist/src/restaurar.js",
+    "ver": "npm run build && node dist/test/ver.js",
     "superadmin": "npm run build && node dist/src/superadmin.js",
     "demo": "npm run build && node dist/src/demo.js",
     "demo:borrar": "npm run build && node dist/src/demo.js borrar",

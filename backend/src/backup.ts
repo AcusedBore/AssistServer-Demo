@@ -4,7 +4,7 @@ import {Buffer} from 'node:buffer'
 import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {type Db,asAcademy,schemaName} from './db.js'
-import {derive} from './crypto.js'
+import {aad,derive,open,unwrapKey} from './crypto.js'
 
 export type Shelf={
  list():Promise<string[]> // días guardados, del más antiguo al más nuevo
@@ -45,12 +45,40 @@ function unpack(parts:string[],master:Buffer){
  return JSON.parse(gunzipSync(Buffer.concat([decipher.update(data.subarray(12,-16)),decipher.final()])).toString('utf8'))
 }
 
-// Una copia por día: repetir la llamada no vuelve a copiar.
+// Lo que cuenta como cambio. Entrar a la página (o a una academia) no lo es, ni volver a
+// guardar lo mismo, ni el orden en que la base devuelve las filas.
+function essence(copy:any,master:Buffer){
+ const rows=(list:any[])=>list.map(row=>JSON.stringify(row)).sort()
+ // Cada guardado vuelve a cifrar con otro azar: hay que comparar lo que dice, no los bytes.
+ const readable=({id,wrapped_key}:any)=>{
+  const key=unwrapKey(master,decode(wrapped_key),id),{archers,docs}=copy.content[id]
+  const text=(row:any,table:string,name:string)=>open(key,decode(row.data),aad(id,table,'data',name))
+  return [id,rows(archers.map((r:any)=>({...r,data:text(r,'archers',r.id)}))),
+   rows(docs.map((d:any)=>[d.key,text(d,'docs',d.key)]))]
+ }
+ return JSON.stringify([rows(copy.academies),rows(copy.accounts.map(({last_login,...account}:any)=>account)),
+  rows(copy.audit.filter((a:any)=>a.action!=='entrada'&&a.action!=='salida')),
+  rows(copy.academies.map(readable))])
+}
+async function changed(current:unknown,master:Buffer,shelf:Shelf,last?:string){
+ if(!last)return true
+ try{
+  const stored=unpack((await shelf.read(last))!,master)
+  return essence(stored,master)!==essence(JSON.parse(JSON.stringify(current)),master)
+ }catch{return true} // si la última no se puede abrir, se guarda otra
+}
+
+// Como mucho una copia por día, y solo si los datos cambiaron desde la última.
 export async function backup(db:Db,master:Buffer,shelf:Shelf,now=new Date()){
- const day=now.toISOString().slice(0,10),days=await shelf.list(),made=!days.includes(day)
- if(made){
-  await shelf.write(day,pack(await snapshot(db),master))
-  for(const old of [...days,day].sort().slice(0,-kept))await shelf.remove(old)
+ const day=now.toISOString().slice(0,10),days=await shelf.list()
+ let made=false
+ if(!days.includes(day)){
+  const copy=await snapshot(db)
+  if(await changed(copy,master,shelf,days.at(-1))){
+   await shelf.write(day,pack(copy,master))
+   for(const old of [...days,day].sort().slice(0,-kept))await shelf.remove(old)
+   made=true
+  }
  }
  return {status:'ok',day,made}
 }
