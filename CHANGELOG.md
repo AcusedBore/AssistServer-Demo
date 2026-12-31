@@ -4,6 +4,8 @@
 
 Cambios adicionales preparados para revisión:
 
+- ARCUM: paleta propia, barra superior y menú con desplazamiento integrado; diseño de tienda y tarjeta completa de cobranza. Mensualidades incorpora contraste explícito en tarjetas seleccionadas y no seleccionadas, indicadores, gráficas y lista de alumnos. El panel de ARCM y las otras academias conservan su tema.
+
 - Tienda: generar PDF mensual, del día actual o de una fecha específica; ventas y abonos limitados al período, con cuentas por cobrar identificadas como saldo actual.
 - Venta: seleccionar la tarjeta del artículo para agregarlo al carrito, con indicador de cantidad y límite por existencia.
 - Inventario: filtros visibles por categoría con cantidades, combinables con búsqueda y estado activo/inactivo.

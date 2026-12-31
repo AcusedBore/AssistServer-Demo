@@ -150,7 +150,7 @@ export default function Billing({families}:{families:boolean}){
    write(key,[...payments,...movements],(isPartial?'Abono':'Pago')+' registrado para '+name(x.a)+(isPartial?'. Falta '+money(x.due-amount)+'.':'. Mes liquidado.'))
  }
  const tones={Pagada:'bg-emerald-100 text-emerald-800',Abonada:'bg-amber-100 text-amber-900',Pendiente:'bg-rose-100 text-rose-800',Exenta:'bg-slate-100 text-slate-700','No se cobra':'bg-sky-100 text-sky-800','Sin cuota':'bg-slate-100 text-slate-700'}
- return <main className={'directory'+(families?' families-directory':'')}>
+ return <main className={'directory'+(families?' families-directory':' billing-directory')}>
   <div className="heading"><h1>{families?'Familias':'Mensualidades'}</h1>
    {families&&organize&&editing===null&&<button className="primary" onClick={()=>start('')}><Plus size={17}/>Nueva familia</button>}
   </div>
@@ -182,15 +182,15 @@ export default function Billing({families}:{families:boolean}){
   </Modal>}
   <>
    {!families&&finance&&view==='resumen'&&<>
-    <div className="tiles mt-5">
+    <div className="billing-metrics tiles mt-5">
      {([['Cobrado del mes',money(collected),progress+'% de '+money(collected+owed),'text-emerald-700'],
        ['Falta por cobrar',money(owed),rows.filter(x=>x.due).length+' arqueros deben','text-rose-700'],
        ['Recibido el '+date.slice(8)+'/'+date.slice(5,7),money(received),'Todos los meses','text-slate-900'],
        ['Al corriente',count('Pagada')+' de '+(rows.length-count('Exenta')-count('Sin cuota')-count('No se cobra')),count('Abonada')+' con abonos · '+count('Exenta')+' exentos','text-slate-900']] as const).map(([label,value,note,tone])=>
       <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5"><span className="text-slate-600">{label}</span><p className={'text-3xl font-semibold '+tone}>{value}</p><small>{note}</small></div>)}
     </div>
-    <div className="mt-3 h-3 overflow-hidden rounded-full bg-rose-100" role="progressbar" aria-label="Avance de cobro" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-emerald-600" style={{width:progress+'%'}}/></div>
-    <div className="charts">
+    <div className="billing-progress mt-3 h-3 overflow-hidden rounded-full bg-rose-100" role="progressbar" aria-label="Avance de cobro" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-emerald-600" style={{width:progress+'%'}}/></div>
+    <div className="billing-charts charts">
      <section><h2>Cobrado por mes</h2>
       <div className="mt-4 flex items-end gap-2">{history.map(h=><button key={h.value} type="button" aria-pressed={h.value===month} aria-label={h.label+': '+money(h.sum)} onClick={()=>period(h.value)} className="flex flex-1 flex-col items-center gap-1 text-xs text-slate-600">
        <span>{h.sum?'$'+Math.round(h.sum/100).toLocaleString('es-MX'):'$0'}</span>
@@ -212,7 +212,7 @@ export default function Billing({families}:{families:boolean}){
     <div className="family-overview-intro"><span className="family-overview-icon"><UsersRound size={24}/></span><div><h2>La academia, en familia</h2><p>Consulta a los integrantes y su situación del mes en un solo lugar.</p></div></div>
     <div className="family-overview-metrics"><div><strong>{groups.length}</strong><span>Familias</span></div><div><strong>{all.filter(a=>a.info.Familia).length}</strong><span>Integrantes</span></div><div><strong>{all.filter(a=>a.info.Familia&&!a.inactive).length}</strong><span>Arqueros activos</span></div></div>
    </div>}
-   {!families&&view==='alumnos'&&<section>
+   {!families&&view==='alumnos'&&<section className="billing-filters">
     <div className="filters">
      <label>Periodo <DateField required type="month" disabled={saving} value={month} onChange={e=>{if(e.target.value)period(e.target.value)}}/></label>
      <label>Fecha de pago <DateField required max={today} value={date} onChange={e=>when(e.target.value&&e.target.value<=today?e.target.value:today)}/></label>
@@ -239,12 +239,12 @@ export default function Billing({families}:{families:boolean}){
      {finance&&<div className="family-card-totals"><div><span><CheckCircle2 size={13}/>Cobrado</span><strong>{money(paid)}</strong></div><div><span><Clock3 size={13}/>Pendiente</span><strong className={due?'family-due':undefined}>{money(due)}</strong></div></div>}
      {members.some(x=>x.status==='Sin cuota')&&<p className="family-card-note">Hay integrantes con cuota pendiente de definir.</p>}
     </section>
-   })}</div>}</PaginatedList>:view==='alumnos'&&<section>
+   })}</div>}</PaginatedList>:view==='alumnos'&&<section className="billing-students">
     <div className="heading"><h2>{types.find(t=>t.id===typeFilter)?.label||'Arqueros por tipo de mensualidad'}</h2><span>{shown.length} coincidencias</span></div>
     {(typeFilter||query||filter)&&<button type="button" className="soft mt-3" onClick={()=>{setTypeFilter('');search('');select('')}}>Ver todos los alumnos</button>}
     <PaginatedList items={shown} resetKey={JSON.stringify([query,filter,typeFilter,month])} disabled={saving} label="Mensualidades">{page=>page.map((x,index)=><Fragment key={x.a.id}>
      {(index===0||page[index-1].type.id!==x.type.id)&&<div className={'billing-group-title '+x.type.tone}><div><h3>{x.type.label}</h3><small>{x.type.description}</small></div><strong>{shown.filter(row=>row.type.id===x.type.id).length}</strong></div>}
-     <div className="border-t border-slate-200 py-4">
+     <div className="billing-student border-t border-slate-200 py-4">
      <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-56 flex-1">
        <strong>{name(x.a)}</strong> <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-medium '+tones[x.status]}>{x.status}</span>

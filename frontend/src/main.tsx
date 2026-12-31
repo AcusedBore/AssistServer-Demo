@@ -37,6 +37,7 @@ import './style.css'
 import './outsideClick'
 import './inicio.css'
 import './fit.css'
+import './arcum.css'
 
 const format = (day: Date, options: Intl.DateTimeFormatOptions) =>
   day.toLocaleDateString('es-MX', options)
