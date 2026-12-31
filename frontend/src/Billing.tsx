@@ -18,7 +18,7 @@ import {store} from './memory'
 import {currentRole} from './Actions'
 import {canBill} from './archers/Archers'
 import {monthlyAccount,payMonth,setExtraHours,setMonthAmount,toggleSkip,type Payment} from './fees'
-import {Plus,UsersRound,Search,CalendarDays,CheckCircle2,Clock3,Pencil,UserRound} from 'lucide-react'
+import {Plus,UsersRound,Search,ChartNoAxesCombined,CalendarDays,CheckCircle2,Clock3,Pencil,UserRound} from 'lucide-react'
 import './families.css'
 
 const key=base+'payments.v1'
@@ -158,7 +158,7 @@ export default function Billing({families}:{families:boolean}){
   </div>
   <small>{academy().name} · Importes en MXN</small>
   {message&&<p role="status" className="my-3 font-medium">{message}</p>}
-  {!families&&<Tabs label="Partes de mensualidades" value={view} options={[['resumen','Resumen'],['alumnos','Alumnos']] as const} pick={look}/>}
+  {!families&&<Tabs label="Partes de mensualidades" value={view} options={[['resumen',arcum?<><ChartNoAxesCombined size={17} aria-hidden="true"/>Resumen</>:'Resumen'],['alumnos',arcum?<><UsersRound size={17} aria-hidden="true"/>Alumnos</>:'Alumnos']] as const} pick={look}/>}
   {!families&&view==='resumen'&&<section className="billing-types" aria-label="Tipos de alumnos">
    <div className="heading"><div><h2>Tipos de alumnos</h2></div><span>{rows.length} alumnos en este periodo</span></div>
    <p className="mt-2 text-sm text-slate-600">Selecciona un grupo para ver su lista. Cada alumno aparece una sola vez; las becas exentas conservan su nombre.</p>
