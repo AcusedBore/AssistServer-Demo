@@ -44,7 +44,7 @@ export default function Cart({cart,set,owner,done}:{cart:Pick[],set:(cart:Pick[]
  }
  return <section className="cart" id="carrito" aria-label="Carrito">
   <div className="heading"><h2>Carrito</h2>{!!cart.length&&<button className="soft" onClick={reset}>Vaciar</button>}</div>
-  {!cart.length?<p className="empty">Toca «Agregar» en un producto para empezar la venta.</p>:<>
+  {!cart.length?<p className="empty">Selecciona un artículo para empezar la venta.</p>:<>
   <ul className="cart-lines">{cart.map(line=>{
    const item=stock.items.find(x=>x.id===line.product)
    return <li key={line.product}>

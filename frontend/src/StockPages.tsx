@@ -1,7 +1,9 @@
 import Tabs from './Tabs'
 // Inventario de la academia y Tienda (ventas anotadas a mano).
 import {useRef,useState,type ReactNode} from 'react'
-import {Plus} from 'lucide-react'
+import {Plus,Store,ShoppingBag,ClipboardList,ChartNoAxesCombined} from 'lucide-react'
+import {academy} from './academy'
+import {academyTheme} from './academyTheme'
 import {commit,type Change} from './cloud'
 import {currentRole} from './Actions'
 import {rights} from './records'
@@ -215,6 +217,7 @@ export function Products(){
 type Tab='vender'|'carrito'|'ventas'|'ajustes'
 
 export function Shop(){
+ const arcum=academyTheme(academy().name)==='arcum'
  const [,set]=useState(0)
  const refresh=()=>set(n=>n+1)
  const [picked,show]=useState<Tab>('vender')
@@ -228,14 +231,20 @@ export function Shop(){
  const pieces=cart.reduce((n,x)=>n+x.quantity,0)
  const subtotal=cart.reduce((n,x)=>n+x.quantity*(items.find(i=>i.id===x.product)?.price??0),0)
  // En el celular se esconde la segunda palabra para que cada pestaña quepa en un renglón.
- const tabs:[Tab,ReactNode][]=[['vender','Vender']]
- if(carting)tabs.push(['carrito',pieces?'Carrito ('+pieces+')':'Carrito'])
- tabs.push(['ventas',<>Ventas{credit&&<span className="long"> y cuentas</span>}</>])
- if(owner&&has('reporte'))tabs.push(['ajustes','Reporte'])
+ const tabs:[Tab,ReactNode][]=[['vender',arcum?<><Store size={17} aria-hidden="true"/>Vender</>:'Vender']]
+ if(carting)tabs.push(['carrito',<>{arcum&&<ShoppingBag size={17} aria-hidden="true"/>}{pieces?'Carrito ('+pieces+')':'Carrito'}</>])
+ tabs.push(['ventas',<>{arcum&&<ClipboardList size={17} aria-hidden="true"/>}Ventas{credit&&<span className="long"> y cuentas</span>}</>])
+ if(owner&&has('reporte'))tabs.push(['ajustes',<>{arcum&&<ChartNoAxesCombined size={17} aria-hidden="true"/>}Reporte</>])
  const tab=tabs.some(([id])=>id===picked)?picked:'vender'
  return <main className="directory" id="tienda">
-  <div className="heading"><h1>Tienda</h1></div>
-  <small>Las ventas se anotan a mano; la aplicación no cobra ni se conecta a la terminal.</small>
+  {arcum?<div className="arcum-shop-hero">
+   <div className="shop-welcome"><span className="shop-welcome-icon" aria-hidden="true"><Store size={30}/></span>
+    <div><span className="shop-eyebrow">Tienda de la academia</span><h1>Tienda</h1><p>Artículos, ventas y cuentas en un solo lugar.</p></div>
+   </div>
+   {carting&&<button type="button" className="shop-cart-preview" onClick={()=>show('carrito')}>
+    <ShoppingBag size={24} aria-hidden="true"/><span><small>{pieces?'Venta en curso':'Tu carrito'}</small><strong>{money(subtotal)}</strong><span>{pieces} {pieces===1?'artículo':'artículos'}</span></span>
+   </button>}
+  </div>:<><div className="heading"><h1>Tienda</h1></div><small>Las ventas se anotan a mano; la aplicación no cobra ni se conecta a la terminal.</small></>}
   <Tabs label="Partes de la tienda" value={tab} options={tabs} pick={show}/>
   {tab==='vender'&&<div>
    <Counter select={item=>carting?add(item.id):choose(item)} quantity={carting?inCart:undefined}/>

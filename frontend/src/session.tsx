@@ -15,6 +15,7 @@ import {captures,forget,leftOffline,pending,remember,setLeftOffline,sync,who,typ
 import {usable} from './offline/kit'
 import {setMedicalPrivacyReady} from './medical'
 import {resetDataAccess} from './sessionData'
+import {academyTheme} from './academyTheme'
 import OfflineCapture from './offline/OfflineCapture'
 import SyncBar from './offline/SyncBar'
 import ConnectionNotice from './offline/ConnectionNotice'
@@ -55,6 +56,14 @@ export default function Session({children}:{children:ReactNode}){
  const [problem,tell]=useState('')
  const [offline,go]=useState<Who>()
  const [online,connected]=useState(navigator.onLine)
+ // El atributo también alcanza los diálogos que se dibujan fuera del panel.
+ // Se retira al salir de ARCUM, volver a ARCM o cambiar de academia.
+ useEffect(()=>{
+  const root=document.documentElement,theme=academyTheme(me?.academy?.name)
+  if(theme)root.dataset.academyTheme=theme
+  else delete root.dataset.academyTheme
+  return ()=>{delete root.dataset.academyTheme}
+ },[me?.academy?.name])
  async function accept(next:Me){
   resetDataAccess()
   setMedicalPrivacyReady(next.medicalPrivacy===true)
@@ -150,9 +159,9 @@ export function Account(){
  const me=useContext(Current)
  const exit=useContext(Exit)
  if(!me)return null
- return <div className="ml-auto flex flex-wrap items-center justify-end gap-3 text-xs text-slate-600">
+ return <div className="academy-account ml-auto flex flex-wrap items-center justify-end gap-3 text-xs text-slate-600">
   <span id="page-actions"/>
-  <span>{me.name} · {labels[me.role]}</span>
+  <span className="account-person">{me.name} · {labels[me.role]}</span>
   {exit&&<button className="shrink-0 whitespace-nowrap rounded-lg bg-amber-100 px-3 py-1.5 font-semibold text-amber-900" onClick={()=>exit()}>Salir de la academia</button>}
   <button className="shrink-0 whitespace-nowrap font-medium text-blue-800" onClick={async()=>{
    const waiting=me.id?(await pending(me.id).catch(()=>[])).length:0
