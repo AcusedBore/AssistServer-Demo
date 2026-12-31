@@ -5,6 +5,7 @@ import Modal from './Modal'
 import DateField from './DateField'
 import PaginatedList from './Pagination'
 import {academy} from './academy'
+import {academyTheme} from './academyTheme'
 import {Fragment,useState} from 'react'
 import {billingType} from './billingTypes'
 import './billingTypes.css'
@@ -26,6 +27,7 @@ const name=(a:Archer)=>a.info.Nombre+' '+a.info.Apellidos
 const norm=(s:string)=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 const ways=['Efectivo','Transferencia','Tarjeta de débito','Tarjeta de crédito','Otro']
 export default function Billing({families}:{families:boolean}){
+ const arcum=academyTheme(academy().name)==='arcum'
  const today=dateKey(new Date())
  // Agrupar familias cambia fichas: hace falta poder editar arqueros.
  const {finance,archers:organize}=rights(currentRole())
@@ -150,7 +152,7 @@ export default function Billing({families}:{families:boolean}){
    write(key,[...payments,...movements],(isPartial?'Abono':'Pago')+' registrado para '+name(x.a)+(isPartial?'. Falta '+money(x.due-amount)+'.':'. Mes liquidado.'))
  }
  const tones={Pagada:'bg-emerald-100 text-emerald-800',Abonada:'bg-amber-100 text-amber-900',Pendiente:'bg-rose-100 text-rose-800',Exenta:'bg-slate-100 text-slate-700','No se cobra':'bg-sky-100 text-sky-800','Sin cuota':'bg-slate-100 text-slate-700'}
- return <main className={'directory'+(families?' families-directory':'')}>
+ return <main className={'directory'+(families?' families-directory':' billing-directory')}>
   <div className="heading"><h1>{families?'Familias':'Mensualidades'}</h1>
    {families&&organize&&editing===null&&<button className="primary" onClick={()=>start('')}><Plus size={17}/>Nueva familia</button>}
   </div>
@@ -182,15 +184,15 @@ export default function Billing({families}:{families:boolean}){
   </Modal>}
   <>
    {!families&&finance&&view==='resumen'&&<>
-    <div className="tiles mt-5">
+    <div className="billing-metrics tiles mt-5">
      {([['Cobrado del mes',money(collected),progress+'% de '+money(collected+owed),'text-emerald-700'],
        ['Falta por cobrar',money(owed),rows.filter(x=>x.due).length+' arqueros deben','text-rose-700'],
        ['Recibido el '+date.slice(8)+'/'+date.slice(5,7),money(received),'Todos los meses','text-slate-900'],
        ['Al corriente',count('Pagada')+' de '+(rows.length-count('Exenta')-count('Sin cuota')-count('No se cobra')),count('Abonada')+' con abonos · '+count('Exenta')+' exentos','text-slate-900']] as const).map(([label,value,note,tone])=>
       <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5"><span className="text-slate-600">{label}</span><p className={'text-3xl font-semibold '+tone}>{value}</p><small>{note}</small></div>)}
     </div>
-    <div className="mt-3 h-3 overflow-hidden rounded-full bg-rose-100" role="progressbar" aria-label="Avance de cobro" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-emerald-600" style={{width:progress+'%'}}/></div>
-    <div className="charts">
+    <div className="billing-progress mt-3 h-3 overflow-hidden rounded-full bg-rose-100" role="progressbar" aria-label="Avance de cobro" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-emerald-600" style={{width:progress+'%'}}/></div>
+    <div className="billing-charts charts">
      <section><h2>Cobrado por mes</h2>
       <div className="mt-4 flex items-end gap-2">{history.map(h=><button key={h.value} type="button" aria-pressed={h.value===month} aria-label={h.label+': '+money(h.sum)} onClick={()=>period(h.value)} className="flex flex-1 flex-col items-center gap-1 text-xs text-slate-600">
        <span>{h.sum?'$'+Math.round(h.sum/100).toLocaleString('es-MX'):'$0'}</span>
@@ -212,7 +214,7 @@ export default function Billing({families}:{families:boolean}){
     <div className="family-overview-intro"><span className="family-overview-icon"><UsersRound size={24}/></span><div><h2>La academia, en familia</h2><p>Consulta a los integrantes y su situación del mes en un solo lugar.</p></div></div>
     <div className="family-overview-metrics"><div><strong>{groups.length}</strong><span>Familias</span></div><div><strong>{all.filter(a=>a.info.Familia).length}</strong><span>Integrantes</span></div><div><strong>{all.filter(a=>a.info.Familia&&!a.inactive).length}</strong><span>Arqueros activos</span></div></div>
    </div>}
-   {!families&&view==='alumnos'&&<section>
+   {!families&&view==='alumnos'&&<section className="billing-filters">
     <div className="filters">
      <label>Periodo <DateField required type="month" disabled={saving} value={month} onChange={e=>{if(e.target.value)period(e.target.value)}}/></label>
      <label>Fecha de pago <DateField required max={today} value={date} onChange={e=>when(e.target.value&&e.target.value<=today?e.target.value:today)}/></label>
@@ -230,8 +232,11 @@ export default function Billing({families}:{families:boolean}){
    {families?<PaginatedList items={visible} resetKey={JSON.stringify([query,month])} label="Familias">{page=><div className="family-card-grid">{page.map(g=>{
     const members=rows.filter(x=>x.a.info.Familia===g)
     const assigned=all.filter(a=>a.info.Familia===g),paid=total(members.map(x=>x.paid)),due=total(members.map(x=>x.due))
-    return <section key={g} className="family-card">
-     <div className="family-card-header"><span className="family-card-icon"><UsersRound size={21}/></span><div><h2>{g}</h2><p>{assigned.length} {assigned.length===1?'integrante':'integrantes'}</p></div>{organize&&<button type="button" className="family-edit" aria-label={'Editar familia '+g} onClick={()=>start(g)}><Pencil size={15}/><span>Editar</span></button>}</div>
+    const review=members.some(x=>x.status==='Sin cuota')
+    return <section key={g} className="family-card" data-balance={arcum&&finance?(due?'due':review?'review':'clear'):undefined}>
+     <div className="family-card-header"><span className="family-card-icon"><UsersRound size={21}/></span><div><h2>{g}</h2><p>{assigned.length} {assigned.length===1?'integrante':'integrantes'}</p>
+      {arcum&&finance&&<span className="family-balance">{due?'Saldo pendiente':review?'Cuotas por definir':members.length?'Sin saldo pendiente':'Sin cargos en este mes'}</span>}
+     </div>{organize&&<button type="button" className="family-edit" aria-label={'Editar familia '+g} onClick={()=>start(g)}><Pencil size={15}/><span>Editar</span></button>}</div>
      <div className="family-card-members">{assigned.map(a=>{
       const account=members.find(x=>x.a.id===a.id)
       return <div className="family-member" key={a.id}><span className="family-member-avatar" aria-hidden="true">{a.info.Nombre.trim().slice(0,1)||<UserRound size={16}/>}</span><div className="family-member-info"><strong>{name(a)}</strong><div><span className={'family-member-status '+(account?tones[account.status]:'bg-slate-100 text-slate-500')}>{account?.status||'Inactivo'}</span>{a.inactive&&account&&<span className="family-inactive">Inactivo</span>}</div></div><div className="family-member-amount">{account?.due?<><strong className="family-due">{money(account.due)}</strong><span>Pendiente</span></>:account?.paid?<><strong>{money(account.paid)}</strong><span>Pagado</span></>:null}</div></div>
@@ -239,12 +244,12 @@ export default function Billing({families}:{families:boolean}){
      {finance&&<div className="family-card-totals"><div><span><CheckCircle2 size={13}/>Cobrado</span><strong>{money(paid)}</strong></div><div><span><Clock3 size={13}/>Pendiente</span><strong className={due?'family-due':undefined}>{money(due)}</strong></div></div>}
      {members.some(x=>x.status==='Sin cuota')&&<p className="family-card-note">Hay integrantes con cuota pendiente de definir.</p>}
     </section>
-   })}</div>}</PaginatedList>:view==='alumnos'&&<section>
+   })}</div>}</PaginatedList>:view==='alumnos'&&<section className="billing-students">
     <div className="heading"><h2>{types.find(t=>t.id===typeFilter)?.label||'Arqueros por tipo de mensualidad'}</h2><span>{shown.length} coincidencias</span></div>
     {(typeFilter||query||filter)&&<button type="button" className="soft mt-3" onClick={()=>{setTypeFilter('');search('');select('')}}>Ver todos los alumnos</button>}
     <PaginatedList items={shown} resetKey={JSON.stringify([query,filter,typeFilter,month])} disabled={saving} label="Mensualidades">{page=>page.map((x,index)=><Fragment key={x.a.id}>
      {(index===0||page[index-1].type.id!==x.type.id)&&<div className={'billing-group-title '+x.type.tone}><div><h3>{x.type.label}</h3><small>{x.type.description}</small></div><strong>{shown.filter(row=>row.type.id===x.type.id).length}</strong></div>}
-     <div className="border-t border-slate-200 py-4">
+     <div className="billing-student border-t border-slate-200 py-4">
      <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-56 flex-1">
        <strong>{name(x.a)}</strong> <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-medium '+tones[x.status]}>{x.status}</span>

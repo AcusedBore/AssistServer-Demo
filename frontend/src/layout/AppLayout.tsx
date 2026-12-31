@@ -1,4 +1,5 @@
 import {academy} from '../academy'
+import {academyTheme} from '../academyTheme'
 import {Settings} from 'lucide-react'
 
 import {canVisit} from '../Actions'
@@ -19,6 +20,7 @@ const menuSections = [
 ] as const
 
 export default function AppLayout({children}:{children:ReactNode}) {
+  const arcum=academyTheme(academy().name)==='arcum'
   const [,refresh]=useState(0)
   useEffect(()=>{
    const sync=()=>refresh(n=>n+1)
@@ -35,7 +37,7 @@ export default function AppLayout({children}:{children:ReactNode}) {
   },[])
   function sidebar(mini:boolean){
     return <>
-      <div className="flex h-19 items-center justify-between px-5 text-xl font-semibold text-slate-900">
+      <div className="academy-brand flex h-19 items-center justify-between px-5 text-xl font-semibold text-slate-900">
         <span className={mini?"text-sm":""}>ARCM</span>
         <button aria-label="Cerrar menú" className="lg:hidden" onClick={()=>drawer.current?.close()}><X/></button>
       </div>
@@ -52,15 +54,18 @@ export default function AppLayout({children}:{children:ReactNode}) {
       </nav>
     </>
   }
-  return <div className="min-h-screen lg:flex">
-    <aside className={'sticky top-0 hidden h-screen shrink-0 overflow-auto border-r border-gray-200 bg-white lg:block '+(compact?'w-20':'w-64')}>{sidebar(compact)}</aside>
-    <dialog ref={drawer} className="m-0 h-dvh max-h-none w-72 bg-white backdrop:bg-slate-900/40"
+  return <div className="academy-shell min-h-screen lg:flex">
+    <aside className={'academy-sidebar sticky top-0 hidden h-screen shrink-0 overflow-auto border-r border-gray-200 bg-white lg:block '+(compact?'w-20':'w-64')}>{sidebar(compact)}</aside>
+    <dialog ref={drawer} className="academy-sidebar m-0 h-dvh max-h-none w-72 bg-white backdrop:bg-slate-900/40"
       onClick={e=>{if(e.clientX>e.currentTarget.clientWidth)drawer.current?.close()}}>{sidebar(false)}</dialog>
     <div className="min-w-0 flex-1">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b border-gray-200 bg-white px-5 py-4">
+      <header className="academy-header sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b border-gray-200 bg-white px-5 py-4">
         <button aria-label="Abrir menú" className="toggle lg:hidden" onClick={()=>drawer.current?.showModal()}><Menu size={20}/></button>
         <button aria-label="Alternar menú" aria-expanded={!compact} className="toggle hidden lg:flex" onClick={()=>setCompact(!compact)}><PanelLeft size={20}/></button>
-        <strong className="tracking-wide truncate">{academy().name}</strong>
+        {arcum?<div className="arcum-identity">
+          <span className="arcum-mark" aria-hidden="true"><Target size={28}/></span>
+          <div><small>Academia de tiro con arco</small><strong>{academy().name}</strong></div>
+        </div>:<strong className="tracking-wide truncate">{academy().name}</strong>}
         <Account/>
       </header>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 md:p-6">{children}</div>

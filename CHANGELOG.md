@@ -2,6 +2,16 @@
 
 ## 0.2.0 — Preparada, pendiente de aprobación y publicación
 
+Cambios adicionales preparados para revisión:
+
+- Familias de ARCUM: tarjetas más amplias, nombres e importes separados y estados más visibles. Totales familiares con fondo carbón y cantidades de alto contraste, sin paginación dentro de cada familia.
+
+- ARCUM: paleta propia, barra superior y menú con desplazamiento integrado; diseño de tienda y tarjeta completa de cobranza. Mensualidades incorpora contraste explícito en tarjetas seleccionadas y no seleccionadas, indicadores, gráficas y lista de alumnos. El panel de ARCM y las otras academias conservan su tema.
+
+- Tienda: generar PDF mensual, del día actual o de una fecha específica; ventas y abonos limitados al período, con cuentas por cobrar identificadas como saldo actual.
+- Venta: seleccionar la tarjeta del artículo para agregarlo al carrito, con indicador de cantidad y límite por existencia.
+- Inventario: filtros visibles por categoría con cantidades, combinables con búsqueda y estado activo/inactivo.
+
 Primera entrega identificada de forma conjunta para frontend y backend. Agrupa la base de `main` hasta el PR #44 y añade control de versiones y documentación. El número no certifica que esté publicado en producción.
 
 - Academia: fichas y seguros, familias, becas, mensualidades y horas extra; filtros por división y paginación.

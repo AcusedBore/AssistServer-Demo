@@ -105,16 +105,23 @@ export function setCost(costs:Costs,product:string,cents:number,today:string):Co
 }
 export const costAt=(costs:Costs,product:string,day:string)=>costs[product]?.filter(([date])=>date<=day).at(-1)?.[1]
 
-export function monthReport(month:string,sales:Record<string,Sale[]>,accounts:Account[],costs:Costs){
- const report={month,sold:0,pieces:0,discounts:0,cost:0,profit:0,withoutCost:0,received:0,
+export type ReportPeriod={kind:'month'|'day',value:string}
+export function shopReport(period:ReportPeriod,sales:Record<string,Sale[]>,accounts:Account[],costs:Costs){
+ const format=period.kind==='month'?/^\d{4}-\d{2}$/:/^\d{4}-\d{2}-\d{2}$/
+ const first=period.value+(period.kind==='month'?'-01':'')
+ const date=new Date(first+'T12:00:00Z')
+ if(!format.test(period.value)||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==first)throw Error('Elige un mes o una fecha válida.')
+ const includes=(day:string)=>period.kind==='day'?day===period.value:day.startsWith(period.value+'-')
+ const report={period,sold:0,pieces:0,discounts:0,cost:0,profit:0,withoutCost:0,received:0,
   cash:{} as Record<string,number>,installments:{} as Record<string,number>,
   days:[] as {day:string,pieces:number,sold:number}[],
   products:[] as {code:string,name:string,pieces:number,sold:number,profit:number,complete:boolean}[],
   owing:accounts.filter(a=>!a.cancelled&&balance(a)>0).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')),
-  cancelled:accounts.filter(a=>a.cancelled&&a.payments.some(p=>p.date.startsWith(month)))}
+  cancelled:accounts.filter(a=>a.cancelled&&a.payments.some(p=>includes(p.date)))
+   .map(a=>({...a,paidInPeriod:sum(a.payments.filter(p=>includes(p.date)),p=>p.amount)}))}
  const products=new Map<string,typeof report.products[number]>()
  const add=(map:Record<string,number>,key:string,n:number)=>{map[key]=(map[key]??0)+n;report.received+=n}
- for(const day of Object.keys(sales).filter(d=>d.startsWith(month)).sort()){
+ for(const day of Object.keys(sales).filter(includes).sort()){
   const total={day,pieces:0,sold:0}
   for(const sale of sales[day]){
    if(sale.voided)continue
@@ -129,9 +136,14 @@ export function monthReport(month:string,sales:Record<string,Sale[]>,accounts:Ac
   }
   if(total.pieces){report.days.push(total);report.pieces+=total.pieces;report.sold+=total.sold}
  }
- for(const account of accounts)for(const p of account.payments)if(p.date.startsWith(month))add(report.installments,p.method,p.amount)
+ for(const account of accounts)for(const p of account.payments)if(includes(p.date))add(report.installments,p.method,p.amount)
  report.products=[...products.values()].sort((a,b)=>b.sold-a.sold)
  return report
+}
+
+// Compatibilidad con quienes ya generan el reporte mensual.
+export function monthReport(month:string,sales:Record<string,Sale[]>,accounts:Account[],costs:Costs){
+ return {month,...shopReport({kind:'month',value:month},sales,accounts,costs)}
 }
 
 // Lo que sobra (o falta, si es negativo). Sin capturar lo recibido se toma como pago exacto.

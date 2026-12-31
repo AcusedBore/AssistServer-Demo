@@ -1,7 +1,9 @@
 import Tabs from './Tabs'
 // Inventario de la academia y Tienda (ventas anotadas a mano).
 import {useRef,useState,type ReactNode} from 'react'
-import {Plus} from 'lucide-react'
+import {Plus,Store,ShoppingBag,ClipboardList,ChartNoAxesCombined} from 'lucide-react'
+import {academy} from './academy'
+import {academyTheme} from './academyTheme'
 import {commit,type Change} from './cloud'
 import {currentRole} from './Actions'
 import {rights} from './records'
@@ -12,7 +14,7 @@ import PaginatedList from './Pagination'
 import {saveItem,removeItem,sell,voidSale,totals,cents,categoriesOf,available,setActive,type Item,type Extra} from './stock'
 import {setCost,type Pick} from './shop'
 import {has} from './features'
-import {money,ways,shortDay,readStock,readSales,saveStock,saveSales,readCosts,saveCosts,employeeDiscount,saveEmployeeDiscount} from './shopData'
+import {money,ways,shortDay,readStock,readSales,saveStock,saveSales,readCosts,saveCosts} from './shopData'
 import Cart from './Cart'
 import Suggest from './Suggest'
 import Modal from './Modal'
@@ -74,8 +76,9 @@ function Catalog({group,prefix,add,refresh}:{group:'inventory'|'products',prefix
  const costOf=(id:string)=>costs?.[id]?.at(-1)?.[1]
  const categories=categoriesOf(stock.items)
  const term=clean(query)
- const items=stock.items.filter(x=>!!x.inactive===inactive&&(!category||x.category===category)&&
+ const matching=stock.items.filter(x=>!!x.inactive===inactive&&
   clean([x.code,x.name,x.category,...x.extra.flatMap(e=>[e.label,e.value])].join(' ')).includes(term))
+ const items=matching.filter(x=>!category||x.category===category)
   .sort((a,b)=>a.name.localeCompare(b.name,'es'))
  // Si alguien cambió el registro mientras se editaba, no se pisa.
  const untouched=(item:Item)=>{
@@ -92,12 +95,15 @@ function Catalog({group,prefix,add,refresh}:{group:'inventory'|'products',prefix
   }}/>}
   <div className="filters">
    <input type="search" aria-label="Buscar" placeholder="Buscar por nombre, ID o dato" value={query} onChange={e=>search(e.target.value)}/>
-   <select aria-label="Categoría" value={category} onChange={e=>pick(e.target.value)}><option value="">Todas las categorías</option>{categories.map(c=><option key={c}>{c}</option>)}</select>
    <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),code:'',name:'',category,quantity:1,price:0,history:[],extra:[]})}><Plus size={17}/>{add}</button>
   </div>
   {group==='products'&&<div className="chips" role="group" aria-label="Estado">
    {[false,true].map(off=><button type="button" key={String(off)} aria-pressed={inactive===off} onClick={()=>view(off)}>{off?'Inactivos':'Activos'} ({stock.items.filter(x=>!!x.inactive===off).length})</button>)}
   </div>}
+  <div className="chips" role="group" aria-label="Filtrar inventario por categoría">
+   <button type="button" aria-pressed={!category} onClick={()=>pick('')}>Todas las categorías ({matching.length})</button>
+   {categories.map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>pick(c)}>{c} ({matching.filter(x=>x.category===c).length})</button>)}
+  </div>
   <PaginatedList compact items={items} resetKey={term+category+inactive} label={group==='products'?'Productos':'Cosas'}>{page=><ul className="stock-list">
    {page.map(item=><li key={item.id}>
     <div className="stock-main">
@@ -211,6 +217,7 @@ export function Products(){
 type Tab='vender'|'carrito'|'ventas'|'ajustes'
 
 export function Shop(){
+ const arcum=academyTheme(academy().name)==='arcum'
  const [,set]=useState(0)
  const refresh=()=>set(n=>n+1)
  const [picked,show]=useState<Tab>('vender')
@@ -218,31 +225,29 @@ export function Shop(){
  const [cart,fill]=useState<Pick[]>([])
  const inCart=(id:string)=>cart.find(x=>x.product===id)?.quantity??0
  const add=(id:string)=>fill(inCart(id)?cart.map(x=>x.product===id?{...x,quantity:x.quantity+1}:x):[...cart,{product:id,quantity:1}])
- const less=(id:string)=>fill(inCart(id)>1?cart.map(x=>x.product===id?{...x,quantity:x.quantity-1}:x):cart.filter(x=>x.product!==id))
  const {finance:owner,credit}=rights(currentRole())
  const carting=has('carrito')
  const {items}=readStock('products')
  const pieces=cart.reduce((n,x)=>n+x.quantity,0)
  const subtotal=cart.reduce((n,x)=>n+x.quantity*(items.find(i=>i.id===x.product)?.price??0),0)
  // En el celular se esconde la segunda palabra para que cada pestaña quepa en un renglón.
- const tabs:[Tab,ReactNode][]=[['vender','Vender']]
- if(carting)tabs.push(['carrito',pieces?'Carrito ('+pieces+')':'Carrito'])
- tabs.push(['ventas',<>Ventas{credit&&<span className="long"> y cuentas</span>}</>])
- if(owner&&(has('reporte')||has('descuentos')))tabs.push(['ajustes',<><span className="long">Reporte y </span><span className="cap">ajustes</span></>])
+ const tabs:[Tab,ReactNode][]=[['vender',arcum?<><Store size={17} aria-hidden="true"/>Vender</>:'Vender']]
+ if(carting)tabs.push(['carrito',<>{arcum&&<ShoppingBag size={17} aria-hidden="true"/>}{pieces?'Carrito ('+pieces+')':'Carrito'}</>])
+ tabs.push(['ventas',<>{arcum&&<ClipboardList size={17} aria-hidden="true"/>}Ventas{credit&&<span className="long"> y cuentas</span>}</>])
+ if(owner&&has('reporte'))tabs.push(['ajustes',<>{arcum&&<ChartNoAxesCombined size={17} aria-hidden="true"/>}Reporte</>])
  const tab=tabs.some(([id])=>id===picked)?picked:'vender'
  return <main className="directory" id="tienda">
-  <div className="heading"><h1>Tienda</h1></div>
-  <small>Las ventas se anotan a mano; la aplicación no cobra ni se conecta a la terminal.</small>
+  {arcum?<div className="arcum-shop-hero">
+   <div className="shop-welcome"><span className="shop-welcome-icon" aria-hidden="true"><Store size={30}/></span>
+    <div><span className="shop-eyebrow">Tienda de la academia</span><h1>Tienda</h1><p>Artículos, ventas y cuentas en un solo lugar.</p></div>
+   </div>
+   {carting&&<button type="button" className="shop-cart-preview" onClick={()=>show('carrito')}>
+    <ShoppingBag size={24} aria-hidden="true"/><span><small>{pieces?'Venta en curso':'Tu carrito'}</small><strong>{money(subtotal)}</strong><span>{pieces} {pieces===1?'artículo':'artículos'}</span></span>
+   </button>}
+  </div>:<><div className="heading"><h1>Tienda</h1></div><small>Las ventas se anotan a mano; la aplicación no cobra ni se conecta a la terminal.</small></>}
   <Tabs label="Partes de la tienda" value={tab} options={tabs} pick={show}/>
   {tab==='vender'&&<div>
-   <Counter action={item=>carting
-    ?inCart(item.id)?<span className="card-stepper">
-      <button aria-label={'Una menos de '+item.name} onClick={()=>less(item.id)}>−</button>
-      <b key={inCart(item.id)} aria-label={'En el carrito: '+inCart(item.id)}>{inCart(item.id)}</b>
-      <button aria-label={'Una más de '+item.name} disabled={inCart(item.id)>=available(item)} onClick={()=>add(item.id)}>+</button>
-     </span>
-     :<button className="primary" disabled={!available(item)} onClick={()=>add(item.id)}>+ Agregar</button>
-    :<button className="primary" disabled={!available(item)} onClick={()=>choose(item)}>Vender</button>}/>
+   <Counter select={item=>carting?add(item.id):choose(item)} quantity={carting?inCart:undefined}/>
    {carting&&!!pieces&&<button className="primary cart-jump" onClick={()=>{show('carrito');window.scrollTo(0,0)}}>Ver carrito · {pieces} {pieces===1?'pieza':'piezas'} · {money(subtotal)}</button>}
   </div>}
   {/* El carrito se oculta sin desmontarse, para no perder el descuento elegido. */}
@@ -251,15 +256,7 @@ export function Shop(){
    <Tickets owner={owner} refresh={refresh}/>
    {has('cuentas')&&credit&&<Debts owner={owner} refresh={refresh}/>}
   </div>}
-  {tab==='ajustes'&&<div className="stack">
-   {has('reporte')&&<MonthReport/>}
-   {has('descuentos')&&<section><h2>Descuento de empleado</h2>
-    <form className="stock-actions" onSubmit={e=>{e.preventDefault();const value=Number(new FormData(e.currentTarget).get('employee'));commit(()=>[saveEmployeeDiscount(value)]).then(refresh).catch(problem)}}>
-     <label>Porcentaje (%) <input className="discount-input" key={employeeDiscount()} name="employee" type="number" min="0" max="100" step="1" required defaultValue={employeeDiscount()}/></label>
-     <button className="soft">Guardar</button>
-    </form>
-   </section>}
-  </div>}
+  {tab==='ajustes'&&<div className="stack"><MonthReport/></div>}
   {selling&&<SellDialog item={selling} close={()=>{choose(undefined);refresh()}}/>}
  </main>
 }
