@@ -1,12 +1,12 @@
 // Mostrador: solo lo necesario para vender, separado por categoría.
-import {useState,type CSSProperties,type ReactNode} from 'react'
+import {useState,type CSSProperties} from 'react'
 import {ArrowLeft,ChevronRight,Store} from 'lucide-react'
 import {available,byCategory,type Item} from './stock'
 import {money,readStock} from './shopData'
 
 const clean=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
 
-export default function Counter({action}:{action:(item:Item)=>ReactNode}){
+export default function Counter({select,quantity}:{select:(item:Item)=>void,quantity?:(id:string)=>number}){
  const [query,search]=useState('')
  const [category,pick]=useState<string|null>(null)
  const items=readStock('products').items.filter(x=>!x.inactive)
@@ -33,13 +33,18 @@ export default function Counter({action}:{action:(item:Item)=>ReactNode}){
   </div>
   <div className="counter-groups">{byCategory(found).map(([title,list])=><div key={title} className="counter-group" style={{'--n':list.length} as CSSProperties}>
    <p className="store-hint">{list.length} {list.length===1?'artículo':'artículos'}</p>
-   <ul className="counter-grid">{list.map(item=><li key={item.id}>
-    <strong>{item.name}</strong>
-    <small>{item.code}</small>
-    <p className="price">{money(item.price)}</p>
-    <small className={available(item)?'':'sold-out'}>{item.unlimited?'Siempre disponible':item.quantity?item.quantity+' disponibles':'Agotado'}</small>
-    {action(item)}
-   </li>)}</ul>
+   <ul className="counter-grid">{list.map(item=>{
+    const count=quantity?.(item.id)??0
+    return <li key={item.id}><button type="button" className={'counter-product'+(count?' in-cart':'')}
+     aria-label={(quantity?'Agregar al carrito: ':'Vender: ')+item.name+(count?' · '+count+' en el carrito':'')}
+     disabled={!available(item)||!!quantity&&count>=available(item)} onClick={()=>select(item)}>
+     <strong>{item.name}</strong>
+     <small>{item.code}</small>
+     <span className="price">{money(item.price)}</span>
+     <small className={available(item)?'':'sold-out'}>{item.unlimited?'Siempre disponible':item.quantity?item.quantity+' disponibles':'Agotado'}</small>
+     {!!count&&<span className="counter-quantity">{count} en el carrito</span>}
+    </button></li>
+   })}</ul>
   </div>)}</div>
   {!found.length&&<p className="empty">{query?'Sin coincidencias en esta tienda.':'Esta tienda no tiene artículos activos.'}</p>}
  </section>

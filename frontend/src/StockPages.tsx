@@ -74,8 +74,9 @@ function Catalog({group,prefix,add,refresh}:{group:'inventory'|'products',prefix
  const costOf=(id:string)=>costs?.[id]?.at(-1)?.[1]
  const categories=categoriesOf(stock.items)
  const term=clean(query)
- const items=stock.items.filter(x=>!!x.inactive===inactive&&(!category||x.category===category)&&
+ const matching=stock.items.filter(x=>!!x.inactive===inactive&&
   clean([x.code,x.name,x.category,...x.extra.flatMap(e=>[e.label,e.value])].join(' ')).includes(term))
+ const items=matching.filter(x=>!category||x.category===category)
   .sort((a,b)=>a.name.localeCompare(b.name,'es'))
  // Si alguien cambió el registro mientras se editaba, no se pisa.
  const untouched=(item:Item)=>{
@@ -92,12 +93,15 @@ function Catalog({group,prefix,add,refresh}:{group:'inventory'|'products',prefix
   }}/>}
   <div className="filters">
    <input type="search" aria-label="Buscar" placeholder="Buscar por nombre, ID o dato" value={query} onChange={e=>search(e.target.value)}/>
-   <select aria-label="Categoría" value={category} onChange={e=>pick(e.target.value)}><option value="">Todas las categorías</option>{categories.map(c=><option key={c}>{c}</option>)}</select>
    <button className="primary" onClick={()=>edit({id:crypto.randomUUID(),code:'',name:'',category,quantity:1,price:0,history:[],extra:[]})}><Plus size={17}/>{add}</button>
   </div>
   {group==='products'&&<div className="chips" role="group" aria-label="Estado">
    {[false,true].map(off=><button type="button" key={String(off)} aria-pressed={inactive===off} onClick={()=>view(off)}>{off?'Inactivos':'Activos'} ({stock.items.filter(x=>!!x.inactive===off).length})</button>)}
   </div>}
+  <div className="chips" role="group" aria-label="Filtrar inventario por categoría">
+   <button type="button" aria-pressed={!category} onClick={()=>pick('')}>Todas las categorías ({matching.length})</button>
+   {categories.map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>pick(c)}>{c} ({matching.filter(x=>x.category===c).length})</button>)}
+  </div>
   <PaginatedList compact items={items} resetKey={term+category+inactive} label={group==='products'?'Productos':'Cosas'}>{page=><ul className="stock-list">
    {page.map(item=><li key={item.id}>
     <div className="stock-main">
@@ -218,7 +222,6 @@ export function Shop(){
  const [cart,fill]=useState<Pick[]>([])
  const inCart=(id:string)=>cart.find(x=>x.product===id)?.quantity??0
  const add=(id:string)=>fill(inCart(id)?cart.map(x=>x.product===id?{...x,quantity:x.quantity+1}:x):[...cart,{product:id,quantity:1}])
- const less=(id:string)=>fill(inCart(id)>1?cart.map(x=>x.product===id?{...x,quantity:x.quantity-1}:x):cart.filter(x=>x.product!==id))
  const {finance:owner,credit}=rights(currentRole())
  const carting=has('carrito')
  const {items}=readStock('products')
@@ -235,14 +238,7 @@ export function Shop(){
   <small>Las ventas se anotan a mano; la aplicación no cobra ni se conecta a la terminal.</small>
   <Tabs label="Partes de la tienda" value={tab} options={tabs} pick={show}/>
   {tab==='vender'&&<div>
-   <Counter action={item=>carting
-    ?inCart(item.id)?<span className="card-stepper">
-      <button aria-label={'Una menos de '+item.name} onClick={()=>less(item.id)}>−</button>
-      <b key={inCart(item.id)} aria-label={'En el carrito: '+inCart(item.id)}>{inCart(item.id)}</b>
-      <button aria-label={'Una más de '+item.name} disabled={inCart(item.id)>=available(item)} onClick={()=>add(item.id)}>+</button>
-     </span>
-     :<button className="primary" disabled={!available(item)} onClick={()=>add(item.id)}>+ Agregar</button>
-    :<button className="primary" disabled={!available(item)} onClick={()=>choose(item)}>Vender</button>}/>
+   <Counter select={item=>carting?add(item.id):choose(item)} quantity={carting?inCart:undefined}/>
    {carting&&!!pieces&&<button className="primary cart-jump" onClick={()=>{show('carrito');window.scrollTo(0,0)}}>Ver carrito · {pieces} {pieces===1?'pieza':'piezas'} · {money(subtotal)}</button>}
   </div>}
   {/* El carrito se oculta sin desmontarse, para no perder el descuento elegido. */}
