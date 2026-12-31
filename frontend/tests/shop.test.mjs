@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cartTotals,checkout,openAccount,pay,cancelAccount,balance,statusOf,setCost,costAt,monthReport,changeFor,tickets} from '../src/shop.ts'
+import {cartTotals,checkout,openAccount,pay,cancelAccount,balance,statusOf,setCost,costAt,monthReport,shopReport,changeFor,tickets} from '../src/shop.ts'
 import {totals,voidSale,saveItem,byCategory,sell,setActive,available} from '../src/stock.ts'
 import {enabled} from '../src/features.ts'
 
@@ -74,6 +74,41 @@ test('el reporte del mes suma ventas, ganancia, abonos y quién debe',()=>{
  assert.equal(report.received,22500+5000)
  assert.equal(report.owing.length,1)
  assert.equal(report.products[0].name,'Cosa a')
+})
+
+test('el reporte diario separa ventas y abonos de días vecinos y mantiene el costo de la venta',()=>{
+ const line={id:'s1',product:'a',code:'PR-a',name:'Cosa a',quantity:2,price:10000,discount:500,method:'Efectivo',time:'10:00'}
+ const sales={'2026-12-29':[line,{...line,id:'anulada',voided:true}],
+  '2026-12-30':[{...line,id:'s2',quantity:1,discount:0}],
+  '2027-01-01':[{...line,id:'s3'}]}
+ const payment=(date,amount)=>({id:date,date,time:'11:00',amount,method:'Transferencia'})
+ const account={...person,type:'fiado',created:'2026-12-28',total:10000,payments:[payment('2026-12-29',2000),payment('2026-12-30',3000),payment('2027-01-01',1000)]}
+ const cancelled={...account,id:'cancelada',cancelled:true,payments:[payment('2026-12-28',700),payment('2026-12-29',500)]}
+ const accounts=[account,cancelled],costs=setCost(setCost({},'a',6000,'2026-12-01'),'a',7000,'2026-12-30')
+ const before=JSON.stringify({sales,accounts,costs})
+ const report=shopReport({kind:'day',value:'2026-12-29'},sales,accounts,costs)
+ assert.deepEqual([report.sold,report.pieces,report.discounts,report.cost,report.profit,report.received],[19500,2,500,12000,7500,22000])
+ assert.deepEqual(report.days.map(d=>d.day),['2026-12-29'])
+ assert.equal(report.installments.Transferencia,2500)
+ assert.equal(report.cancelled[0].paidInPeriod,500)
+ assert.equal(balance(report.owing[0]),4000) // Las cuentas muestran el saldo actual, indicado en la pantalla y el PDF.
+ const monthly=monthReport('2026-12',sales,accounts,costs)
+ assert.equal(monthly.sold,29500)
+ assert.equal(monthly.cost,19000)
+ assert.equal(monthly.cancelled[0].paidInPeriod,1200)
+ assert.equal(JSON.stringify({sales,accounts,costs}),before)
+})
+
+test('el reporte de un día sin ventas admite abonos y rechaza fechas inexistentes',()=>{
+ const account={...person,type:'fiado',created:'2026-12-01',total:5000,payments:[{id:'p',date:'2026-12-31',time:'10:00',amount:2000,method:'Efectivo'}]}
+ const report=shopReport({kind:'day',value:'2026-12-31'},{},[account],{})
+ assert.equal(report.sold,0)
+ assert.equal(report.received,2000)
+ assert.deepEqual(report.days,[])
+ assert.throws(()=>shopReport({kind:'day',value:'2026-02-30'},{},[],{}),/fecha válida/)
+ assert.throws(()=>shopReport({kind:'month',value:'2026-13'},{},[],{}),/fecha válida/)
+ assert.throws(()=>shopReport({kind:'day',value:''},{},[],{}),/fecha válida/)
+ assert.equal(shopReport({kind:'day',value:'2028-02-29'},{},[],{}).sold,0)
 })
 test('apagar la tienda apaga también lo que vive dentro',()=>{
  assert.equal(enabled(['tienda'],'carrito'),false)
