@@ -16,6 +16,7 @@ import {usable} from './offline/kit'
 import {setMedicalPrivacyReady} from './medical'
 import {resetDataAccess} from './sessionData'
 import {academyTheme} from './academyTheme'
+import ThemeSelect from './ThemeSelect'
 import OfflineCapture from './offline/OfflineCapture'
 import SyncBar from './offline/SyncBar'
 import ConnectionNotice from './offline/ConnectionNotice'
@@ -161,6 +162,8 @@ export function Account(){
  if(!me)return null
  return <div className="academy-account ml-auto flex flex-wrap items-center justify-end gap-3 text-xs text-slate-600">
   <span id="page-actions"/>
+  {/* El panel general de Superadministrador se queda como está. */}
+  {me.academy&&<ThemeSelect/>}
   <span className="account-person">{me.name} · {labels[me.role]}</span>
   {exit&&<button className="shrink-0 whitespace-nowrap rounded-lg bg-amber-100 px-3 py-1.5 font-semibold text-amber-900" onClick={()=>exit()}>Salir de la academia</button>}
   <button className="shrink-0 whitespace-nowrap font-medium text-blue-800" onClick={async()=>{
@@ -190,6 +193,7 @@ function Login({done,problem}:{done:(me:Me)=>Promise<void>,problem:string}){
     <button className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-50" disabled={busy}>Entrar</button>
     <p role="alert" className="text-sm text-red-700">{message}</p>
    </form>
+   <div className="mt-2 flex justify-center"><ThemeSelect/></div>
   </section>
  </main>
 }

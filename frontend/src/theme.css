@@ -1,0 +1,80 @@
+/* Modo claro y oscuro. Cada color de la aplicación es light-dark(claro,oscuro); aquí se decide cuál toca.
+   Sin data-theme manda el dispositivo y cambia solo cuando cambia el sistema. */
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* El panel de Superadministrador conserva su diseño y sus colores de siempre. */
+.houses{color-scheme:light}
+
+/* Tonos de Tailwind que se usan como fondo o borde. */
+:root,.houses{
+ --color-slate-50:light-dark(oklch(98.4% 0.003 247.858),oklch(0.255 0.006 247.858));
+ --color-slate-100:light-dark(oklch(96.8% 0.007 247.896),oklch(0.29 0.014 247.896));
+ --color-slate-200:light-dark(oklch(92.9% 0.013 255.508),oklch(0.35 0.025 255.508));
+ --color-slate-300:light-dark(oklch(86.9% 0.022 252.894),oklch(0.43 0.025 252.894));
+ --color-gray-100:light-dark(oklch(96.7% 0.003 264.542),oklch(0.29 0.006 264.542));
+ --color-gray-200:light-dark(oklch(92.8% 0.006 264.531),oklch(0.35 0.012 264.531));
+ --color-emerald-50:light-dark(oklch(97.9% 0.021 166.113),oklch(0.255 0.035 166.113));
+ --color-emerald-100:light-dark(oklch(95% 0.052 163.051),oklch(0.29 0.078 163.051));
+ --color-rose-100:light-dark(oklch(94.1% 0.03 12.58),oklch(0.29 0.045 12.58));
+ --color-pink-50:light-dark(oklch(97.1% 0.014 343.198),oklch(0.255 0.035 343.198));
+ --color-pink-100:light-dark(oklch(94.8% 0.028 342.258),oklch(0.29 0.042 342.258));
+ --color-pink-200:light-dark(oklch(89.9% 0.061 343.231),oklch(0.35 0.09 343.231));
+ --color-sky-50:light-dark(oklch(97.7% 0.013 236.62),oklch(0.255 0.035 236.62));
+ --color-sky-100:light-dark(oklch(95.1% 0.026 236.824),oklch(0.29 0.039 236.824));
+ --color-sky-200:light-dark(oklch(90.1% 0.058 230.902),oklch(0.35 0.087 230.902));
+ --color-red-50:light-dark(oklch(97.1% 0.013 17.38),oklch(0.255 0.035 17.38));
+ --color-red-300:light-dark(oklch(80.8% 0.114 19.571),oklch(0.43 0.09 19.571));
+ --color-blue-50:light-dark(oklch(97% 0.014 254.604),oklch(0.255 0.035 254.604));
+ --color-amber-100:light-dark(oklch(96.2% 0.059 95.617),oklch(0.29 0.088 95.617));
+ --color-brand-50:light-dark(#eef4ff,#232b47);
+}
+/* Los textos van por clase: los mismos tonos también rellenan botones con letra blanca. */
+@layer utilities{
+ .bg-white{background-color:light-dark(#fff,#1a1f28)}
+ .text-slate-500{color:light-dark(var(--color-slate-500),oklch(0.72 0.02 257.417))}
+ .text-slate-600{color:light-dark(var(--color-slate-600),oklch(0.76 0.02 257.281))}
+ .text-slate-700{color:light-dark(var(--color-slate-700),oklch(0.81 0.02 257.287))}
+ .text-slate-800{color:light-dark(var(--color-slate-800),oklch(0.86 0.02 260.031))}
+ .text-slate-900{color:light-dark(var(--color-slate-900),oklch(0.92 0.02 265.755))}
+ .text-gray-700{color:light-dark(var(--color-gray-700),oklch(0.81 0.02 259.733))}
+ .text-red-700{color:light-dark(var(--color-red-700),oklch(0.81 0.12 27.518))}
+ .text-red-800{color:light-dark(var(--color-red-800),oklch(0.86 0.12 26.899))}
+ .text-red-900{color:light-dark(var(--color-red-900),oklch(0.92 0.12 25.723))}
+ .text-blue-700{color:light-dark(var(--color-blue-700),oklch(0.81 0.12 264.376))}
+ .text-blue-800{color:light-dark(var(--color-blue-800),oklch(0.86 0.12 265.638))}
+ .text-blue-900{color:light-dark(var(--color-blue-900),oklch(0.92 0.12 265.522))}
+ .text-emerald-700{color:light-dark(var(--color-emerald-700),oklch(0.81 0.118 165.612))}
+ .text-emerald-800{color:light-dark(var(--color-emerald-800),oklch(0.86 0.095 166.913))}
+ .text-emerald-900{color:light-dark(var(--color-emerald-900),oklch(0.92 0.077 168.94))}
+ .text-amber-800{color:light-dark(var(--color-amber-800),oklch(0.86 0.12 46.201))}
+ .text-amber-900{color:light-dark(var(--color-amber-900),oklch(0.92 0.112 45.904))}
+ .text-rose-700{color:light-dark(var(--color-rose-700),oklch(0.81 0.12 16.935))}
+ .text-rose-800{color:light-dark(var(--color-rose-800),oklch(0.86 0.12 13.697))}
+ .text-pink-700{color:light-dark(var(--color-pink-700),oklch(0.81 0.12 3.958))}
+ .text-sky-800{color:light-dark(var(--color-sky-800),oklch(0.86 0.11 240.79))}
+ .text-sky-900{color:light-dark(var(--color-sky-900),oklch(0.92 0.09 240.876))}
+ .menu-item-active{color:light-dark(var(--color-brand-500),#a9bbff)}
+ .menu-item-inactive{color:light-dark(var(--color-gray-700),#c9d2e3)}
+}
+#inicio .summary a:hover{background:light-dark(#eef4ff,#2b3443)}
+.theme-box{display:inline-flex;flex-shrink:0}
+.theme-switch{display:inline-grid;grid-template-columns:repeat(2,30px);grid-template-rows:26px;padding:3px;border:1px solid light-dark(#d5dbe6,#3a4252);border-radius:999px;cursor:pointer}
+.theme-switch>*{grid-row:1}
+.theme-switch svg{position:relative;z-index:1;place-self:center;color:light-dark(#64748b,#8e9aad)}
+.theme-switch svg:first-of-type{grid-column:1}
+.theme-switch svg:last-of-type{grid-column:2}
+.theme-knob{grid-column:1;border-radius:999px;background:light-dark(#fde68a,#39414d)}
+.theme-switch[aria-checked=true] .theme-knob{transform:translateX(30px)}
+.theme-switch[aria-checked=false] svg:first-of-type{color:#713f12}
+.theme-switch[aria-checked=true] svg:last-of-type{color:#ffdf52}
+@media(prefers-reduced-motion:no-preference){.theme-knob{transition:transform .25s}}
+/* Medidor de mensualidades: sus colores venían pensados para el fondo oscuro. */
+#inicio .dial svg>path{stroke:light-dark(#b3c7da,#42627d)}
+#inicio .dial svg>circle:not(.sweep):not(.pin){stroke:light-dark(#cfdfec,#365976)}
+#inicio .dial .pin{fill:light-dark(#fff,#173957);stroke:light-dark(#173957,#fff)}
+#capture stop:nth-child(1){stop-color:light-dark(#0c6b63,#56c8c0)}
+#capture stop:nth-child(2){stop-color:light-dark(#10857b,#90e0dc)}
+#capture stop:nth-child(3){stop-color:light-dark(#2aa89c,#d3fffa)}
+/* La pestaña elegida queda por encima de la barra también en oscuro. */
+.tab-slider{background:light-dark(#fff,#353e50)}

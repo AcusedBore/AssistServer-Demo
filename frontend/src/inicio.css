@@ -1,59 +1,59 @@
 #inicio .dashboard-grid>section{box-shadow:0 5px 18px #17395709;overflow:hidden}
-#inicio .summary{isolation:isolate;position:relative;background:#173957!important;container-type:inline-size}
-#inicio .summary:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#173957 1%,#173957f0 26%,#17395755 55%,transparent 78%),linear-gradient(0deg,#173957 36%,transparent 55%,transparent 72%,#173957 99%),url(/campo.svg) right -12px top 10% / auto 66% no-repeat}
-#inicio .summary h2{font-size:19px;text-shadow:0 1px 5px #173957}
-#inicio .summary>div:first-of-type{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;color:#c4d9e9}
-#inicio .summary b{font-size:clamp(36px,14cqw,60px);color:white;letter-spacing:-.05em}
+#inicio .summary{isolation:isolate;position:relative;background:light-dark(#e8f8ff,#173957)!important;container-type:inline-size}
+#inicio .summary:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,light-dark(#e8f8ff,#173957) 1%,light-dark(#e8f8fff0,#173957f0) 26%,light-dark(#e8f8ff55,#17395755) 55%,transparent 78%),linear-gradient(0deg,light-dark(#e8f8ff,#173957) 36%,transparent 55%,transparent 72%,light-dark(#e8f8ff,#173957) 99%),url(/campo.svg) right -12px top 10% / auto 66% no-repeat}
+#inicio .summary h2{font-size:19px;text-shadow:0 1px 5px light-dark(#e8f8ff,#173957)}
+#inicio .summary>div:first-of-type{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;color:light-dark(#344653,#c4d9e9)}
+#inicio .summary b{font-size:clamp(36px,14cqw,60px);color:light-dark(#23272c,white);letter-spacing:-.05em}
 #inicio .fields{padding-top:14px;font-size:15px}
 #inicio .summary a{border-radius:12px;font-weight:600}
 #inicio .summary a:hover{background:#eef4ff}
-#inicio .bars{background:repeating-linear-gradient(to top,#edf1f5 0 1px,transparent 1px 35px);background-position:0 -34px}
+#inicio .bars{background:repeating-linear-gradient(to top,light-dark(#edf1f5,#21252c) 0 1px,transparent 1px 35px);background-position:0 -34px}
 #inicio .bars button{border-radius:12px;font-weight:500}
-#inicio .bars i{border-radius:8px 8px 3px 3px;background:linear-gradient(#92b3d3,#c4d9e9)}
+#inicio .bars i{border-radius:8px 8px 3px 3px;background:linear-gradient(light-dark(#92b3d3,#3d5b77),light-dark(#c4d9e9,#243744))}
 #inicio .bars [aria-pressed=true] i{background:linear-gradient(#10776f,#53b2a9)}
 #inicio .bars button:hover{box-shadow:inset 0 0 0 1px #92b3d3}
 #inicio .detail{border-radius:12px;padding:12px}
-#inicio .dashboard-grid section:not(.summary) h2 svg{width:34px;height:34px;padding:6px;border-radius:11px;background:#eef4ff;color:#344fbd}
-#inicio .stamp{border-radius:12px;background:#eef4ff;color:#344fbd}
+#inicio .dashboard-grid section:not(.summary) h2 svg{width:34px;height:34px;padding:6px;border-radius:11px;background:light-dark(#eef4ff,#1f232c);color:light-dark(#344fbd,#83a3ff)}
+#inicio .stamp{border-radius:12px;background:light-dark(#eef4ff,#1f232c);color:light-dark(#344fbd,#83a3ff)}
 #inicio .stamp small{color:inherit}
 #inicio .row{align-items:center}
 #inicio .row>div:last-child{min-width:0;overflow-wrap:anywhere}
 #inicio .row strong{font-weight:600}
 #inicio #eventos>a{display:inline-block;margin-top:9px}
-#inicio .dashboard-grid section>p:only-of-type{color:#51677b;background:#f7f9fc;border:1px dashed #cedce5;border-radius:12px;padding:24px 10px;text-align:center;margin-top:18px}
+#inicio .dashboard-grid section>p:only-of-type{color:light-dark(#51677b,#93abc1);background:light-dark(#f7f9fc,#10141a);border:1px dashed light-dark(#cedce5,#3c474f);border-radius:12px;padding:24px 10px;text-align:center;margin-top:18px}
 @media(max-width:480px){#inicio .summary:before{background-size:auto,auto,auto 55%;background-position:center,center,right -30px top 12%}#inicio .summary h2{font-size:17px}}
 #inicio .monthly{grid-column:1/-1;container-type:inline-size}
 #inicio .monthly button,#inicio .monthly a,#inicio .numbers span,#inicio .variation{display:inline-flex;gap:8px;align-items:center;font-weight:500}
-#inicio .monthly button{color:#344fbd;background:#eef4ff;border-radius:12px;padding:11px 15px;font-size:14px;transition:background .2s}
-#inicio .monthly button:hover{background:#e2eaff}
+#inicio .monthly button{color:light-dark(#344fbd,#83a3ff);background:light-dark(#eef4ff,#1f232c);border-radius:12px;padding:11px 15px;font-size:14px;transition:background .2s}
+#inicio .monthly button:hover{background:light-dark(#e2eaff,#222839)}
 #inicio .monthly button svg:last-child{transition:transform .3s}
 #inicio .monthly button[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-#inicio .ledger{display:flex;align-items:center;justify-content:space-evenly;gap:4%;padding:20px 5%;margin:20px 0;border-radius:18px;color:white;background:repeating-radial-gradient(circle at 106% 130%,transparent 0 27px,#ffffff09 28px 29px),radial-gradient(circle at 15% 40%,#245777,transparent 36%),linear-gradient(112deg,#173957 20%,#112e49)}
+#inicio .ledger{display:flex;align-items:center;justify-content:space-evenly;gap:4%;padding:20px 5%;margin:20px 0;border-radius:18px;color:light-dark(#23272c,white);background:repeating-radial-gradient(circle at 106% 130%,transparent 0 27px,light-dark(#252e3d09,#ffffff09) 28px 29px),radial-gradient(circle at 15% 40%,light-dark(#e0f3ff,#245777),transparent 36%),linear-gradient(112deg,light-dark(#e8f8ff,#173957) 20%,light-dark(#ebfaff,#112e49))}
 #inicio .dial{width:clamp(174px,24cqw,222px);position:relative;flex:none}
-#inicio .dial div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#c4d9e9;font-size:14px}
-#inicio .dial b{font-size:clamp(32px,4.4cqw,45px);letter-spacing:-.05em;line-height:1.1;color:white}
+#inicio .dial div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:light-dark(#344653,#c4d9e9);font-size:14px}
+#inicio .dial b{font-size:clamp(32px,4.4cqw,45px);letter-spacing:-.05em;line-height:1.1;color:light-dark(#23272c,white)}
 #inicio .sweep{filter:drop-shadow(0 0 5px #75e1d455)}
 #inicio .balance{flex:1;max-width:660px}
 #inicio .monthName{font-size:19px;font-weight:600}
 #inicio .monthName:first-letter,#inicio .compareRow span:first-letter{text-transform:uppercase}
 #inicio .numbers{display:grid;grid-template-columns:1fr 1fr;margin:20px 0;gap:10px}
-#inicio .numbers>div+div{border-left:1px solid #42627d;padding-left:5cqw}
-#inicio .numbers span{font-size:15px;color:#90e0dc}
-#inicio .numbers>div+div span{color:#c4d9e9}
+#inicio .numbers>div+div{border-left:1px solid light-dark(#c6def4,#42627d);padding-left:5cqw}
+#inicio .numbers span{font-size:15px;color:light-dark(#086966,#90e0dc)}
+#inicio .numbers>div+div span{color:light-dark(#344653,#c4d9e9)}
 #inicio .numbers svg{width:17px;height:17px}
 #inicio .numbers b{display:block;font-size:clamp(24px,4cqw,40px);letter-spacing:-.035em;line-height:1.25;overflow-wrap:anywhere;font-weight:600}
-#inicio .sumLine{border-top:1px solid #42627d;padding-top:13px;display:flex;justify-content:space-between;color:#c4d9e9}
-#inicio .sumLine strong{color:white}
-#inicio .monthly a{color:#344fbd}
+#inicio .sumLine{border-top:1px solid light-dark(#c6def4,#42627d);padding-top:13px;display:flex;justify-content:space-between;color:light-dark(#344653,#c4d9e9)}
+#inicio .sumLine strong{color:light-dark(#23272c,white)}
+#inicio .monthly a{color:light-dark(#344fbd,#83a3ff)}
 #inicio .moneyFoot small{font-size:13px}
-#inicio #comparison{padding:4px 0 20px;margin-bottom:15px;border-bottom:1px solid #dce6ec}
+#inicio #comparison{padding:4px 0 20px;margin-bottom:15px;border-bottom:1px solid light-dark(#dce6ec,#3b4348)}
 #inicio #comparison h3{font-size:18px;font-weight:600}
-#inicio .variation{font-size:14px;background:#eaf7f5;padding:6px 12px;color:#10695f;border-radius:30px}
-#inicio .variation.down{background:#fff1f2;color:#9f1239}
+#inicio .variation{font-size:14px;background:light-dark(#eaf7f5,#1b2624);padding:6px 12px;color:light-dark(#10695f,#6bb8ac);border-radius:30px}
+#inicio .variation.down{background:light-dark(#fff1f2,#2a1f20);color:light-dark(#9f1239,#f4828f)}
 #inicio .compareRow{margin:14px 0}
 #inicio .compareRow>div:first-child{display:flex;justify-content:space-between}
-#inicio .track{background:#eef4ff;border-radius:12px;margin-top:6px}
-#inicio .track div{height:15px;background:linear-gradient(90deg,#b8cde8,#769ccc);border-radius:12px;transform-origin:left}
+#inicio .track{background:light-dark(#eef4ff,#1f232c);border-radius:12px;margin-top:6px}
+#inicio .track div{height:15px;background:linear-gradient(90deg,light-dark(#b8cde8,#293c54),#769ccc);border-radius:12px;transform-origin:left}
 #inicio .compareRow+.compareRow .track div{background:linear-gradient(90deg,#346a93,#10776f)}
 @container(max-width:560px){#inicio .ledger{flex-direction:column;gap:12px}#inicio .balance{width:100%}#inicio .monthName{text-align:center}#inicio .numbers{margin:15px 0}#inicio .numbers span{font-size:13px;gap:5px}#inicio .monthly .heading button{padding:10px;font-size:13px}}
 @keyframes monthFill{from{stroke-dashoffset:100}}

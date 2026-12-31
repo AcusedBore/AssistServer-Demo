@@ -1,21 +1,21 @@
-.popup{margin:auto;width:min(92vw,420px);border:0;border-radius:18px;padding:22px;background:white;color:#1d2939;text-align:center;box-shadow:0 20px 50px #0004}
+.popup{margin:auto;width:min(92vw,420px);border:0;border-radius:18px;padding:22px;background:light-dark(white,#191d23);color:light-dark(#1d2939,#d4e4f9);text-align:center;box-shadow:0 20px 50px #0004}
 .popup::backdrop{background:#0f172a80}
 .popup p{margin:12px 0 18px;overflow-wrap:anywhere;white-space:pre-line}
 .popup .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
 .popup button{padding:10px 18px;border-radius:10px;font-weight:500}
 .popup .primary{background:#3454c4;color:white}
-.popup .soft{background:#edf3ff;color:#304daa}
+.popup .soft{background:light-dark(#edf3ff,#1f242d);color:light-dark(#304daa,#82a6ff)}
 .popup button:disabled{opacity:.6;cursor:default}
 
 .shot{width:100%;max-width:320px;height:auto;margin:0 auto;display:block;overflow:visible}
 .shot .ground{stroke:#cbd5e1;stroke-width:2}
-.shot .stand{stroke:#8a6440;stroke-width:4;stroke-linecap:round}
-.shot .target circle{stroke:#64748b;stroke-width:.6}
-.shot .bow{fill:none;stroke:#8a5a2b;stroke-width:5;stroke-linecap:round}
-.shot .string{fill:none;stroke:#475569;stroke-width:1.4}
-.shot .shaft{stroke:#334155;stroke-width:3}
-.shot .head{fill:#334155}
-.shot .feather{fill:#344fbd}
+.shot .stand{stroke:light-dark(#8a6440,#c89f79);stroke-width:4;stroke-linecap:round}
+.shot .target circle{stroke:light-dark(#64748b,#98a9c2);stroke-width:.6}
+.shot .bow{fill:none;stroke:light-dark(#8a5a2b,#d09b6c);stroke-width:5;stroke-linecap:round}
+.shot .string{fill:none;stroke:light-dark(#475569,#9eaec4);stroke-width:1.4}
+.shot .shaft{stroke:light-dark(#334155,#b4c5dd);stroke-width:3}
+.shot .head{fill:light-dark(#334155,#b4c5dd)}
+.shot .feather{fill:light-dark(#344fbd,#83a3ff)}
 
 /* La posición sin animación es la final: así se ve con «reducir movimiento». */
 /* Cargado: se tensa una vez y se queda esperando el clic. */
@@ -24,9 +24,9 @@
 
 /* Al aceptar: sale la flecha y, al pegar, se pone verde. */
 .shot.fired .arrow{transform:translate(178px,60px);animation:hit .9s linear}
-.shot.fired .shaft{stroke:#16a34a;animation:ink .3s step-end backwards}
-.shot.fired .head{fill:#16a34a;animation:point .3s step-end backwards}
-.shot.fired .feather{fill:#16a34a;animation:tail .3s step-end backwards}
+.shot.fired .shaft{stroke:light-dark(#16a34a,#60c076);animation:ink .3s step-end backwards}
+.shot.fired .head{fill:light-dark(#16a34a,#60c076);animation:point .3s step-end backwards}
+.shot.fired .feather{fill:light-dark(#16a34a,#60c076);animation:tail .3s step-end backwards}
 .shot.fired .target{transform-origin:178px 112px;animation:shake .9s linear}
 .shot.miss .drawn{opacity:0;animation:drawn .4s step-end}
 .shot.miss .loose{animation:loose .4s step-end}
@@ -44,9 +44,9 @@
  100%{transform:translate(178px,60px)}
 }
 @keyframes shake{0%,32%,100%{transform:none}42%{transform:rotate(2.5deg)}56%{transform:rotate(-1.5deg)}70%{transform:rotate(.5deg)}}
-@keyframes ink{0%{stroke:#334155}100%{stroke:#16a34a}}
-@keyframes point{0%{fill:#334155}100%{fill:#16a34a}}
-@keyframes tail{0%{fill:#344fbd}100%{fill:#16a34a}}
+@keyframes ink{0%{stroke:light-dark(#334155,#b4c5dd)}100%{stroke:light-dark(#16a34a,#60c076)}}
+@keyframes point{0%{fill:light-dark(#334155,#b4c5dd)}100%{fill:light-dark(#16a34a,#60c076)}}
+@keyframes tail{0%{fill:light-dark(#344fbd,#83a3ff)}100%{fill:light-dark(#16a34a,#60c076)}}
 @keyframes miss{
  0%{transform:translate(72px,60px)}
  33%{transform:translate(64px,60px);animation-timing-function:ease-in}
@@ -62,15 +62,15 @@
 .form-popup h2{justify-content:center}
 .form-popup form{display:flex;flex-direction:column;gap:12px;text-align:left;margin-top:8px}
 .form-popup label{display:flex;flex-direction:column;gap:4px;font-size:14px}
-.form-popup .owed{text-align:center;color:#51677b}
-.form-popup .owed strong{display:block;font-size:32px;color:#1d2939;font-variant-numeric:tabular-nums}
-.form-popup .amount{width:100%;height:56px;border:1px solid #ccd6e1;border-radius:12px;padding:0 14px;font-size:28px;text-align:center}
+.form-popup .owed{text-align:center;color:light-dark(#51677b,#93abc1)}
+.form-popup .owed strong{display:block;font-size:32px;color:light-dark(#1d2939,#d4e4f9);font-variant-numeric:tabular-nums}
+.form-popup .amount{width:100%;height:56px;border:1px solid light-dark(#ccd6e1,#404851);border-radius:12px;padding:0 14px;font-size:28px;text-align:center}
 .form-popup .chips{justify-content:center;padding:0}
 .form-popup .chips button{padding:7px 14px;font-weight:400}
 .form-popup .chips button[aria-pressed=true]{background:#344fbd}
-.form-popup .after{text-align:center;margin:0;color:#51677b}
+.form-popup .after{text-align:center;margin:0;color:light-dark(#51677b,#93abc1)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 2px 4px}
-.chips button{flex:none;padding:7px 16px;border:1px solid #d5deea;border-radius:999px;font-size:14px;color:#3b5068;transition:background .2s,color .2s,border-color .2s}
+.chips button{flex:none;padding:7px 16px;border:1px solid light-dark(#d5deea,#3d454e);border-radius:999px;font-size:14px;color:light-dark(#3b5068,#9eb5d1);transition:background .2s,color .2s,border-color .2s}
 .chips button:hover{border-color:#344fbd}
 .chips button[aria-pressed=true]{background:#344fbd;border-color:#344fbd;color:white}
 .popup.form-popup.wide{width:min(62rem,calc(100vw - 24px))}
@@ -78,8 +78,8 @@
 .form-popup.wide form>section{padding:14px;text-align:left}
 
 /* Permisos especiales de una cuenta: una casilla por renglón. */
-.popup .permissions{display:flex;flex-direction:column;gap:2px;margin:0;padding:8px 12px;border:1px solid #dce6ec;border-radius:12px;text-align:left}
-.popup .permissions legend{padding:0 4px;font-size:13px;font-weight:600;color:#51677b}
+.popup .permissions{display:flex;flex-direction:column;gap:2px;margin:0;padding:8px 12px;border:1px solid light-dark(#dce6ec,#3b4348);border-radius:12px;text-align:left}
+.popup .permissions legend{padding:0 4px;font-size:13px;font-weight:600;color:light-dark(#51677b,#93abc1)}
 .popup .permissions label{display:flex;flex-direction:row;align-items:flex-start;gap:10px;margin:0;padding:6px 0;cursor:pointer}
 .popup .permissions input{width:18px;height:18px;margin:2px 0 0;flex:none}
 .popup .permissions small{display:block;font-weight:400}

@@ -6,7 +6,8 @@ import {Actions,canEditEvents,currentRole} from '../Actions'
 import { Fragment, useState ,useRef,useEffect} from 'react'
 import {categories} from '../Categories'
 import {byDivision,eventYear,sportsDivision,withDivisionDistance} from './divisions'
-import { Plus } from 'lucide-react'
+import { Plus,ClipboardList,Target,UsersRound } from 'lucide-react'
+import {academyTheme} from '../academyTheme'
 import { read, modes, type Archer } from '../archers/model'
 import { readCoaches } from '../Coaches'
 import { dateKey } from '../attendance'
@@ -100,6 +101,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
  const [divisionDistances,setDivisionDistances]=useState(new Map<string,string>())
  const [q,search]=useState('')
  const [tab,show]=useState<'datos'|'minimos'|'convocados'>('datos')
+ const arcum=academyTheme(academy().name)==='arcum'
  const coaches=readCoaches().filter(c=>!c.inactive||c.id===initial.coach)
  const patch=(values:Partial<Meet>)=>set({...e,...values})
  const rows=new Map(e.rows.map(r=>[r.id,r]))
@@ -132,7 +134,7 @@ function Editor({initial,list,save,close}:{initial:Meet,list:Archer[],save:(e:Me
    save({...e,title:e.title.trim(),site:e.site.trim()})
  }}>
   <h1>{initial.title?'Editar':e.kind==='Control'?'Nuevo':'Nueva'} {title}</h1>
-  <Tabs label="Secciones del evento" value={tab} pick={show} options={[['datos','Datos'],['minimos','Puntajes mínimos'],['convocados','Convocados ('+e.rows.length+')']]}/>
+  <Tabs label="Secciones del evento" value={tab} pick={show} options={[['datos',arcum?<><ClipboardList size={17} aria-hidden="true"/>Datos</>:'Datos'],['minimos',arcum?<><Target size={17} aria-hidden="true"/>Puntajes mínimos</>:'Puntajes mínimos'],['convocados',arcum?<><UsersRound size={17} aria-hidden="true"/>{'Convocados ('+e.rows.length+')'}</>:'Convocados ('+e.rows.length+')']]}/>
   <section className="meetFields" data-tab="datos" hidden={tab!=='datos'}>
    <label>Nombre del evento<input required value={e.title} onChange={v=>patch({title:v.target.value})}/></label>
    <label>Fecha<DateField required value={e.day} onChange={v=>patch({day:v.target.value})}/></label>

@@ -3,6 +3,8 @@ import Tabs from './Tabs'
 import Categories from './Categories'
 import Grants from './AcademyGrants'
 import {useState} from 'react'
+import {Settings2,Target,MapPin,GraduationCap} from 'lucide-react'
+import {academyTheme} from './academyTheme'
 import {academy,academyKey,type Place} from './academy'
 import {currentRole} from './Actions'
 import {rights} from './records'
@@ -19,6 +21,7 @@ export default function Settings(){
  const [draft,edit]=useState<Place>()
  const [message,tell]=useState('')
  const [view,look]=useState<'general'|'deporte'|'lugares'|'becas'>('general')
+ const arcum=academyTheme(academy().name)==='arcum'
  const places=saved.places
  function save(next:typeof saved){
   if(!manage())return
@@ -43,7 +46,7 @@ export default function Settings(){
  }
  return <main className="directory">
   <div className="heading"><h1>Configuración de academia</h1></div>
-  <Tabs label="Partes de la configuración" value={view} options={[['general','General'],['deporte','Deporte'],['lugares','Lugares'],['becas','Becas']] as const} pick={look}/>
+  <Tabs label="Partes de la configuración" value={view} options={[['general',arcum?<><Settings2 size={17} aria-hidden="true"/>General</>:'General'],['deporte',arcum?<><Target size={17} aria-hidden="true"/>Deporte</>:'Deporte'],['lugares',arcum?<><MapPin size={17} aria-hidden="true"/>Lugares</>:'Lugares'],['becas',arcum?<><GraduationCap size={17} aria-hidden="true"/>Becas</>:'Becas']] as const} pick={look}/>
   {message&&<p role="status" className="my-3 text-blue-800">{message}</p>}
   {view==='general'&&<section><h2>Información general</h2>
    <form onSubmit={e=>{
