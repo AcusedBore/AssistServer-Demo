@@ -49,10 +49,48 @@ test('lo que sale de la base no se puede leer sin la llave',async()=>{
 })
 
 test('una copia al día y solo las últimas siete',async()=>{
- const {master,source}=await filled(),s=shelf()
- for(let day=1;day<=9;day++)await backup(source.db,master,s,new Date(Date.UTC(2026,0,day)))
+ const {master,source,store}=await filled(),s=shelf()
+ for(let day=1;day<=9;day++){
+  await store.createAcademy(boss,'Academia '+day)
+  await backup(source.db,master,s,new Date(Date.UTC(2026,0,day)))
+ }
  assert.deepEqual((await backup(source.db,master,s,new Date(Date.UTC(2026,0,9,20)))).made,false)
  assert.deepEqual(await s.list(),[3,4,5,6,7,8,9].map(d=>'2026-01-0'+d))
+})
+
+test('sin cambios en los datos no guarda otra copia, aunque alguien entre a la página',async()=>{
+ const {master,source,store,id}=await filled(),s=shelf()
+ await store.addAccount(id,'admin','Persona Admin','admin@ejemplo.test','clave-de-prueba-123')
+ await backup(source.db,master,s,new Date('2026-12-01T10:00:00Z'))
+ assert.ok(await store.login('duena@ejemplo.test','clave-de-prueba-123'))
+ await store.enter(boss,'ficha-de-prueba',id)
+ assert.deepEqual(await backup(source.db,master,s,new Date('2026-12-02T10:00:00Z')),{status:'ok',day:'2026-12-02',made:false})
+ assert.deepEqual(await s.list(),['2026-12-01'])
+})
+
+test('volver a guardar lo mismo no cuenta como cambio',async()=>{
+ const {master,source,store,id}=await filled(),s=shelf()
+ await backup(source.db,master,s,new Date('2026-12-01T10:00:00Z'))
+ const academy=(await store.academy(id))!
+ const [doc]=(await store.docs(academy)).filter(d=>d.key==='payments.v1')
+ await store.saveDocs(academy,[{key:'payments.v1',version:doc.version,value:doc.value}],()=>{})
+ assert.equal((await backup(source.db,master,s,new Date('2026-12-02T10:00:00Z'))).made,false)
+})
+
+test('un cambio en los datos sí guarda una copia nueva',async()=>{
+ const {master,source,store,id}=await filled(),s=shelf()
+ await backup(source.db,master,s,new Date('2026-12-01T10:00:00Z'))
+ const academy=(await store.academy(id))!
+ const [doc]=(await store.docs(academy)).filter(d=>d.key==='payments.v1')
+ await store.saveDocs(academy,[{key:'payments.v1',version:doc.version,value:[{id:'p1',amount:900}]}],()=>{})
+ assert.equal((await backup(source.db,master,s,new Date('2026-12-02T10:00:00Z'))).made,true)
+ assert.deepEqual(await s.list(),['2026-12-01','2026-12-02'])
+})
+
+test('si la última copia no se puede abrir, guarda una nueva',async()=>{
+ const {master,source}=await filled(),s=shelf()
+ await s.write('2026-12-01',['dañada'])
+ assert.equal((await backup(source.db,master,s,new Date('2026-12-02T10:00:00Z'))).made,true)
 })
 
 test('no restaura encima de una base con datos',async()=>{
