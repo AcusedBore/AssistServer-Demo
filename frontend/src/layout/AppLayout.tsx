@@ -5,6 +5,7 @@ import {Settings} from 'lucide-react'
 import {canVisit} from '../Actions'
 import {Wallet,House,Eye} from 'lucide-react'
 import { Account } from '../session'
+import ArcmLogo from '../ArcmLogo'
 // Adaptación de TailAdmin Free React, véase public/TailAdmin-LICENSE.txt
 import { useEffect, useState, useRef, type ReactNode } from 'react'
 import { ClipboardList, Trophy, ChartNoAxesCombined, Contact, Target, Menu, X, LayoutGrid, Users, CalendarDays, Cake, PanelLeft, Package, ShoppingBag, Boxes } from 'lucide-react'
@@ -38,7 +39,7 @@ export default function AppLayout({children}:{children:ReactNode}) {
   function sidebar(mini:boolean){
     return <>
       <div className="academy-brand flex h-19 items-center justify-between px-5 text-xl font-semibold text-slate-900">
-        <span className={mini?"text-sm":""}>ARCM</span>
+        <span className="flex items-center gap-3"><ArcmLogo size={mini?32:36} label={mini?'ARCM':''}/>{!mini&&<span>ARCM</span>}</span>
         <button aria-label="Cerrar menú" className="lg:hidden" onClick={()=>drawer.current?.close()}><X/></button>
       </div>
       <nav className="px-4" aria-label="Secciones del panel">

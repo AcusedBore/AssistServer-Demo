@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
- <rect width="512" height="512" rx="110" fill="#191c20"/>
- <circle cx="256" cy="214" r="116" fill="none" stroke="#0878d9" stroke-width="19"/>
- <circle cx="256" cy="214" r="81" fill="none" stroke="#e55243" stroke-width="19"/>
- <circle cx="256" cy="214" r="46" fill="none" stroke="#ffd000" stroke-width="19"/>
- <circle cx="256" cy="214" r="12" fill="#ffd000"/>
- <text x="256" y="413" fill="#fffdfa" font-family="Segoe UI,Arial,sans-serif" font-size="72" font-weight="700" text-anchor="middle" letter-spacing="8">ARCM</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <rect width="64" height="64" rx="10" fill="#081224"/>
+ <defs><linearGradient id="steel" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#e2e3e8"/><stop offset="1" stop-color="#747888"/></linearGradient></defs>
+ <g transform="translate(6.4 6.4) scale(.8)">
+  <path d="M3 58 32 3 61 58H53L32 15 11 58Z" fill="url(#steel)"/>
+  <path d="M3 58Q20 30 55 43Q25 37 11 58Z" fill="#f7be50" stroke="#ffdd8a"/>
+ </g>
 </svg>

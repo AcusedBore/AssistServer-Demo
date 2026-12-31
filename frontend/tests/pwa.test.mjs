@@ -66,7 +66,7 @@ test('manifest e iconos tienen tamaños y usos para instalación normal y maskab
  assert.equal(manifest.scope,'/')
  assert.equal(manifest.start_url,'/#inicio')
  assert.ok(manifest.icons.some(icon=>icon.purpose==='maskable'))
- for(const icon of [...manifest.icons,{src:'/icons/apple-touch-icon.png',sizes:'180x180'}]){
+ for(const icon of [...manifest.icons,{src:'/icons/arcm-logo-apple-touch.png',sizes:'180x180'}]){
   const png=readFileSync(new URL('../public'+icon.src,import.meta.url))
   const [width,height]=icon.sizes.split('x').map(Number)
   assert.equal(png.readUInt32BE(16),width)
@@ -82,6 +82,6 @@ test('el compilador incluye los archivos y renueva la versión al cambiar conten
  const source=build('v1')
  assert.doesNotMatch(source,/__ARCM_(VERSION|ASSETS)__/)
  assert.match(source,/"\/assets\/current.js"/)
- assert.match(source,/"\/icons\/arcm-maskable-512.png"/)
+ assert.match(source,/"\/icons\/arcm-logo-maskable-512.png"/)
  assert.notEqual(source.match(/const VERSION=(.*)/)[1],build('v2').match(/const VERSION=(.*)/)[1])
 })

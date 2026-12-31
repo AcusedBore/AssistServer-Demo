@@ -6,6 +6,7 @@ import {Activity,House,LayoutGrid,UsersRound,Layers,ChartNoAxesColumn,Settings,L
 import './houses.css'
 import AcademyFeatures from './AcademyFeatures'
 import RowMenu from './RowMenu'
+import ArcmLogo from './ArcmLogo'
 
 const symbols={schools:Layers,health:Activity,accounts:IdCard,inactive:UserRoundX}
 const charts={schools:Layers,categories:ChartNoAxesColumn,profiles:UsersRound}
@@ -13,11 +14,7 @@ const links=[['general','Panel general',House],['academias','Academias',LayoutGr
 function Rail({reset}:{reset:()=>void}){
  const [selected,select]=useState('general')
  return <nav className="adminRail" aria-label="Panel de superadministración">
-  <svg className="adminMark" viewBox="0 0 64 64" aria-hidden="true">
-   <defs><linearGradient id="steel" x2=".7" y2="1"><stop stopColor="#fff"/><stop offset=".6" stopColor="#e2e3e8"/><stop offset="1" stopColor="#747888"/></linearGradient></defs>
-   <path d="M3 58 32 3 61 58H53L32 15 11 58Z" fill="url(#steel)"/>
-   <path d="M3 58Q20 30 55 43Q25 37 11 58Z" fill="#f7be50" stroke="#ffdd8a"/>
-  </svg>
+  <ArcmLogo className="adminMark" label="ARCM"/>
   {links.map(([id,label,Icon])=><button key={id} title={label} aria-label={label} aria-pressed={selected===id} onClick={()=>{
    select(id)
    if(['general','academias','gestion','altas'].includes(id))reset()
