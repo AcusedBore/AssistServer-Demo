@@ -4,6 +4,8 @@
 
 Cambios adicionales preparados para revisión:
 
+- PWA de ARCM: manifest e iconos, botón de instalación, apertura en ventana propia y actualización con confirmación del usuario. Caché de archivos de la aplicación, sin respuestas de la API; mantiene las capturas pendientes y permisos existentes. Incluye guía de prueba local y publicación, sin migraciones ni cambios en la API.
+
 - Modo claro y modo oscuro en todas las pantallas. Sigue al dispositivo por defecto y se cambia con un interruptor de sol y luna. La elección se recuerda en una cookie del equipo. El panel general de Superadministrador conserva su diseño.
 
 - Familias de ARCUM: tarjetas más amplias, nombres e importes separados y estados más visibles. Totales familiares con fondo carbón y cantidades de alto contraste, sin paginación dentro de cada familia.

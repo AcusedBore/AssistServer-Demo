@@ -1,0 +1,15 @@
+.install-app{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.5rem .7rem;border:1px solid light-dark(#d7dbe1,#505760);border-radius:.7rem;background:light-dark(#fff,#292e34);color:light-dark(#244c72,#c3def7);font-size:.8rem;font-weight:600;white-space:nowrap}
+.install-app:focus-visible{outline:3px solid #0878d9;outline-offset:3px}
+.popup:has(.pwa-instructions){width:min(46rem,92vw);text-align:left;font-weight:400;max-height:90dvh;overflow:auto}
+.popup:has(.pwa-instructions)>h2{font-size:1.3rem;font-weight:700}
+.pwa-instructions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.8rem;margin:1.2rem 0}
+.pwa-instructions section{padding:.9rem;border:1px solid light-dark(#d8dde5,#515a65);border-radius:.8rem;background:light-dark(#f6f8fb,#242b33)}
+.pwa-instructions h3{font-weight:700;margin-bottom:.35rem}
+.pwa-instructions p,.pwa-note{font-size:.9rem;line-height:1.6}
+.popup .pwa-instructions p{margin:0}
+.pwa-update{position:fixed;z-index:90;bottom:max(1rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(48rem,calc(100% - 2rem));display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;padding:1rem 1.2rem;border:1px solid light-dark(#b8cde2,#52718f);border-radius:1rem;background:light-dark(#fff,#202b36);color:light-dark(#122c43,#f2f7fc);box-shadow:0 8px 32px #0003}
+.pwa-update>div{flex:1 1 16rem}
+.pwa-update p{font-size:.85rem;margin-top:.2rem}
+.pwa-update button{padding:.6rem .8rem;border-radius:.6rem;font-weight:600;font-size:.85rem}
+.pwa-update .primary{background:#076ac7;color:#fff}
+.pwa-update .soft{background:light-dark(#e9eff6,#334253);color:light-dark(#244c72,#e0edfa)}

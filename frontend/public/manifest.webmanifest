@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "ARCM · Academias",
+  "short_name": "ARCM",
+  "description": "Tu academia, asistencia, controles y administración en un solo lugar.",
+  "lang": "es-MX",
+  "start_url": "/#inicio",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#191c20",
+  "icons": [
+    {"src": "/icons/arcm-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/arcm-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/arcm-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -31,6 +31,8 @@ La consulta de fichas por entrenadores usa la ruta existente `GET /api/archers`,
 
 ## Desarrollo local
 
+La aplicación también tiene una versión instalable. Consulta [la guía de PWA](docs/pwa.md) para instalarla, probarla en local y revisar el comportamiento sin conexión.
+
 Se requiere Node.js 24 y npm. Para usar una base de datos temporal, desde la raíz del repositorio:
 
 ```sh
