@@ -12,7 +12,7 @@ import PaginatedList from './Pagination'
 import {saveItem,removeItem,sell,voidSale,totals,cents,categoriesOf,available,setActive,type Item,type Extra} from './stock'
 import {setCost,type Pick} from './shop'
 import {has} from './features'
-import {money,ways,shortDay,readStock,readSales,saveStock,saveSales,readCosts,saveCosts,employeeDiscount,saveEmployeeDiscount} from './shopData'
+import {money,ways,shortDay,readStock,readSales,saveStock,saveSales,readCosts,saveCosts} from './shopData'
 import Cart from './Cart'
 import Suggest from './Suggest'
 import Modal from './Modal'
@@ -228,7 +228,7 @@ export function Shop(){
  const tabs:[Tab,ReactNode][]=[['vender','Vender']]
  if(carting)tabs.push(['carrito',pieces?'Carrito ('+pieces+')':'Carrito'])
  tabs.push(['ventas',<>Ventas{credit&&<span className="long"> y cuentas</span>}</>])
- if(owner&&(has('reporte')||has('descuentos')))tabs.push(['ajustes',<><span className="long">Reporte y </span><span className="cap">ajustes</span></>])
+ if(owner&&has('reporte'))tabs.push(['ajustes','Reporte'])
  const tab=tabs.some(([id])=>id===picked)?picked:'vender'
  return <main className="directory" id="tienda">
   <div className="heading"><h1>Tienda</h1></div>
@@ -251,15 +251,7 @@ export function Shop(){
    <Tickets owner={owner} refresh={refresh}/>
    {has('cuentas')&&credit&&<Debts owner={owner} refresh={refresh}/>}
   </div>}
-  {tab==='ajustes'&&<div className="stack">
-   {has('reporte')&&<MonthReport/>}
-   {has('descuentos')&&<section><h2>Descuento de empleado</h2>
-    <form className="stock-actions" onSubmit={e=>{e.preventDefault();const value=Number(new FormData(e.currentTarget).get('employee'));commit(()=>[saveEmployeeDiscount(value)]).then(refresh).catch(problem)}}>
-     <label>Porcentaje (%) <input className="discount-input" key={employeeDiscount()} name="employee" type="number" min="0" max="100" step="1" required defaultValue={employeeDiscount()}/></label>
-     <button className="soft">Guardar</button>
-    </form>
-   </section>}
-  </div>}
+  {tab==='ajustes'&&<div className="stack"><MonthReport/></div>}
   {selling&&<SellDialog item={selling} close={()=>{choose(undefined);refresh()}}/>}
  </main>
 }
