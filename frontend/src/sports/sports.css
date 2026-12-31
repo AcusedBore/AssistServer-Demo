@@ -1,12 +1,12 @@
 .sports .meetFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px}
-.sports .meetFields label{display:flex;flex-direction:column;gap:5px;color:#465870;font-size:14px}
+.sports .meetFields label{display:flex;flex-direction:column;gap:5px;color:light-dark(#465870,#97abc6);font-size:14px}
 .sports .meetFields :is(input,select){width:100%;min-width:0}
 .sports table{margin:18px 0;width:100%;text-align:left;font-size:15px}
-.sports th,.sports td{padding:12px;white-space:nowrap;border-bottom:1px solid #e5eaf2}
-.sports th{background:#f3f6fb;font-weight:500}
+.sports th,.sports td{padding:12px;white-space:nowrap;border-bottom:1px solid light-dark(#e5eaf2,#3c4046)}
+.sports th{background:light-dark(#f3f6fb,#1e2229);font-weight:500}
 .sports button:disabled{opacity:.5;cursor:default}
 .sports .filters select{min-width:0}
-.sports tr.below-minimum td{background:#fff1f2;color:#881337;border-bottom-color:#fecdd3}
+.sports tr.below-minimum td{background:light-dark(#fff1f2,#2a1f20);color:light-dark(#881337,#ff8fa2);border-bottom-color:light-dark(#fecdd3,#5c393e)}
 .sports tr.below-minimum td:first-child{border-left:4px solid #e11d48}
 
 /* La lista: el texto toma su espacio y los botones bajan si no caben. */
@@ -17,17 +17,17 @@
 .sports .meet-form .shop-tabs{width:100%;max-width:none;margin:0}
 .sports .generalMinimum{grid-template-columns:minmax(0,220px);margin:12px 0}
 .sports .divisionMinimums{display:grid;grid-template-columns:minmax(70px,1fr) repeat(2,minmax(0,160px));align-items:center;gap:8px 14px;max-width:460px}
-.sports .divisionMinimums b{font-size:13px;color:#51677b}
+.sports .divisionMinimums b{font-size:13px;color:light-dark(#51677b,#93abc1)}
 .sports .divisionMinimums input{width:100%;min-width:0;text-align:center}
-.sports .convocadosGroup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding:8px 12px;border-radius:10px;background:#eef2fb}
-.sports .convocadosGroup h3{flex:1;margin:0;font-weight:700;color:#1d2939}
-.sports .convocadosGroup h3 span{margin-left:8px;font-size:13px;font-weight:500;color:#51677b}
-.sports .convocadosGender{margin:8px 0 0;font-size:13px;font-weight:600;color:#51677b}
-.sports .convocado{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 4px;border-bottom:1px solid #edf1f6}
+.sports .convocadosGroup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding:8px 12px;border-radius:10px;background:light-dark(#eef2fb,#21242b)}
+.sports .convocadosGroup h3{flex:1;margin:0;font-weight:700;color:light-dark(#1d2939,#d4e4f9)}
+.sports .convocadosGroup h3 span{margin-left:8px;font-size:13px;font-weight:500;color:light-dark(#51677b,#93abc1)}
+.sports .convocadosGender{margin:8px 0 0;font-size:13px;font-weight:600;color:light-dark(#51677b,#93abc1)}
+.sports .convocado{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 4px;border-bottom:1px solid light-dark(#edf1f6,#393d45)}
 .sports .meet-form .convocadoName{flex:1 1 180px;flex-direction:row;align-items:center;gap:10px;font-size:15px;font-weight:600}
 .sports .convocadoName input{width:20px;height:20px;flex:none}
 .sports .convocadoData{display:flex;flex-wrap:wrap;gap:8px}
-.sports .meet-form .convocadoData label{gap:2px;font-size:12px;color:#51677b}
+.sports .meet-form .convocadoData label{gap:2px;font-size:12px;color:light-dark(#51677b,#93abc1)}
 .sports .meet-form .convocadoData :is(input,select){height:38px;min-height:0;padding-block:4px}
 .sports .convocadoData input{width:80px}
 .popup.form-popup:has(.meet-form){padding-bottom:0}

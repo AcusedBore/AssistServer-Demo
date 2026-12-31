@@ -1,8 +1,8 @@
-.editor .medical-section{margin:16px 0;border:1px solid #dce6ec;border-radius:12px;padding:0 16px;background:#fbfdff}
-.editor .medical-section summary{color:#24467f}
+.editor .medical-section{margin:16px 0;border:1px solid light-dark(#dce6ec,#3b4348);border-radius:12px;padding:0 16px;background:light-dark(#fbfdff,#10141a)}
+.editor .medical-section summary{color:light-dark(#24467f,#93bcfe)}
 .medical-heading{display:inline-flex;align-items:center;gap:8px;font-weight:600}
-.medical-heading svg{color:#3454c4;flex-shrink:0}
+.medical-heading svg{color:light-dark(#3454c4,#81a3ff);flex-shrink:0}
 .medical-panel .inputs{margin-top:10px}
-.medical-insurance{border-top:1px solid #dce6ec;padding:16px 0}
+.medical-insurance{border-top:1px solid light-dark(#dce6ec,#3b4348);padding:16px 0}
 .medical-insurance h4{margin-bottom:14px}
 .editor .medical-section textarea{resize:vertical}

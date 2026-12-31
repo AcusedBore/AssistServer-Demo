@@ -1,21 +1,21 @@
 .datefield{display:inline-grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%;min-width:9.5rem;max-width:100%;vertical-align:middle}
 .datefield>input{grid-area:1/1;width:100%;min-width:0;padding-right:40px!important}
-.datefield>button{grid-area:1/1;justify-self:end;display:grid;place-items:center;width:34px;height:34px;margin-right:4px;border-radius:8px;color:#51677b}
-.datefield>button:hover{background:#eef3fc;color:#344fbd}
-.calendar{margin:auto;padding:0;border:1px solid #dce4ef;border-radius:18px;background:white;color:#20344a;box-shadow:0 24px 60px #1d293940;width:min(21rem,calc(100vw - 24px))}
+.datefield>button{grid-area:1/1;justify-self:end;display:grid;place-items:center;width:34px;height:34px;margin-right:4px;border-radius:8px;color:light-dark(#51677b,#93abc1)}
+.datefield>button:hover{background:light-dark(#eef3fc,#20242b);color:light-dark(#344fbd,#83a3ff)}
+.calendar{margin:auto;padding:0;border:1px solid light-dark(#dce4ef,#3c424b);border-radius:18px;background:light-dark(white,#191d23);color:light-dark(#20344a,#bfd7f4);box-shadow:0 24px 60px #1d293940;width:min(21rem,calc(100vw - 24px))}
 .calendar::backdrop{background:#1d293966}
 .calendar-box{padding:14px}
 .calendar header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .calendar header select{flex:1;min-width:0}
-.calendar header>button{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:#eef3fc;color:#344fbd}
+.calendar header>button{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:light-dark(#eef3fc,#20242b);color:light-dark(#344fbd,#83a3ff)}
 .calendar .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.calendar .days>span{font-size:12px;color:#51677b;padding:4px 0}
+.calendar .days>span{font-size:12px;color:light-dark(#51677b,#93abc1);padding:4px 0}
 .calendar .days button{aspect-ratio:1;border-radius:10px;font-size:14px}
 .calendar .months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .calendar .months button{padding:14px 0;border-radius:12px}
-.calendar :is(.days,.months) button:hover:not(:disabled){background:#eef3fc}
+.calendar :is(.days,.months) button:hover:not(:disabled){background:light-dark(#eef3fc,#20242b)}
 .calendar :is(.days,.months) button.now{box-shadow:inset 0 0 0 1px #344fbd}
 .calendar :is(.days,.months) button[aria-pressed=true]{background:#344fbd;color:white}
 .calendar button:disabled{opacity:.3;cursor:default}
 .calendar footer{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
-.calendar footer button{padding:8px 16px;border-radius:10px;background:#eef3fc;color:#344fbd;font-weight:500}
+.calendar footer button{padding:8px 16px;border-radius:10px;background:light-dark(#eef3fc,#20242b);color:light-dark(#344fbd,#83a3ff);font-weight:500}
