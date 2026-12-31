@@ -58,7 +58,17 @@
  .menu-item-inactive{color:light-dark(var(--color-gray-700),#c9d2e3)}
 }
 #inicio .summary a:hover{background:light-dark(#eef4ff,#2b3443)}
-.theme-select{font-size:12px;padding:5px 8px;max-width:100%}
+.theme-box{display:inline-flex;flex-shrink:0}
+.theme-switch{display:inline-grid;grid-template-columns:repeat(2,30px);grid-template-rows:26px;padding:3px;border:1px solid light-dark(#d5dbe6,#3a4252);border-radius:999px;cursor:pointer}
+.theme-switch>*{grid-row:1}
+.theme-switch svg{position:relative;z-index:1;place-self:center;color:light-dark(#64748b,#8e9aad)}
+.theme-switch svg:first-of-type{grid-column:1}
+.theme-switch svg:last-of-type{grid-column:2}
+.theme-knob{grid-column:1;border-radius:999px;background:light-dark(#fde68a,#39414d)}
+.theme-switch[aria-checked=true] .theme-knob{transform:translateX(30px)}
+.theme-switch[aria-checked=false] svg:first-of-type{color:#713f12}
+.theme-switch[aria-checked=true] svg:last-of-type{color:#ffdf52}
+@media(prefers-reduced-motion:no-preference){.theme-knob{transition:transform .25s}}
 /* Medidor de mensualidades: sus colores venían pensados para el fondo oscuro. */
 #inicio .dial svg>path{stroke:light-dark(#b3c7da,#42627d)}
 #inicio .dial svg>circle:not(.sweep):not(.pin){stroke:light-dark(#cfdfec,#365976)}

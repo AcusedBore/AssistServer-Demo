@@ -4,7 +4,7 @@
 
 Cambios adicionales preparados para revisión:
 
-- Modo claro y modo oscuro en todas las pantallas, con la opción «Según el dispositivo» (por defecto). La elección se recuerda en una cookie del equipo. El panel general de Superadministrador conserva su diseño.
+- Modo claro y modo oscuro en todas las pantallas. Sigue al dispositivo por defecto y se cambia con un interruptor de sol y luna. La elección se recuerda en una cookie del equipo. El panel general de Superadministrador conserva su diseño.
 
 - Familias de ARCUM: tarjetas más amplias, nombres e importes separados y estados más visibles. Totales familiares con fondo carbón y cantidades de alto contraste, sin paginación dentro de cada familia.
 
