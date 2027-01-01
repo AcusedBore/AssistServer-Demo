@@ -2,7 +2,7 @@ import Modal from '../Modal'
 import {ask,fail} from '../popup'
 import DateField from '../DateField'
 import {academy} from '../academy'
-import {Actions,canEditEvents,currentRole} from '../Actions'
+import {Actions,canEditEvents} from '../Actions'
 import { Fragment, useState ,useRef,useEffect} from 'react'
 import {categories} from '../Categories'
 import {byDivision,eventYear,sportsDivision,withDivisionDistance} from './divisions'
@@ -33,8 +33,8 @@ export default function Sports({page}:{page:string}){
  const list=[...read()].sort((a,b)=>name(a).localeCompare(name(b),'es'))
  const kind=page==='controles'?'Control':'Competencia'
  const manage=canEditEvents()
- // Cerrar y reabrir: Administrador, Dueño o quien tenga el permiso de eventos.
- const canClose=currentRole()!=='Superadministrador'&&manage
+ // Incluye al Superadministrador cuando entra a la academia para dar soporte.
+ const canClose=manage
  const data=meets()
  async function toggleClosed(event:Meet){
   const action=event.closed?'Reabrir':'Cerrar'
