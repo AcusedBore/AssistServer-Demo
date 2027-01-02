@@ -88,6 +88,9 @@ export function handler(store:Store,options:Options){
   const user=await allow(req,area,action)
   const id=user.role==='superadmin'?user.acting:user.academyId
   if(!id)throw new HttpError(409,'Elige una academia')
+  // Una captura hecha sin internet dice de qué academia es; si la sesión ya está en otra, no se toca nada.
+  const meant=new URL(req.url).searchParams.get('academy')
+  if(meant&&meant!==id)throw new HttpError(412,'Esa captura es de otra academia')
   const academy=await store.academy(id)
   if(!academy)throw new HttpError(403,'Forbidden')
   return {user,academy}

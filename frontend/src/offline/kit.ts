@@ -1,5 +1,6 @@
 // Lo mínimo que se guarda en el equipo para capturar sin internet: sin dinero, contactos ni puntos.
 export type Kit={
+ academy?:string,
  archers:{id:string,name:string,category:string}[],
  places:{id:string,name:string}[],
  meets:{id:string,kind:string,closed?:boolean,title:string,day:string,time:string,site:string,rows:{id:string,mode:string,distance:string,max:string}[]}[]

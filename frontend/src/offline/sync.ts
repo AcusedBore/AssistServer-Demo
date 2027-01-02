@@ -25,6 +25,8 @@ export async function flush(ops:Op[],io:IO,forced:Set<string>=new Set()):Promise
    }
   }catch(error){
    const {status,message}=error as {status?:number,message:string}
+   // La sesión ya está en otra academia: se quedan para cuando se vuelva a la suya.
+   if(status===412){out.left.push(...ops.slice(index));return out}
    // Sin red o sin sesión no tiene caso seguir: todo lo que falta se queda.
    if(!status||status===401||status>=500){
     out.left.push(...ops.slice(index))

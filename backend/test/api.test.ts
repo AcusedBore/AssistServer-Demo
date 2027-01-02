@@ -261,6 +261,17 @@ test('API',async t=>{
   }
   assert.equal(await update(owner,before.value),200)
  })
+ await t.test('una captura ligada a otra academia se rechaza antes de leer o escribir',async()=>{
+  const support=await login('root@prueba.test')
+  assert.equal((await call('POST','context',support,{academyId:academies[0]})).status,200)
+  assert.equal((await call('GET','docs?academy='+academies[0],support)).status,200)
+  assert.equal((await call('GET','docs?academy='+academies[1],support)).status,412)
+  assert.equal((await call('GET','archers?academy='+academies[1],support)).status,412)
+  const before=(await call('GET','docs',support)).body
+  const change={changes:[{key:'attendance.v2.2026-12-28',version:0,value:[]}]}
+  assert.equal((await call('PUT','docs?academy='+academies[1],support,change)).status,412)
+  assert.deepEqual((await call('GET','docs',support)).body,before)
+ })
  await t.test('el entrenador consulta los datos médicos de arqueros, pero no los de otros entrenadores',async()=>{
   assert.equal((await call('GET','me',owner)).body.medicalPrivacy,true)
   const before=(await call('GET','archers',owner)).body.find((a:any)=>a.id===id)

@@ -24,8 +24,8 @@ let line:Promise<unknown>=Promise.resolve()
 let keeping=false
 function keep(){
  const year=new Date().getFullYear()
- return saveKit(buildKit({today:dateKey(new Date()),places:academy().places,meets:meets(),
-  archers:read().map(a=>({...a,category:a.info.Categoría??category(a.info.Nacimiento,year)}))}))
+ return saveKit({academy:sessionStorage.getItem('assist.academy')??undefined,...buildKit({today:dateKey(new Date()),places:academy().places,meets:meets(),
+  archers:read().map(a=>({...a,category:a.info.Categoría??category(a.info.Nacimiento,year)}))})})
 }
 // Solo para las cuentas que capturan: baja y guarda cifrada la lista mínima.
 export const keepOffline=(on:boolean)=>{keeping=on;return on?ensure('kit',true):Promise.resolve()}

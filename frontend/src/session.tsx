@@ -153,7 +153,7 @@ export default function Session({children}:{children:ReactNode}){
  if(!me.academy)return <Current.Provider value={me}>{me.role==='superadmin'?<Dashboard/>:<p className="p-6">Tu cuenta no tiene academia.</p>}</Current.Provider>
  // El Superadministrador sale de la academia desde la barra, junto a su nombre.
  return <Current.Provider value={me}><Exit.Provider value={me.role==='superadmin'?()=>enter(null):null}>
-  {captures(me)&&!isDemo(me.academy.name)&&<SyncBar user={me.id} capture={()=>{connected(false);go({...me,seen:Date.now()})}}/>}
+  {captures(me)&&!isDemo(me.academy.name)&&<SyncBar me={me} capture={()=>{connected(false);go({...me,seen:Date.now()})}}/>}
   {children}
  </Exit.Provider></Current.Provider>
 }

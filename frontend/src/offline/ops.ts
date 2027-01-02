@@ -1,10 +1,10 @@
 // Capturas hechas sin internet y cómo se aplican sobre lo que hay en la base al volver.
 import {monthlyAccount,payMonth,type Payment} from '../fees.ts'
 
-export type Op=
+export type Op={academy?:string}&(
  {kind:'attendance',id:string,day:string,archerId:string,field:string,present:boolean,seen:string|null}|
  {kind:'score',id:string,meetId:string,archerId:string,score:string,place:string,seenScore:string,seenPlace:string}|
- {kind:'payment',id:string,archerId:string,month:string,date:string,method:string,amount:number}
+ {kind:'payment',id:string,archerId:string,month:string,date:string,method:string,amount:number})
 export type Outcome={status:'done'|'same'|'conflict',value?:any,reason?:string,locked?:boolean,due?:number}
 export const docKey=(op:Op)=>op.kind==='attendance'?'attendance.v2.'+op.day:op.kind==='score'?'meets.v1':'payments.v1'
 
@@ -41,7 +41,7 @@ export function apply(op:Op,data:any,{force=false,info}:{force?:boolean,info?:Re
 }
 
 // Una captura nueva sobre lo mismo sustituye a la pendiente; los pagos nunca se sustituyen.
-const target=(o:Op)=>o.kind==='attendance'?o.day+o.archerId:o.kind==='score'?o.meetId+o.archerId:o.id
+const target=(o:Op)=>o.academy+(o.kind==='attendance'?o.day+o.archerId:o.kind==='score'?o.meetId+o.archerId:o.id)
 export function replace(ops:Op[],next:Op):Op[]{
  const old=ops.find(o=>o.kind===next.kind&&target(o)===target(next))
  const kept=old?.kind==='attendance'&&next.kind==='attendance'?{...next,seen:old.seen}:

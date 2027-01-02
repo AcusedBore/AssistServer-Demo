@@ -6,6 +6,7 @@ import {dateKey,visitsOn} from '../attendance'
 import {meets as loadedMeets} from '../sports/model'
 import {add,conflicts,drop,kit as readKit,pending,type Who} from './outbox'
 import {describe,money} from './describe'
+import {forAcademy,kitFor} from './academy'
 import type {Kit} from './kit'
 import type {Op} from './ops'
 
@@ -19,8 +20,10 @@ const resultOf=(meet:string,archer:string)=>{try{return loadedMeets().find(m=>m.
 export default function OfflineCapture({who,online,back,logout}:{who:Who,online:boolean,back:()=>void,logout:()=>void}){
  const tabs=['Asistencia','Resultados',...(who.role==='coach'?[]:['Pagos'])]
  const [tab,show]=useState(tabs[0])
- const [kit,setKit]=useState<Kit|null>()
- const [ops,setOps]=useState<Op[]>([])
+ const [saved,setKit]=useState<Kit|null>()
+ const [all,setOps]=useState<Op[]>([])
+ const ops=forAcademy(all,who.academy?.id)
+ const kit=saved===undefined?undefined:kitFor(saved,who)
  useEffect(()=>{
   const reload=()=>{pending(who.id).then(setOps)}
   readKit().then(k=>setKit(k??null)).catch(()=>setKit(null))
@@ -28,7 +31,7 @@ export default function OfflineCapture({who,online,back,logout}:{who:Who,online:
   window.addEventListener('outbox',reload)
   return ()=>window.removeEventListener('outbox',reload)
  },[who.id])
- const save=(op:Op)=>add(who.id,op).catch(()=>fail('No se pudo guardar en este equipo. Revisa que el navegador permita guardar datos.'))
+ const save=(op:Op)=>add(who.id,{...op,academy:who.academy?.id}).catch(()=>fail('No se pudo guardar en este equipo. Revisa que el navegador permita guardar datos.'))
  if(kit===undefined)return <p className="p-6">Cargando…</p>
  return <main className="directory mx-auto max-w-2xl p-4">
   <div className="heading"><h1 className="min-w-0 flex-1 break-words">{who.academy?.name}</h1><button className="soft" onClick={logout}>Cerrar sesión</button></div>

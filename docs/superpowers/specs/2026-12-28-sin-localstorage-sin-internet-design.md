@@ -37,7 +37,7 @@ Esta etapa se puede publicar sola.
 
 ## Etapa 2: captura sin internet
 
-**Quién:** Dueño y Administrador capturan asistencia, resultados y pagos; Entrenador, asistencia y resultados. Consulta y Superadministrador no guardan nada en el equipo.
+**Quién:** Dueño y Administrador capturan asistencia, resultados y pagos; Entrenador, asistencia y resultados. El Superadministrador captura dentro de la academia a la que entró; cada captura queda ligada a esa academia y solo se sube ahí. Consulta no guarda nada en el equipo.
 
 **Qué se guarda** (IndexedDB, cifrado con una llave que no se puede exportar):
 
