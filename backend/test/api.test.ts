@@ -7,7 +7,9 @@ import {memory} from './support.js'
 
 const origin='http://localhost:5173'
 const secret='clave de prueba muy larga'
-const archer=(Nombre:string)=>({info:{Nombre,Apellidos:'Zzyzx',Nacimiento:'2012-05-10',Celular:'8331234567',Mensualidad:'1200'},kits:[{mode:'Barebow'}],primary:0})
+// Mantener al arquero de prueba en Sub 15 aunque cambie el año deportivo.
+const birth=`${new Date().getFullYear()-14}-05-10`
+const archer=(Nombre:string)=>({info:{Nombre,Apellidos:'Zzyzx',Nacimiento:birth,Celular:'8331234567',Mensualidad:'1200'},kits:[{mode:'Barebow'}],primary:0})
 
 test('API',async t=>{
  const {db,asAdmin,asServer}=await memory()
@@ -99,7 +101,7 @@ test('API',async t=>{
   assert.equal(response.body.length,1)
   assert.equal(response.body[0].id,id)
   assert.equal(response.body[0].info.Celular,'8331234567')
-  assert.equal(response.body[0].info.Nacimiento,'2012-05-10')
+  assert.equal(response.body[0].info.Nacimiento,birth)
   assert.equal(response.body[0].info.Mensualidad,undefined)
   assert.equal(response.body[0].kits[0].mode,'Barebow')
   assert.equal((await call('POST','archers',coach,archer('No'))).status,403)
@@ -234,6 +236,30 @@ test('API',async t=>{
   assert.equal(await update(admin,[{...podium,closed:false}]),200)
   saved.version=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1').version
   assert.equal((await call('PUT','docs',owner,{changes:[{key:'meets.v1',version:saved.version,value:before.value}]})).status,200)
+ })
+ await t.test('el superadministrador cierra y reabre controles y competencias para dar soporte',async()=>{
+  const support=await login('root@prueba.test')
+  assert.equal((await call('POST','context',support,{academyId:academies[0]})).status,200)
+  const before=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1')
+  const update=async(user:string,value:unknown[])=>{
+   const current=(await call('GET','docs',owner)).body.find((d:any)=>d.key==='meets.v1')
+   return (await call('PUT','docs',user,{changes:[{key:'meets.v1',version:current.version,value}]})).status
+  }
+  for(const kind of ['Control','Competencia']){
+   const event={id:'support-event',kind,title:'Evento de soporte',closed:false,rows:[]}
+   assert.equal(await update(owner,[event]),200)
+   const closed={...event,closed:true}
+   assert.equal(await update(support,[closed]),200)
+   // El soporte también debe reabrir antes de editar; no puede combinar ambas operaciones.
+   assert.equal(await update(support,[{...closed,title:'Cambio sin reabrir'}]),403)
+   assert.equal(await update(support,[{...event,title:'Reabrir y editar a la vez'}]),403)
+   assert.equal(await update(coach,[event]),403)
+   assert.equal(await update(support,[event]),200)
+   assert.equal(await update(coach,[closed]),403)
+   assert.equal(await update(owner,[closed]),200)
+   assert.equal(await update(admin,[event]),200)
+  }
+  assert.equal(await update(owner,before.value),200)
  })
  await t.test('el entrenador consulta los datos médicos de arqueros, pero no los de otros entrenadores',async()=>{
   assert.equal((await call('GET','me',owner)).body.medicalPrivacy,true)

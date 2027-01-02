@@ -93,7 +93,7 @@ function records(data:unknown):RecordData[]{
 function checkMeets(role:Role,before:unknown,after:unknown){
  const previous=new Map(records(before).map(e=>[e.id,e]))
  const next=records(after)
- const canClose=role==='admin'||role==='owner'
+ const canClose=owners.includes(role)||role==='admin'
  const denied=()=>new HttpError(403,'Solo puedes capturar puntos y lugares en eventos abiertos.')
  for(const event of next){
   const old=previous.get(event.id)
