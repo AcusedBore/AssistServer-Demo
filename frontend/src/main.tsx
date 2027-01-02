@@ -39,6 +39,10 @@ import './inicio.css'
 import './fit.css'
 import './arcum.css'
 import './theme.css'
+import {startPwa} from './pwa'
+import {PwaUpdate} from './PwaControls'
+
+if(import.meta.env.PROD)startPwa()
 
 const format = (day: Date, options: Intl.DateTimeFormatOptions) =>
   day.toLocaleDateString('es-MX', options)
@@ -128,11 +132,4 @@ function Screen({hash}:{hash:string}){
 }
 // Lo que versiones anteriores dejaron en el navegador se limpia al abrir.
 try{clean(localStorage)}catch{/* almacenamiento bloqueado: no hay nada que limpiar */}
-createRoot(document.getElementById('root')!).render(<><Session><AppLayout><App/></AppLayout></Session><PopupHost/></>)
-// La página (no los datos) queda guardada para abrir sin internet.
-if(import.meta.env.PROD&&'serviceWorker' in navigator)addEventListener('load',async()=>{
- await navigator.serviceWorker.register('/sw.js')
- const {active}=await navigator.serviceWorker.ready
- const files=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(location.origin)&&!new URL(n).pathname.startsWith('/api/'))
- active?.postMessage(['/',...files])
-})
+createRoot(document.getElementById('root')!).render(<><Session><AppLayout><App/></AppLayout></Session><PopupHost/><PwaUpdate/></>)

@@ -29,3 +29,13 @@ test('ARCUM: todas las pestañas comparten el estilo de las de Tienda',()=>{
  assert.equal(value(rule('[data-academy-theme="arcum"] .shop-tabs .tab-slider'),'background'),'light-dark(#24292f,#39414d)')
  assert.doesNotMatch(css,/#tienda>\.shop-tabs|\.billing-directory>\.shop-tabs/)
 })
+
+test('ARCUM: los nombres y descripciones seleccionados de Mensualidades se leen en ambos modos',()=>{
+ const selected='[data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card[aria-pressed=true]'
+ const background=value(rule(selected),'background')
+ const texts=[value(rule(selected+' :is(.type-count,.type-name)'),'color'),value(rule(selected+' small'),'color')]
+ for(const mode of ['light','dark'])for(const text of texts){
+  const ratio=contrast(inMode(text,mode),inMode(background,mode))
+  assert.ok(ratio>=4.5,`${mode}: contraste de tarjeta ${ratio.toFixed(2)}`)
+ }
+})

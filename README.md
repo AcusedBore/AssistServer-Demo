@@ -17,6 +17,7 @@ Este resumen describe lo implementado en el repositorio. No certifica qué versi
 ## Roles y permisos
 
 - **Superadministrador:** gestiona academias y cuentas, puede entrar al contexto de una academia y modificar sus becas.
+- **Soporte deportivo:** al entrar a una academia, el Superadministrador también puede cerrar y reabrir controles y competencias. Debe reabrir antes de modificar un evento cerrado, igual que el Dueño y el Administrador. Este cambio requiere publicar tanto la API como el frontend.
 - **Dueño:** gestiona cuentas de su academia y puede modificar becas y categorías. Una academia puede tener varios dueños; el superadministrador asigna ese rol.
 - **Administrador:** gestiona arqueros y registra pagos y abonos; no puede alterar o quitar pagos anteriores ni modificar becas.
 - **Entrenador:** consulta las fichas personales, deportivas y médicas de los arqueros, incluidos contactos y seguro, y puede ver eventos y cumpleaños. No puede crear, editar, importar, desactivar ni borrar fichas de arqueros. La API excluye becas, cuotas, pagos y otros campos económicos de su respuesta. Conserva el acceso existente a asistencia y funciones deportivas. Los datos médicos de otros entrenadores permanecen restringidos.
@@ -30,6 +31,8 @@ Las comprobaciones de permisos también se realizan en la API. Los detalles est�
 La consulta de fichas por entrenadores usa la ruta existente `GET /api/archers`, filtrada por rol. Para publicar esta función debe actualizarse la API antes que el frontend; no requiere tablas, migraciones ni rutas nuevas. El listado reducido `GET /api/roster` conserva su formato para clientes anteriores.
 
 ## Desarrollo local
+
+La aplicación también tiene una versión instalable. Consulta [la guía de PWA](docs/pwa.md) para instalarla, probarla en local y revisar el comportamiento sin conexión.
 
 Se requiere Node.js 24 y npm. Para usar una base de datos temporal, desde la raíz del repositorio:
 

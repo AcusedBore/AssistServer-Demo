@@ -263,10 +263,10 @@
 [data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card :is(.type-count,.type-name){color:light-dark(#2b2f35,#f5f3ed)}
 [data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card small{color:light-dark(#474f59,#c0c8d2)}
 [data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card:hover{background:light-dark(#252e3d0b,#ffffff0b);border-color:light-dark(#252e3d36,#ffffff36)}
-[data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card[aria-pressed=true]{background:#ffdc45;border-color:#ffe477;color:#2a250e;box-shadow:0 4px 15px #ffd00010}
-[data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card[aria-pressed=true] :is(.type-count,.type-name){color:#2a250e}
-[data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card[aria-pressed=true] small{color:#51451c}
-[data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card:focus-visible{outline:2px solid #ffe16a;outline-offset:4px}
+[data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card[aria-pressed=true]{background:light-dark(#e5eef7,#205b8c);border-color:light-dark(#8caed0,#6d9fc8);color:light-dark(#1c496f,#f7fafc);box-shadow:0 4px 15px #061c3010}
+[data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card[aria-pressed=true] :is(.type-count,.type-name){color:light-dark(#1c496f,#f7fafc)}
+[data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card[aria-pressed=true] small{color:light-dark(#3c5c76,#dfebf4)}
+[data-academy-theme="arcum"] .billing-directory .billing-types .billing-type-card:focus-visible{outline:2px solid light-dark(#1f5f93,#97c8ef);outline-offset:4px}
 [data-academy-theme="arcum"] .billing-directory .billing-types .type-count{font-size:34px}
 [data-academy-theme="arcum"] .billing-directory .billing-types>small{margin-top:16px;padding-top:14px;border-top:1px solid light-dark(#252e3d12,#ffffff12);font-size:12px;line-height:1.5}
 [data-academy-theme="arcum"] .billing-directory .billing-metrics{gap:14px;margin-top:20px}
@@ -274,20 +274,20 @@
 [data-academy-theme="arcum"] .billing-directory .billing-metrics>div>span{color:light-dark(#5b626c,#a1a8b3);font-size:13px}
 [data-academy-theme="arcum"] .billing-directory .billing-metrics p{margin:5px 0;font-size:clamp(22px,2.5vw,30px);letter-spacing:-.035em;line-height:1.25;overflow-wrap:anywhere}
 [data-academy-theme="arcum"] .billing-directory .billing-metrics small{font-size:12px;line-height:1.45;color:light-dark(#626975,#a0a8b5)}
-[data-academy-theme="arcum"] .billing-directory .billing-metrics>div:first-child{background:linear-gradient(115deg,light-dark(#f8fcff,#1a1f25),light-dark(#f3f8fd,#29313a));border-color:light-dark(#d1dce9,#353e48);border-top-color:#ffd000}
+[data-academy-theme="arcum"] .billing-directory .billing-metrics>div:first-child{background:linear-gradient(115deg,light-dark(#f8fcff,#1a1f25),light-dark(#f3f8fd,#29313a));border-color:light-dark(#d1dce9,#353e48);border-top-color:#669dca}
 [data-academy-theme="arcum"] .billing-directory .billing-metrics>div:first-child :is(span,small){color:light-dark(#3f4751,#ccd2da)}
-[data-academy-theme="arcum"] .billing-directory .billing-metrics>div:first-child p{color:light-dark(#755700,#ffdc45)}
+[data-academy-theme="arcum"] .billing-directory .billing-metrics>div:first-child p{color:light-dark(#185b95,#a4d2f5)}
 [data-academy-theme="arcum"] .billing-directory .billing-metrics>div:nth-child(2){border-top-color:#bb5044}
 [data-academy-theme="arcum"] .billing-directory .billing-metrics>div:nth-child(2) p{color:light-dark(#a83931,#f38276)}
 [data-academy-theme="arcum"] .billing-directory .billing-metrics>div:nth-child(3){border-top-color:#1768ae}
 [data-academy-theme="arcum"] .billing-directory .billing-metrics>div:nth-child(3) p{color:light-dark(#175c99,#6badf0)}
 [data-academy-theme="arcum"] .billing-directory .billing-progress{height:9px;margin-top:14px;border:1px solid light-dark(#d5cec2,#4e483e);background:light-dark(#ddd7cd,#37322a)}
-[data-academy-theme="arcum"] .billing-directory .billing-progress>div{background:linear-gradient(90deg,#d8ad00,#ffda36)}
+[data-academy-theme="arcum"] .billing-directory .billing-progress>div{background:linear-gradient(90deg,#215f99,#5b9dcd)}
 [data-academy-theme="arcum"] .billing-directory .billing-charts{gap:16px;margin-top:20px}
 [data-academy-theme="arcum"] .billing-directory .billing-charts>section{border-color:var(--arcum-line);box-shadow:0 4px 14px #30281d06}
 [data-academy-theme="arcum"] .billing-directory .billing-charts h2{margin-bottom:12px}
 [data-academy-theme="arcum"] .billing-directory .billing-charts button[aria-pressed]>span:nth-child(2){background:light-dark(#cdd5de,#2f363e);border-radius:6px 6px 0 0}
-[data-academy-theme="arcum"] .billing-directory .billing-charts button[aria-pressed=true]>span:nth-child(2){background:linear-gradient(#ffda36,#d8ad00)}
+[data-academy-theme="arcum"] .billing-directory .billing-charts button[aria-pressed=true]>span:nth-child(2){background:linear-gradient(#4b95cf,#1a5c94)}
 [data-academy-theme="arcum"] .billing-directory .billing-charts button[aria-pressed=true]{color:light-dark(#292d33,#d7dde4);font-weight:600}
 [data-academy-theme="arcum"] .billing-directory .billing-charts button:focus-visible{outline:2px solid var(--arcum-blue);outline-offset:4px}
 [data-academy-theme="arcum"] .billing-directory .billing-charts button:hover{background:light-dark(#f1ede5,#23272e)}
@@ -295,7 +295,7 @@
 [data-academy-theme="arcum"] .billing-directory .billing-filters label{font-size:13px;font-weight:500;color:light-dark(#505762,#a2aab6)}
 [data-academy-theme="arcum"] .billing-directory .billing-filters>small{padding:10px 12px;border-radius:9px;background:light-dark(#f2eee6,#22262d);color:light-dark(#5b5142,#b8ac9b);font-size:12px;line-height:1.5}
 [data-academy-theme="arcum"] .billing-directory .billing-student{border-color:light-dark(#e0dacf,#49443b)}
-[data-academy-theme="arcum"] .billing-directory .billing-students .billing-group-title{margin-inline:0;border-radius:11px;background:light-dark(#eee9dd,#2d291f);border-color:#c5aa54}
+[data-academy-theme="arcum"] .billing-directory .billing-students .billing-group-title{margin-inline:0;border-radius:11px;background:light-dark(#eaf0f5,#202b35);border-color:#6d92b2}
 [data-academy-theme="arcum"] .billing-directory .billing-students .billing-group-title.grant{background:light-dark(#eee9f5,#2a262f);border-color:#9277bd}
 [data-academy-theme="arcum"] .billing-directory .billing-students .billing-group-title.exempt{background:light-dark(#e6eee8,#24282f);border-color:#6c977b}
 [data-academy-theme="arcum"] .billing-directory .billing-students .billing-group-title small{color:light-dark(#545c68,#9fa8b6)}

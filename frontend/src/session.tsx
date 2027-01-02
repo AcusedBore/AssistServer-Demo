@@ -17,6 +17,8 @@ import {setMedicalPrivacyReady} from './medical'
 import {resetDataAccess} from './sessionData'
 import {academyTheme} from './academyTheme'
 import ThemeSelect from './ThemeSelect'
+import {InstallApp} from './PwaControls'
+import ArcmLogo from './ArcmLogo'
 import OfflineCapture from './offline/OfflineCapture'
 import SyncBar from './offline/SyncBar'
 import ConnectionNotice from './offline/ConnectionNotice'
@@ -162,6 +164,7 @@ export function Account(){
  if(!me)return null
  return <div className="academy-account ml-auto flex flex-wrap items-center justify-end gap-3 text-xs text-slate-600">
   <span id="page-actions"/>
+    <InstallApp/>
   {/* El panel general de Superadministrador se queda como está. */}
   {me.academy&&<ThemeSelect/>}
   <span className="account-person">{me.name} · {labels[me.role]}</span>
@@ -178,7 +181,7 @@ function Login({done,problem}:{done:(me:Me)=>Promise<void>,problem:string}){
  const [busy,wait]=useState(false)
  return <main className="mx-auto mt-16 max-w-sm px-4">
   <section>
-   <h1>ARCM</h1>
+   <h1 className="mb-4 flex items-center gap-3"><ArcmLogo size={56}/>ARCM</h1>
    <p className="mb-5 text-slate-600">Inicia sesión para continuar.</p>
    <form className="flex flex-col gap-4" onSubmit={async e=>{
     e.preventDefault()
@@ -193,7 +196,7 @@ function Login({done,problem}:{done:(me:Me)=>Promise<void>,problem:string}){
     <button className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-50" disabled={busy}>Entrar</button>
     <p role="alert" className="text-sm text-red-700">{message}</p>
    </form>
-   <div className="mt-2 flex justify-center"><ThemeSelect/></div>
+    <div className="mt-2 flex items-center justify-center gap-4"><InstallApp/><ThemeSelect/></div>
   </section>
  </main>
 }
