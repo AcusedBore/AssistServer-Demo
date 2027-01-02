@@ -4,6 +4,8 @@
 
 Cambios adicionales preparados para revisión:
 
+- Sin internet: el Superadministrador también recibe el aviso y captura dentro de una academia, con cada captura ligada a ella. El aviso aparece además cuando hay señal pero el servidor no contesta. Requiere actualizar API y frontend.
+
 - Soporte: el Superadministrador puede cerrar y reabrir controles y competencias en la academia seleccionada. Se conserva la protección de eventos cerrados y los permisos del resto de perfiles. Requiere actualizar API y frontend.
 
 - Identidad de ARCM: la A plateada con arco dorado se usa en el acceso, navegación, panel general e iconos de instalación de la PWA.
